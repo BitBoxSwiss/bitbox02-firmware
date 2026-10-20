@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
-use p256::ecdsa::signature::hazmat::{PrehashSigner, PrehashVerifier};
+use ecdsa::hazmat::sign_prehashed_rfc6979;
+use p256::ecdsa::signature::hazmat::PrehashVerifier;
 use p256::ecdsa::{Signature, SigningKey, VerifyingKey};
 
 pub fn verify_prehash(
@@ -46,13 +47,15 @@ pub extern "C" fn rust_p256_sign(
         let Ok(signing_key) = SigningKey::from_slice(private_key.as_ref()) else {
             return false;
         };
-        (
-            *signing_key.verifying_key(),
-            signing_key.sign_prehash(digest),
-        )
-    };
-    let Ok(signature): Result<Signature, _> = signature else {
-        return false;
+        let verifying_key = *signing_key.verifying_key();
+        // Follows SigningKey::sign_prehash, using our SHA-256 implementation for RFC6979 nonce generation:
+        // https://docs.rs/ecdsa/0.17.0/ecdsa/struct.SigningKey.html#method.sign_prehash
+        let (signature, _) = sign_prehashed_rfc6979::<p256::NistP256, crate::sha256::Sha256>(
+            signing_key.as_nonzero_scalar(),
+            digest,
+            &[],
+        );
+        (verifying_key, signature)
     };
     if verifying_key.verify_prehash(digest, &signature).is_err() {
         return false;
@@ -120,5 +123,28 @@ mod tests {
             unsafe { crate::bytes::rust_util_bytes_mut(sig.as_mut_ptr(), sig.len()) },
         ));
         assert_eq!(sig, [0; 64]);
+    }
+
+    #[test]
+    fn test_rust_p256_sign_matches_original() {
+        use p256::ecdsa::signature::hazmat::PrehashSigner;
+        for scalar in [1, 2, 127, 255] {
+            let mut private_key = [0u8; 32];
+            private_key[31] = scalar;
+            let signing_key = SigningKey::from_slice(&private_key).unwrap();
+            for fill in [0, 1, 127, 255] {
+                let msg = [fill; 32];
+                let expected: Signature = signing_key.sign_prehash(&msg).unwrap();
+                let mut actual = [0u8; 64];
+                assert!(rust_p256_sign(
+                    unsafe {
+                        crate::bytes::rust_util_bytes(private_key.as_ptr(), private_key.len())
+                    },
+                    unsafe { crate::bytes::rust_util_bytes(msg.as_ptr(), msg.len()) },
+                    unsafe { crate::bytes::rust_util_bytes_mut(actual.as_mut_ptr(), actual.len()) },
+                ));
+                assert_eq!(actual.as_slice(), expected.to_bytes().as_slice());
+            }
+        }
     }
 }

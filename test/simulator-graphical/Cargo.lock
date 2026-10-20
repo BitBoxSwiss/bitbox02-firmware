@@ -3634,6 +3634,7 @@ dependencies = [
  "cortex-m",
  "critical-section",
  "digest",
+ "ecdsa",
  "hex",
  "hmac",
  "num-bigint",

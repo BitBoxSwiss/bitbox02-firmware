@@ -318,7 +318,7 @@ version = "0.1.0"
 dependencies = [
  "bitbox-hal",
  "digest",
- "sha2",
+ "util",
  "zeroize",
 ]
 

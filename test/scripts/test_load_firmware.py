@@ -115,6 +115,34 @@ class BootloaderPackageTests(unittest.TestCase):
         )
         self.assertEqual(str(bootloader.version), "1.0.0")
 
+    def test_versions(self) -> None:
+        legacy = struct.pack("<II", 56, 4)
+        for response, stage0_version in (
+            (legacy, None),
+            (legacy + struct.pack("<H", 0), None),
+            (legacy + struct.pack("<H", 3), 3),
+            (legacy + struct.pack("<H", 0x1234) + b"future", 0x1234),
+        ):
+            with self.subTest(response=response):
+                bootloader = bootloader_module.Bootloader(DummyTransport(), device_info())
+                with mock.patch.object(bootloader, "_query", return_value=response):
+                    self.assertEqual(
+                        bootloader.versions(),
+                        {
+                            "firmware_version": 56,
+                            "signing_pubkeys_version": 4,
+                            "stage0_version": stage0_version,
+                        },
+                    )
+
+    def test_versions_truncated(self) -> None:
+        bootloader = bootloader_module.Bootloader(DummyTransport(), device_info())
+        for length in (*range(8), 9):
+            with self.subTest(length=length):
+                with mock.patch.object(bootloader, "_query", return_value=bytes(length)):
+                    with self.assertRaises(ValueError):
+                        bootloader.versions()
+
     def test_query_raises_structured_bootloader_error(self) -> None:
         bootloader = bootloader_module.Bootloader(DummyTransport(ord("V")), device_info())
         with self.assertRaises(bootloader_module.BootloaderError) as raised:
@@ -166,6 +194,15 @@ class BootloaderPackageTests(unittest.TestCase):
                         self.assertEqual(
                             bootloader._empty_firmware_hash(firmware_version), expected
                         )
+                        with mock.patch.object(
+                            bootloader,
+                            "_query",
+                            side_effect=[
+                                struct.pack("<II", firmware_version, 4),
+                                expected + bytes(32),
+                            ],
+                        ):
+                            self.assertTrue(bootloader.erased())
 
     def test_flash_sigdata_rejects_wrong_length(self) -> None:
         bootloader = bootloader_module.Bootloader(DummyTransport(), device_info())
@@ -431,6 +468,11 @@ class LoaderUxTests(unittest.TestCase):
 
     def test_sigdata_warning_still_reboots(self) -> None:
         bootloader = mock.Mock()
+        bootloader.versions.return_value = {
+            "firmware_version": 56,
+            "signing_pubkeys_version": 4,
+            "stage0_version": 3,
+        }
         bootloader.erased.return_value = True
         bootloader.is_development.return_value = True
         bootloader.expected_magic = MAGIC
@@ -456,6 +498,11 @@ class LoaderUxTests(unittest.TestCase):
 
     def test_production_bootloader_error_is_fatal(self) -> None:
         bootloader = mock.Mock()
+        bootloader.versions.return_value = {
+            "firmware_version": 56,
+            "signing_pubkeys_version": 4,
+            "stage0_version": None,
+        }
         bootloader.erased.return_value = True
         bootloader.is_development.return_value = False
         bootloader.expected_magic = MAGIC

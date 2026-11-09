@@ -73,6 +73,12 @@ class Hardware(TypedDict):
     secure_chip_model: SecureChipModel
 
 
+class VersionInfo(TypedDict):
+    firmware_version: int
+    signing_pubkeys_version: int
+    stage0_version: typing.Optional[int]
+
+
 class BootloaderError(Exception):
     """A nonzero status returned by the bootloader API."""
 
@@ -157,13 +163,22 @@ class Bootloader:
             raise BootloaderError(response[1])
         return response[2:]
 
-    def versions(self) -> typing.Tuple[int, int]:
+    def versions(self) -> VersionInfo:
         """
-        Returns (firmware version, signing pubkeys version).
+        The stage0 version is None if the bootloader does not report it.
         """
-        response = self._query(b"v")
-        firmware_v, signing_pubkeys_v = struct.unpack("<II", response[:8])
-        return firmware_v, signing_pubkeys_v
+        response = io.BytesIO(self._query(b"v"))
+        try:
+            firmware_v, signing_pubkeys_v = struct.unpack("<II", response.read(8))
+            stage0_bytes = response.read(2)
+            stage0_v = struct.unpack("<H", stage0_bytes)[0] if stage0_bytes else 0
+        except struct.error as error:
+            raise ValueError("invalid version response length") from error
+        return {
+            "firmware_version": firmware_v,
+            "signing_pubkeys_version": signing_pubkeys_v,
+            "stage0_version": stage0_v or None,
+        }
 
     def hardware(self) -> Hardware:
         """
@@ -289,7 +304,7 @@ class Bootloader:
         """
         # We check by comparing the device reported firmware hash.
         # If erased, the firmware is all '\xFF'.
-        firmware_v, _ = self.versions()
+        firmware_v = self.versions()["firmware_version"]
         empty_firmware_hash = self._empty_firmware_hash(firmware_v)
         reported_firmware_hash, _ = self.get_hashes()
         return empty_firmware_hash == reported_firmware_hash

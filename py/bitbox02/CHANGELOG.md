@@ -1,6 +1,9 @@
 # Changelog
 
 ## [Unreleased]
+- Breaking: `Bootloader.versions()` returns a `VersionInfo` dictionary instead of a tuple,
+  with `firmware_version`, `signing_pubkeys_version` and `stage0_version` fields.
+  `stage0_version` is `None` if the bootloader does not report it (before v1.2.4).
 - `device_info()`: add the installed stage0 version, or `None` if absent
 - Bitcoin: fix signing Taproot wallet policies and avoid requiring previous transactions
   when all inputs are Taproot

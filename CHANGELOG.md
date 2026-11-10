@@ -9,7 +9,7 @@ recorded separately.
 ### Unreleased
 - Ethereum: support signing transactions with up to 1 MiB of calldata
 - Bitcoin: allow signing messages with taproot (P2TR) keys, as BIP-322 simple signatures
-- Bitcoin: sign BIP-322 messages with any account, including multisig and policies, by signing the BIP-322 PSBT
+- Bitcoin: sign BIP-322 messages and proofs of funds with any account, including multisig and policies, by signing the BIP-322 PSBT
 
 ### v9.30.0
 - Reject Bitcoin outputs that combine Silent Payments with payment requests

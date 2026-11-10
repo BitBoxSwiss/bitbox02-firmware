@@ -8,6 +8,8 @@ recorded separately.
 
 ### Unreleased
 - Ethereum: support signing transactions with up to 1 MiB of calldata
+- Bitcoin: allow signing messages with taproot (P2TR) keys, as BIP-322 simple signatures
+- Bitcoin: sign BIP-322 messages with any account, including multisig and policies, by signing the BIP-322 PSBT
 
 ### v9.30.0
 - Reject Bitcoin outputs that combine Silent Payments with payment requests
@@ -31,7 +33,6 @@ recorded separately.
 - Cardano: limit xpub requests to 20 keypaths per batch
 - API: add a session reset command for clean host reconnects after interrupted operations
 - Add German firmware translations
-- Bitcoin: allow signing messages with taproot (P2TR) keys, as BIP-322 simple signatures
 
 ### v9.27.2
 - Intermediate release to update stage0 to v3 and stage1 to v1.2.3

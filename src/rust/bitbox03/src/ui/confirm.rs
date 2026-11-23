@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
+use alloc::rc::Rc;
 use alloc::string::String;
 use alloc::vec;
 use bitbox_hal::ui::{ConfirmKind, ConfirmParams, MAX_CONFIRM_BODY_SIZE, UserAbort};
@@ -7,6 +8,7 @@ use bitbox_lvgl::{
     self as lvgl, BitboxLabel, BitboxLabelLongMode, LabelExt, LvButton, LvObj, LvObjFlag,
     LvOpacityLevel, LvQrcode, ObjExt,
 };
+use core::num::NonZeroU16;
 use util::futures::completion::Responder;
 use zeroize::Zeroizing;
 
@@ -83,6 +85,7 @@ pub fn build_confirm_screen(
 // space on all sides, including at the rounded corners.
 const QR_CARD_SIZE: i32 = 232;
 const QR_CARD_PADDING: i32 = 26;
+const QR_FADE_MS: NonZeroU16 = NonZeroU16::new(100).unwrap();
 
 /// Appends a button to the flex column `parent` that shows and hides a QR code of `data` below it.
 fn add_qr_code(parent: &LvObj, body: BitboxLabel, data: &str) {
@@ -129,17 +132,35 @@ fn add_qr_code(parent: &LvObj, body: BitboxLabel, data: &str) {
     button_label.set_style_text_color(lvgl::color::black(), lvgl::LvState::LV_STATE_PRESSED as u32);
     enable_press_invert(&button, vec![icon, button.child(1).unwrap()]);
 
+    // Fading the card itself would blend its background and then the code on top of it, leaving
+    // the code lighter than its margin on the way. A black cover over the card fades both evenly.
+    let cover = LvObj::with_parent(&card).unwrap();
+    cover.set_size(QR_CARD_SIZE, QR_CARD_SIZE);
+    cover.align(lvgl::LvAlign::LV_ALIGN_CENTER, 0, 0);
+    cover.set_style_bg_color(lvgl::color::black(), 0);
+    cover.set_style_border_width(0, 0);
+    cover.set_style_radius(0, 0);
+
+    let card = Rc::new(card);
+    let body = Rc::new(body);
+    // The card stays visible during fade-out, when another tap should reverse the fade.
+    let mut shown = false;
     button
         .add_click_cb(move || {
-            if card.has_flag(LvObjFlag::LV_OBJ_FLAG_HIDDEN) {
+            shown = !shown;
+            if shown {
                 card.remove_flag(LvObjFlag::LV_OBJ_FLAG_HIDDEN);
                 // A long body leaves too little room for the code.
                 card.scroll_to_view(false);
+                cover.fade_to(LvOpacityLevel::LV_OPA_TRANSP as u8, QR_FADE_MS, || {});
                 button_label.set_text_static(Some(c"Hide QR code"));
             } else {
-                card.add_flag(LvObjFlag::LV_OBJ_FLAG_HIDDEN);
-                // LVGL does not scroll back by itself when the content shrinks.
-                body.scroll_to_view(false);
+                let (card, body) = (Rc::clone(&card), Rc::clone(&body));
+                cover.fade_to(LvOpacityLevel::LV_OPA_COVER as u8, QR_FADE_MS, move || {
+                    card.add_flag(LvObjFlag::LV_OBJ_FLAG_HIDDEN);
+                    // LVGL does not scroll back by itself when the content shrinks.
+                    body.scroll_to_view(false);
+                });
                 button_label.set_text_static(Some(c"Show QR code"));
             }
         })
@@ -278,11 +299,11 @@ mod tests {
     use bitbox_lvgl::{LvPart, class, ffi};
     use util::futures::completion;
 
-    use super::super::test_util::{ScriptedTouch, coords, lock_and_init, pump_for};
+    use super::super::test_util::{ScriptedTouch, TestScreen, coords, lock_and_init, pump_for};
     use super::*;
 
     struct Harness {
-        screen: LvObj,
+        screen: TestScreen,
     }
 
     impl Harness {
@@ -292,25 +313,13 @@ mod tests {
         }
 
         fn load(screen: LvObj) -> Self {
-            unsafe { ffi::lv_screen_load(screen.as_ptr()) };
-            pump_for(60); // layout + first render
-            Self { screen }
+            Self {
+                screen: TestScreen::load(screen),
+            }
         }
 
         fn body_container(&self) -> LvObj {
-            self.screen.child(1).unwrap()
-        }
-    }
-
-    impl Drop for Harness {
-        fn drop(&mut self) {
-            // Swap in a fresh empty screen so the tested screen can be deleted.
-            let blank = LvObj::new().unwrap();
-            unsafe {
-                ffi::lv_screen_load(blank.as_ptr());
-            }
-            pump_for(40);
-            unsafe { core::ptr::read(&self.screen).delete() };
+            self.screen.root.child(1).unwrap()
         }
     }
 
@@ -336,6 +345,25 @@ mod tests {
     fn label_text(label: LvObj) -> String {
         let label = label.try_downcast::<class::LabelTag>().unwrap();
         String::from(label.get_text().unwrap().to_str().unwrap())
+    }
+
+    fn opa(obj: &LvObj) -> u8 {
+        unsafe { ffi::lv_obj_get_style_opa(obj.as_ptr(), LvPart::LV_PART_MAIN) }
+    }
+
+    /// Runs the click callback before returning, unlike a tap, which takes a while.
+    fn click(obj: &LvObj) {
+        unsafe {
+            ffi::lv_obj_send_event(
+                obj.as_ptr(),
+                lvgl::LvEventCode::LV_EVENT_CLICKED,
+                core::ptr::null_mut(),
+            )
+        };
+    }
+
+    fn pump_fade() {
+        pump_for(u64::from(QR_FADE_MS.get()) + 100);
     }
 
     fn tap(touch: &mut ScriptedTouch, obj: &LvObj) {
@@ -476,7 +504,53 @@ mod tests {
 
         tap(&mut touch, &button);
         assert_eq!(label_text(button.child(1).unwrap()), "Show QR code");
+        pump_fade();
         assert!(card.has_flag(LvObjFlag::LV_OBJ_FLAG_HIDDEN));
+    }
+
+    #[test]
+    fn test_build_confirm_screen_qr_code_fade() {
+        let _lock = lock_and_init();
+        let harness = Harness::new(&ConfirmParams {
+            title: "Bitcoin",
+            body: "bc1q w508 d6qe jxtd g4y5 r3za rvar y0c5 xw7k v8f3 t4",
+            kind: ConfirmKind::ReceiveAddress("bc1qw508d6qejxtdg4y5r3zarvary0c5xw7kv8f3t4"),
+            ..Default::default()
+        });
+
+        let container = harness.body_container();
+        let button = container.child(1).unwrap();
+        let card = container.child(2).unwrap();
+        // A black cover over the whole card fades out to reveal the code.
+        let cover = card.child(1).unwrap();
+        let (card_area, cover_area) = (coords(&card), coords(&cover));
+        assert_eq!(
+            (cover_area.x1, cover_area.y1, cover_area.x2, cover_area.y2),
+            (card_area.x1, card_area.y1, card_area.x2, card_area.y2)
+        );
+
+        click(&button);
+        assert!(!card.has_flag(LvObjFlag::LV_OBJ_FLAG_HIDDEN));
+        assert_eq!(opa(&cover), 255);
+        pump_fade();
+        assert_eq!(opa(&cover), 0);
+
+        // The code stays in place while fading out and is hidden afterwards.
+        click(&button);
+        assert!(!card.has_flag(LvObjFlag::LV_OBJ_FLAG_HIDDEN));
+        assert_eq!(opa(&cover), 0);
+        pump_fade();
+        assert!(card.has_flag(LvObjFlag::LV_OBJ_FLAG_HIDDEN));
+        assert_eq!(opa(&cover), 255);
+
+        // Showing the code again while it fades out keeps it.
+        click(&button);
+        pump_fade();
+        click(&button);
+        click(&button);
+        pump_fade();
+        assert!(!card.has_flag(LvObjFlag::LV_OBJ_FLAG_HIDDEN));
+        assert_eq!(opa(&cover), 0);
     }
 
     #[test]
@@ -508,6 +582,7 @@ mod tests {
 
         // Hiding it scrolls back to the start of the address.
         tap(&mut touch, &button);
+        pump_fade();
         assert_eq!(coords(&address).y1, container_area.y1);
     }
 

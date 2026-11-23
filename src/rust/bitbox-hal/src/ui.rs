@@ -65,6 +65,9 @@ pub struct ConfirmParams<'a> {
     pub accept_is_nextarrow: bool,
     /// Print the value of this variable in the corner. Will not print when 0
     pub display_size: usize,
+    /// If set, the BitBox03 offers to show this text as a QR code below the body, e.g. a receive
+    /// address without the grouping used for display. The BitBox02 ignores it.
+    pub qr_code: Option<&'a str>,
 }
 
 #[derive(Default)]

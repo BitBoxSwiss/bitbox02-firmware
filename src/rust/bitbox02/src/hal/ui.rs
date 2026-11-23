@@ -43,7 +43,7 @@ fn choices_with_show_words<'a>(choices: &[&'a str], back_to_words: &'a str) -> (
 
 fn confirm_font(kind: ConfirmKind) -> crate::ui::Font {
     match kind {
-        ConfirmKind::Default => crate::ui::Font::Regular11,
+        ConfirmKind::Default | ConfirmKind::Address => crate::ui::Font::Regular11,
         ConfirmKind::PairingCode => crate::ui::Font::Monogram16,
         ConfirmKind::Passphrase => crate::ui::Font::Password12,
     }
@@ -366,6 +366,7 @@ mod tests {
     fn test_confirm_font() {
         let cases = [
             (ConfirmKind::Default, crate::ui::Font::Regular11),
+            (ConfirmKind::Address, crate::ui::Font::Regular11),
             (ConfirmKind::PairingCode, crate::ui::Font::Monogram16),
             (ConfirmKind::Passphrase, crate::ui::Font::Password12),
         ];
@@ -387,6 +388,7 @@ mod tests {
     fn test_to_bitbox02_confirm_params() {
         let kinds = [
             (ConfirmKind::Default, crate::ui::Font::Regular11),
+            (ConfirmKind::Address, crate::ui::Font::Regular11),
             (ConfirmKind::PairingCode, crate::ui::Font::Monogram16),
             (ConfirmKind::Passphrase, crate::ui::Font::Password12),
         ];

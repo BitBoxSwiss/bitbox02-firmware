@@ -2,7 +2,7 @@
 
 use super::Error;
 use super::pb;
-use crate::hal::ui::ConfirmParams;
+use crate::hal::ui::{ConfirmKind, ConfirmParams};
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -399,6 +399,7 @@ pub async fn process(
                 title: params.name,
                 body: &displayed_address,
                 scrollable: true,
+                kind: ConfirmKind::Address,
                 ..Default::default()
             })
             .await?;

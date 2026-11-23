@@ -23,7 +23,6 @@
 //! builtin memory pool (`LV_MEM_SIZE`).
 
 use alloc::rc::Rc;
-use alloc::vec;
 use core::cell::{Cell, RefCell};
 use core::ffi::CStr;
 
@@ -33,7 +32,9 @@ use bitbox_lvgl::{
     LvPart, LvState, ObjExt, TextareaExt,
 };
 
-use super::nav_button::{add_icon, enable_press_invert, style_outline_button};
+use super::nav_button::{
+    add_icon, set_icon_button_enabled, style_button_label, style_outline_button,
+};
 
 /// Character-key size (mockup: 40×60 keys in a 45px-pitch grid with 5px gaps).
 const KEY_WIDTH: i32 = 40;
@@ -283,7 +284,6 @@ pub(super) fn char_key_center(
 struct Widgets {
     key_rows: [LvButtonmatrix; ROWS],
     capslock: LvButton,
-    capslock_icon: LvObj,
     symbols_label: BitboxLabel,
 }
 
@@ -304,21 +304,12 @@ fn apply_mode(widgets: &Widgets, mode: Mode) {
         matrix.set_pos(row_x(count), key_y(row));
     }
 
-    if mode.symbols {
-        widgets.capslock.add_state(LvState::LV_STATE_DISABLED);
-        widgets.capslock_icon.add_state(LvState::LV_STATE_DISABLED);
-        widgets
-            .capslock
-            .remove_flag(lvgl::LvObjFlag::LV_OBJ_FLAG_CLICKABLE);
+    if mode.caps {
+        widgets.capslock.add_state(LvState::LV_STATE_CHECKED);
     } else {
-        widgets.capslock.remove_state(LvState::LV_STATE_DISABLED);
-        widgets
-            .capslock_icon
-            .remove_state(LvState::LV_STATE_DISABLED);
-        widgets
-            .capslock
-            .add_flag(lvgl::LvObjFlag::LV_OBJ_FLAG_CLICKABLE);
+        widgets.capslock.remove_state(LvState::LV_STATE_CHECKED);
     }
+    set_icon_button_enabled(&widgets.capslock, !mode.symbols);
 
     // The toggle shows what pressing it switches to.
     if mode.symbols {
@@ -407,14 +398,10 @@ impl Preview {
 }
 
 /// Styles a function-key frame: white rounded outline, no fill, and no default-theme press
-/// effects (press feedback is the white fill from `enable_press_invert`).
+/// effects (press feedback is the white fill from `style_outline_button`).
 fn style_function_key(button: &LvButton) {
     button.set_style_radius(KEY_RADIUS, 0);
     style_outline_button(button, KEY_BORDER);
-    // Cancel the default theme's pressed-state grow and dim.
-    button.set_style_recolor_opa(LvOpacityLevel::LV_OPA_TRANSP as u8, PRESSED);
-    button.set_style_transform_width(0, PRESSED);
-    button.set_style_transform_height(0, PRESSED);
 }
 
 /// Styles a key-row buttonmatrix: transparent background, 5px key gaps, and each key drawn as a
@@ -588,7 +575,7 @@ pub fn build_keyboard(parent: &LvObj, textarea: Rc<BitboxTextarea>) -> LvObj {
     });
 
     // Caps lock: outline arrow icon; toggled = white fill with the icon inverted to black
-    // (`LV_STATE_CHECKED`, managed manually in the click handler); disabled (gray) on the symbols
+    // (`LV_STATE_CHECKED`, managed by `apply_mode`); disabled (gray) on the symbols
     // layout.
     let capslock = LvButton::new(&container).unwrap();
     capslock.set_size(FUNCTION_KEY_WIDTH, KEY_HEIGHT);
@@ -596,20 +583,14 @@ pub fn build_keyboard(parent: &LvObj, textarea: Rc<BitboxTextarea>) -> LvObj {
     style_function_key(&capslock);
     capslock.set_style_bg_color(lvgl::color::white(), CHECKED);
     capslock.set_style_bg_opa(LvOpacityLevel::LV_OPA_COVER as u8, CHECKED);
-    capslock.set_style_border_color(gray(), DISABLED);
     let icon = add_icon(&capslock, CAPSLOCK_PNG);
-    enable_press_invert(&capslock, vec![icon]);
-    // A second handle to the icon canvas, for the checked/disabled recolors.
-    let capslock_icon = capslock.child(0).expect("caps lock icon");
-    capslock_icon.set_style_image_recolor(lvgl::color::black(), CHECKED);
-    capslock_icon.set_style_image_recolor(gray(), DISABLED);
+    icon.set_style_image_recolor(lvgl::color::black(), CHECKED);
 
     // Space bar (no label; press feedback is the white fill).
     let space = LvButton::new(&container).unwrap();
     space.set_size(SPACE_WIDTH, KEY_HEIGHT);
     space.set_pos(SPACE_X, FUNCTION_ROW_Y);
     style_function_key(&space);
-    enable_press_invert(&space, vec![]);
     {
         let textarea = Rc::clone(&textarea);
         space
@@ -626,12 +607,9 @@ pub fn build_keyboard(parent: &LvObj, textarea: Rc<BitboxTextarea>) -> LvObj {
     );
     style_function_key(&symbols);
     let symbols_label = BitboxLabel::new(&symbols).unwrap();
-    symbols_label.set_style_text_color(lvgl::color::white(), 0);
-    symbols_label.set_style_text_color(lvgl::color::black(), PRESSED);
+    style_button_label(&symbols_label);
     symbols_label.align(lvgl::LvAlign::LV_ALIGN_CENTER, 0, 0);
     symbols_label.set_text_static(Some(c""));
-    let symbols_label_part = symbols.child(0).expect("symbols toggle label");
-    enable_press_invert(&symbols, vec![symbols_label_part]);
 
     // The preview balloon is created last so it draws above every key.
     let preview = Rc::new(Preview::build(&container));
@@ -655,7 +633,6 @@ pub fn build_keyboard(parent: &LvObj, textarea: Rc<BitboxTextarea>) -> LvObj {
     let widgets = Rc::new(Widgets {
         key_rows,
         capslock,
-        capslock_icon,
         symbols_label,
     });
 
@@ -670,17 +647,6 @@ pub fn build_keyboard(parent: &LvObj, textarea: Rc<BitboxTextarea>) -> LvObj {
                     mode.caps = !mode.caps;
                     *mode
                 };
-                if new_mode.caps {
-                    widgets_cb.capslock.add_state(LvState::LV_STATE_CHECKED);
-                    widgets_cb
-                        .capslock_icon
-                        .add_state(LvState::LV_STATE_CHECKED);
-                } else {
-                    widgets_cb.capslock.remove_state(LvState::LV_STATE_CHECKED);
-                    widgets_cb
-                        .capslock_icon
-                        .remove_state(LvState::LV_STATE_CHECKED);
-                }
                 apply_mode(&widgets_cb, new_mode);
             })
             .expect("failed to register caps lock callback");
@@ -698,10 +664,6 @@ pub fn build_keyboard(parent: &LvObj, textarea: Rc<BitboxTextarea>) -> LvObj {
                     mode.caps = false;
                     *mode
                 };
-                widgets_cb.capslock.remove_state(LvState::LV_STATE_CHECKED);
-                widgets_cb
-                    .capslock_icon
-                    .remove_state(LvState::LV_STATE_CHECKED);
                 apply_mode(&widgets_cb, new_mode);
             })
             .expect("failed to register symbols toggle callback");

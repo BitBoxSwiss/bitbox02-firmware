@@ -425,9 +425,9 @@ pub trait ObjExt {
     ///
     /// LVGL dereferences a present transition descriptor during state changes, so `None` removes
     /// the local property instead of storing a null transition pointer. This can reveal a
-    /// themed/shared-style transition again. To locally suppress one, set a static
-    /// [`LvStyleTransition`] listing the same properties with a near-zero duration; local
-    /// transition properties are collected first and de-duplicated by LVGL. See
+    /// themed/shared-style transition again. To override one, set a static
+    /// [`LvStyleTransition`] listing the same properties with the desired duration.
+    /// LVGL collects local transition properties first and de-duplicates them. See
     /// `bitbox03/src/ui/nav_button.rs`'s `PRESS_TRANSITION` for the pattern.
     fn set_style_transition(
         &self,

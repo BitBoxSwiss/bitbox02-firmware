@@ -2,7 +2,6 @@
 
 use alloc::rc::Rc;
 use alloc::string::String;
-use alloc::vec;
 use bitbox_hal::ui::{ConfirmKind, ConfirmParams, MAX_CONFIRM_BODY_SIZE, UserAbort};
 use bitbox_lvgl::{
     self as lvgl, BitboxLabel, BitboxLabelLongMode, LabelExt, LvButton, LvObj, LvObjFlag,
@@ -13,7 +12,7 @@ use util::futures::completion::Responder;
 use zeroize::Zeroizing;
 
 use super::nav_button::{
-    NavIcon, add_icon, build_close_button, build_nav_button, enable_press_invert,
+    NavIcon, add_icon, build_close_button, build_nav_button, style_button_label,
     style_outline_button,
 };
 use super::slide_to_confirm::build_slide_to_confirm;
@@ -121,16 +120,14 @@ fn add_qr_code(parent: &LvObj, body: BitboxLabel, data: &str) {
     button.set_style_flex_track_place(lvgl::LvFlexAlign::LV_FLEX_ALIGN_CENTER, 0);
     button.set_style_pad_column(12, 0);
 
-    let icon = add_icon(&button, include_bytes!("../../icons/qr_code.png"));
+    add_icon(&button, include_bytes!("../../icons/qr_code.png"));
     let button_label = BitboxLabel::new(&button).unwrap();
     button_label.set_text_static(Some(c"Show QR code"));
     button_label.set_style_text_font(
         lvgl::fonts::INTER_REGULAR_24,
         lvgl::LvState::LV_STATE_DEFAULT as u32,
     );
-    button_label.set_style_text_color(lvgl::color::white(), 0);
-    button_label.set_style_text_color(lvgl::color::black(), lvgl::LvState::LV_STATE_PRESSED as u32);
-    enable_press_invert(&button, vec![icon, button.child(1).unwrap()]);
+    style_button_label(&button_label);
 
     // Fading the card itself would blend its background and then the code on top of it, leaving
     // the code lighter than its margin on the way. A black cover over the card fades both evenly.

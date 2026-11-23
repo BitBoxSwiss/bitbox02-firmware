@@ -6,15 +6,15 @@
 //! (see `ObjExt::add_click_cb`); backspace is grayed out and inert while the input is empty.
 
 use alloc::rc::Rc;
-use alloc::vec;
 use core::ffi::CStr;
 
 use bitbox_lvgl::{
     self as lvgl, BitboxLabel, BitboxTextarea, LabelExt, LvObj, ObjExt, TextareaExt,
 };
 
-use super::keyboard::gray;
-use super::nav_button::{NavIcon, build_nav_button, enable_press_invert, style_outline_button};
+use super::nav_button::{
+    NavIcon, build_nav_button, set_icon_button_enabled, style_button_label, style_outline_button,
+};
 
 /// Key side length; matches the navigation buttons.
 const KEY_SIZE: i32 = 82;
@@ -24,9 +24,6 @@ const KEY_PITCH: i32 = KEY_SIZE + KEY_GAP;
 
 pub const KEYPAD_WIDTH: i32 = 3 * KEY_PITCH - KEY_GAP; // 346
 pub const KEYPAD_HEIGHT: i32 = 4 * KEY_PITCH - KEY_GAP; // 478
-
-/// Selector shorthand for the pressed state.
-const PRESSED: u32 = lvgl::LvState::LV_STATE_PRESSED as u32;
 
 /// Centre of the key at (`row`, `col`) in keypad-container coordinates, for tests.
 #[cfg(test)]
@@ -52,16 +49,13 @@ fn add_digit_key(
     key.set_style_radius(19, 0); // navigation-button corner radius
     style_outline_button(&key, 3);
     let label = BitboxLabel::new(&key).unwrap();
-    label.set_style_text_color(lvgl::color::white(), 0);
-    label.set_style_text_color(lvgl::color::black(), PRESSED);
+    style_button_label(&label);
     label.set_style_text_font(
         lvgl::fonts::INTER_REGULAR_48,
         lvgl::LvState::LV_STATE_DEFAULT as u32,
     );
     label.set_text_static(Some(digit));
     label.align(lvgl::LvAlign::LV_ALIGN_CENTER, 0, 0);
-    let label_part = key.child(0).expect("digit label");
-    enable_press_invert(&key, vec![label_part]);
     let textarea = Rc::clone(textarea);
     let digit = char::from(digit.to_bytes()[0]);
     key.add_click_cb(move || textarea.add_char(digit))
@@ -107,24 +101,16 @@ where
     // Backspace: the standard back icon button, grayed out and inert while the input is empty.
     let backspace = build_nav_button(&container, NavIcon::Back);
     backspace.set_pos(0, bottom);
-    let backspace_icon = backspace.child(0).expect("backspace icon");
-    backspace.set_style_border_color(gray(), lvgl::LvState::LV_STATE_DISABLED as u32);
-    backspace_icon.set_style_image_recolor(gray(), lvgl::LvState::LV_STATE_DISABLED as u32);
     let delete_textarea = Rc::clone(&textarea);
     backspace
         .add_click_cb(move || delete_textarea.delete_char())
         .expect("failed to register backspace callback");
     let refresh_textarea = Rc::clone(&textarea);
     let refresh_backspace = move || {
-        if super::enter_string::textarea_is_empty(refresh_textarea.as_ref()) {
-            backspace.add_state(lvgl::LvState::LV_STATE_DISABLED);
-            backspace_icon.add_state(lvgl::LvState::LV_STATE_DISABLED);
-            backspace.remove_flag(lvgl::LvObjFlag::LV_OBJ_FLAG_CLICKABLE);
-        } else {
-            backspace.remove_state(lvgl::LvState::LV_STATE_DISABLED);
-            backspace_icon.remove_state(lvgl::LvState::LV_STATE_DISABLED);
-            backspace.add_flag(lvgl::LvObjFlag::LV_OBJ_FLAG_CLICKABLE);
-        }
+        set_icon_button_enabled(
+            &backspace,
+            !super::enter_string::textarea_is_empty(refresh_textarea.as_ref()),
+        );
     };
     refresh_backspace();
     textarea

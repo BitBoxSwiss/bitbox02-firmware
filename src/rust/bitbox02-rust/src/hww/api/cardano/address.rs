@@ -399,7 +399,7 @@ pub async fn process(
                 title: params.name,
                 body: &displayed_address,
                 scrollable: true,
-                kind: ConfirmKind::Address,
+                kind: ConfirmKind::ReceiveAddress(&encoded_address),
                 ..Default::default()
             })
             .await?;
@@ -640,6 +640,7 @@ mod tests {
                 longtouch: false,
             },]
         );
+        assert_eq!(mock_hal.ui.confirm_qr_codes, vec![Some(EXPECTED.into())]);
     }
 
     #[async_test::test]

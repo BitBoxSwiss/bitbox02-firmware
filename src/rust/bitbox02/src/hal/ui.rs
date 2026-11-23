@@ -41,9 +41,11 @@ fn choices_with_show_words<'a>(choices: &[&'a str], back_to_words: &'a str) -> (
     (all, show_words_idx)
 }
 
-fn confirm_font(kind: ConfirmKind) -> crate::ui::Font {
+fn confirm_font(kind: ConfirmKind<'_>) -> crate::ui::Font {
     match kind {
-        ConfirmKind::Default | ConfirmKind::Address => crate::ui::Font::Regular11,
+        ConfirmKind::Default | ConfirmKind::Address | ConfirmKind::ReceiveAddress(_) => {
+            crate::ui::Font::Regular11
+        }
         ConfirmKind::PairingCode => crate::ui::Font::Monogram16,
         ConfirmKind::Passphrase => crate::ui::Font::Password12,
     }
@@ -367,6 +369,10 @@ mod tests {
         let cases = [
             (ConfirmKind::Default, crate::ui::Font::Regular11),
             (ConfirmKind::Address, crate::ui::Font::Regular11),
+            (
+                ConfirmKind::ReceiveAddress("qr"),
+                crate::ui::Font::Regular11,
+            ),
             (ConfirmKind::PairingCode, crate::ui::Font::Monogram16),
             (ConfirmKind::Passphrase, crate::ui::Font::Password12),
         ];
@@ -389,6 +395,11 @@ mod tests {
         let kinds = [
             (ConfirmKind::Default, crate::ui::Font::Regular11),
             (ConfirmKind::Address, crate::ui::Font::Regular11),
+            // The BitBox02 conversion drops the QR data.
+            (
+                ConfirmKind::ReceiveAddress("qr"),
+                crate::ui::Font::Regular11,
+            ),
             (ConfirmKind::PairingCode, crate::ui::Font::Monogram16),
             (ConfirmKind::Passphrase, crate::ui::Font::Password12),
         ];

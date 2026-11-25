@@ -7,6 +7,7 @@ use core::cell::UnsafeCell;
 mod eeprom;
 pub mod io;
 mod memory;
+pub mod power;
 mod random;
 mod sd;
 mod securechip;

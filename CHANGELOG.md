@@ -7,6 +7,7 @@ recorded separately.
 ## Firmware
 
 ### Unreleased
+- Ethereum: support signing transactions with up to 1 MiB of calldata
 
 ### v9.30.0
 - Reject Bitcoin outputs that combine Silent Payments with payment requests

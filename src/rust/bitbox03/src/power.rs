@@ -2,8 +2,13 @@
 
 //! BitBox03 charging and USB input-current policy.
 
-use bitbox_npm1300::{UsbCurrentAdvertisement, UsbInputLimit};
+use bitbox_npm1300::{ChargeCurrent, TerminationVoltage, UsbCurrentAdvertisement, UsbInputLimit};
 use embedded_hal::i2c::I2c;
+
+/// Standard charge settings for the 1200 mAh CS-NK5CHL pack.
+pub fn configure_battery_charging<I: I2c>(i2c: &mut I) -> Result<(), I::Error> {
+    bitbox_npm1300::configure_charger(i2c, ChargeCurrent::Ma240, TerminationVoltage::Mv4200)
+}
 
 pub fn update_usb_input_limit<I: I2c>(i2c: &mut I) -> Result<(), I::Error> {
     let limit = match bitbox_npm1300::usb_current_advertisement(i2c)? {
@@ -18,7 +23,7 @@ pub fn update_usb_input_limit<I: I2c>(i2c: &mut I) -> Result<(), I::Error> {
 
 #[cfg(test)]
 mod tests {
-    use super::update_usb_input_limit;
+    use super::{configure_battery_charging, update_usb_input_limit};
     use alloc::vec::Vec;
     use embedded_hal::i2c::{ErrorKind, ErrorType, I2c, Operation};
 
@@ -27,7 +32,7 @@ mod tests {
         vbus_status: u8,
         cc_status: u8,
         writes: Vec<[u8; 3]>,
-        fail_limit_write: bool,
+        fail_write: Option<[u8; 2]>,
     }
 
     impl ErrorType for FakeBus {
@@ -44,7 +49,7 @@ mod tests {
                 [Operation::Write([0x02, 0x05]), Operation::Read([byte])] => *byte = self.cc_status,
                 [Operation::Write(bytes)] => {
                     self.writes.push((*bytes).try_into().unwrap());
-                    if self.fail_limit_write && bytes.starts_with(&[0x02, 0x01]) {
+                    if self.fail_write.is_some_and(|reg| bytes.starts_with(&reg)) {
                         return Err(ErrorKind::Bus);
                     }
                 }
@@ -90,10 +95,27 @@ mod tests {
     fn test_update_usb_input_limit_write_error() {
         let mut bus = FakeBus {
             vbus_status: 1,
-            fail_limit_write: true,
+            fail_write: Some([0x02, 0x01]),
             ..Default::default()
         };
         assert_eq!(update_usb_input_limit(&mut bus), Err(ErrorKind::Bus));
         assert_eq!(bus.writes, [[0x02, 0x01, 1]]);
+    }
+
+    #[test]
+    fn test_configure_battery_charging() {
+        let mut bus = FakeBus::default();
+        configure_battery_charging(&mut bus).unwrap();
+        assert_eq!(bus.writes, [[3, 5, 1], [3, 8, 60], [3, 9, 0], [3, 12, 8]]);
+    }
+
+    #[test]
+    fn test_configure_battery_charging_disable_error() {
+        let mut bus = FakeBus {
+            fail_write: Some([3, 5]),
+            ..Default::default()
+        };
+        assert_eq!(configure_battery_charging(&mut bus), Err(ErrorKind::Bus));
+        assert_eq!(bus.writes, [[3, 5, 1]]);
     }
 }

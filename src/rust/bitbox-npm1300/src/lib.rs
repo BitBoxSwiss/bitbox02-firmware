@@ -20,6 +20,15 @@ const VBUSINSTATUS: u8 = 0x07;
 // Bit 0 mask for the value read from VBUSINSTATUS.
 const VBUSINPRESENT: u8 = 1;
 
+// BCHARGER bank address (first byte of the register address).
+const BCHARGER: u8 = 0x03;
+
+// Register offsets within the BCHARGER bank (second byte).
+const BCHGENABLECLR: u8 = 0x05;
+const BCHGISETMSB: u8 = 0x08;
+const BCHGISETLSB: u8 = 0x09;
+const BCHGVTERM: u8 = 0x0c;
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum UsbCurrentAdvertisement {
     Disconnected,
@@ -33,6 +42,16 @@ pub enum UsbCurrentAdvertisement {
 pub enum UsbInputLimit {
     Ma100 = 1,
     Ma1500 = 15,
+}
+
+#[repr(u16)]
+pub enum ChargeCurrent {
+    Ma240 = 240,
+}
+
+#[repr(u8)]
+pub enum TerminationVoltage {
+    Mv4200 = 8,
 }
 
 // Send the VBUSIN bank and offset, then read one byte.
@@ -63,4 +82,18 @@ pub fn usb_current_advertisement<I: I2c>(i2c: &mut I) -> Result<UsbCurrentAdvert
 pub fn set_usb_input_limit<I: I2c>(i2c: &mut I, limit: UsbInputLimit) -> Result<(), I::Error> {
     i2c.write(I2C_ADDRESS, &[VBUSIN, VBUSINILIM0, limit as u8])?;
     i2c.write(I2C_ADDRESS, &[VBUSIN, TASKUPDATEILIMSW, 1])
+}
+
+/// Disable charging before changing the limits. Charging stays disabled.
+pub fn configure_charger<I: I2c>(
+    i2c: &mut I,
+    current: ChargeCurrent,
+    voltage: TerminationVoltage,
+) -> Result<(), I::Error> {
+    i2c.write(I2C_ADDRESS, &[BCHARGER, BCHGENABLECLR, 1])?;
+    // The 9-bit current code uses 2 mA steps; bit 0 has its own register.
+    let code = current as u16 / 2;
+    i2c.write(I2C_ADDRESS, &[BCHARGER, BCHGISETMSB, (code >> 1) as u8])?;
+    i2c.write(I2C_ADDRESS, &[BCHARGER, BCHGISETLSB, (code & 1) as u8])?;
+    i2c.write(I2C_ADDRESS, &[BCHARGER, BCHGVTERM, voltage as u8])
 }

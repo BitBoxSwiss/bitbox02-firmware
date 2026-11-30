@@ -6,6 +6,8 @@ edition = "2024"
 [dependencies]
 bitbox-lvgl = { path = "../bitbox-lvgl" }
 bitbox-hal = { path = "../bitbox-hal" }
+bitbox-npm1300 = { path = "../bitbox-npm1300" }
+embedded-hal = { workspace = true }
 bip39 = { workspace = true }
 util = { path = "../util" }
 tracing = { version = "0.1.41", features = ["log"], default-features = false }

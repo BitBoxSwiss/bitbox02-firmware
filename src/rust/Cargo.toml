@@ -51,6 +51,7 @@ members = [
 resolver = "2"
 
 [workspace.dependencies]
+embedded-hal = "1.0.0"
 bitcoin = { version = "0.32.7", default-features = false, features = ["secp-recovery"] }
 cortex-m = { version = "0.7.7", features = ["critical-section-single-core"] }
 

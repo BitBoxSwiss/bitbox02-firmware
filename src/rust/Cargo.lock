@@ -300,6 +300,9 @@ dependencies = [
 [[package]]
 name = "bitbox-npm1300"
 version = "0.1.0"
+dependencies = [
+ "embedded-hal 1.0.0",
+]
 
 [[package]]
 name = "bitbox-platform-host"
@@ -513,6 +516,8 @@ dependencies = [
  "bip39",
  "bitbox-hal",
  "bitbox-lvgl",
+ "bitbox-npm1300",
+ "embedded-hal 1.0.0",
  "png-decoder",
  "tracing",
  "util",

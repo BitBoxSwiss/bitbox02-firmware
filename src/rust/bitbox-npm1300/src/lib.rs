@@ -3,3 +3,64 @@
 //! Driver for the Nordic nPM1300 power-management IC.
 
 #![no_std]
+
+use embedded_hal::i2c::I2c;
+
+const I2C_ADDRESS: u8 = 0x6b;
+
+// VBUSIN bank address (first byte of the register address).
+const VBUSIN: u8 = 0x02;
+
+// Register offsets within the VBUSIN bank (second byte).
+const TASKUPDATEILIMSW: u8 = 0x00;
+const VBUSINILIM0: u8 = 0x01;
+const USBCDETECTSTATUS: u8 = 0x05;
+const VBUSINSTATUS: u8 = 0x07;
+
+// Bit 0 mask for the value read from VBUSINSTATUS.
+const VBUSINPRESENT: u8 = 1;
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum UsbCurrentAdvertisement {
+    Disconnected,
+    Unknown,
+    DefaultUsb,
+    Ma1500,
+    Ma3000,
+}
+
+#[repr(u8)]
+pub enum UsbInputLimit {
+    Ma100 = 1,
+    Ma1500 = 15,
+}
+
+// Send the VBUSIN bank and offset, then read one byte.
+fn read_vbus_register<I: I2c>(i2c: &mut I, offset: u8) -> Result<u8, I::Error> {
+    let mut value = [0];
+    i2c.write_read(I2C_ADDRESS, &[VBUSIN, offset], &mut value)?;
+    Ok(value[0])
+}
+
+/// Check for VBUS before decoding the offer from the CC pins.
+pub fn usb_current_advertisement<I: I2c>(i2c: &mut I) -> Result<UsbCurrentAdvertisement, I::Error> {
+    if read_vbus_register(i2c, VBUSINSTATUS)? & VBUSINPRESENT == 0 {
+        return Ok(UsbCurrentAdvertisement::Disconnected);
+    }
+    let status = read_vbus_register(i2c, USBCDETECTSTATUS)?;
+    let cc1 = status & 0b11;
+    let cc2 = (status >> 2) & 0b11;
+    // Plug orientation determines which single CC pin carries the advertisement.
+    Ok(match (cc1, cc2) {
+        (1, 0) | (0, 1) => UsbCurrentAdvertisement::DefaultUsb,
+        (2, 0) | (0, 2) => UsbCurrentAdvertisement::Ma1500,
+        (3, 0) | (0, 3) => UsbCurrentAdvertisement::Ma3000,
+        _ => UsbCurrentAdvertisement::Unknown,
+    })
+}
+
+/// Write the limit code, then trigger the task that applies it.
+pub fn set_usb_input_limit<I: I2c>(i2c: &mut I, limit: UsbInputLimit) -> Result<(), I::Error> {
+    i2c.write(I2C_ADDRESS, &[VBUSIN, VBUSINILIM0, limit as u8])?;
+    i2c.write(I2C_ADDRESS, &[VBUSIN, TASKUPDATEILIMSW, 1])
+}

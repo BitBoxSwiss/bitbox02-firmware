@@ -118,4 +118,11 @@ mod tests {
         assert_eq!(configure_battery_charging(&mut bus), Err(ErrorKind::Bus));
         assert_eq!(bus.writes, [[3, 5, 1]]);
     }
+
+    #[test]
+    fn test_enable_charging() {
+        let mut bus = FakeBus::default();
+        bitbox_npm1300::enable_charging(&mut bus).unwrap();
+        assert_eq!(bus.writes, [[0x03, 0x04, 0x01]]);
+    }
 }

@@ -24,6 +24,7 @@ const VBUSINPRESENT: u8 = 1;
 const BCHARGER: u8 = 0x03;
 
 // Register offsets within the BCHARGER bank (second byte).
+const BCHGENABLESET: u8 = 0x04;
 const BCHGENABLECLR: u8 = 0x05;
 const BCHGISETMSB: u8 = 0x08;
 const BCHGISETLSB: u8 = 0x09;
@@ -84,13 +85,21 @@ pub fn set_usb_input_limit<I: I2c>(i2c: &mut I, limit: UsbInputLimit) -> Result<
     i2c.write(I2C_ADDRESS, &[VBUSIN, TASKUPDATEILIMSW, 1])
 }
 
+pub fn enable_charging<I: I2c>(i2c: &mut I) -> Result<(), I::Error> {
+    i2c.write(I2C_ADDRESS, &[BCHARGER, BCHGENABLESET, 1])
+}
+
+pub fn disable_charging<I: I2c>(i2c: &mut I) -> Result<(), I::Error> {
+    i2c.write(I2C_ADDRESS, &[BCHARGER, BCHGENABLECLR, 1])
+}
+
 /// Disable charging before changing the limits. Charging stays disabled.
 pub fn configure_charger<I: I2c>(
     i2c: &mut I,
     current: ChargeCurrent,
     voltage: TerminationVoltage,
 ) -> Result<(), I::Error> {
-    i2c.write(I2C_ADDRESS, &[BCHARGER, BCHGENABLECLR, 1])?;
+    disable_charging(i2c)?;
     // The 9-bit current code uses 2 mA steps; bit 0 has its own register.
     let code = current as u16 / 2;
     i2c.write(I2C_ADDRESS, &[BCHARGER, BCHGISETMSB, (code >> 1) as u8])?;

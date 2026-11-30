@@ -10,6 +10,14 @@ pub fn configure_battery_charging<I: I2c>(i2c: &mut I) -> Result<(), I::Error> {
     bitbox_npm1300::configure_charger(i2c, ChargeCurrent::Ma240, TerminationVoltage::Mv4200)
 }
 
+pub fn init_charger<I: I2c>(i2c: &mut I) -> Result<(), I::Error> {
+    configure_battery_charging(i2c)?;
+    update_usb_input_limit(i2c)?;
+    // Test-board R5 fixes the NTC reading. Bench use assumes the pack stays at room
+    // temperature (15–25 °C) throughout charging; the CS-NK5CHL permits charging at 0–45 °C.
+    bitbox_npm1300::enable_charging(i2c)
+}
+
 pub fn update_usb_input_limit<I: I2c>(i2c: &mut I) -> Result<(), I::Error> {
     let limit = match bitbox_npm1300::usb_current_advertisement(i2c)? {
         UsbCurrentAdvertisement::Disconnected => return Ok(()),
@@ -23,7 +31,7 @@ pub fn update_usb_input_limit<I: I2c>(i2c: &mut I) -> Result<(), I::Error> {
 
 #[cfg(test)]
 mod tests {
-    use super::{configure_battery_charging, update_usb_input_limit};
+    use super::{configure_battery_charging, init_charger, update_usb_input_limit};
     use alloc::vec::Vec;
     use embedded_hal::i2c::{ErrorKind, ErrorType, I2c, Operation};
 
@@ -110,19 +118,34 @@ mod tests {
     }
 
     #[test]
-    fn test_configure_battery_charging_disable_error() {
+    fn test_init_charger_disable_error() {
         let mut bus = FakeBus {
             fail_write: Some([3, 5]),
             ..Default::default()
         };
-        assert_eq!(configure_battery_charging(&mut bus), Err(ErrorKind::Bus));
+        assert_eq!(init_charger(&mut bus), Err(ErrorKind::Bus));
         assert_eq!(bus.writes, [[3, 5, 1]]);
     }
 
     #[test]
-    fn test_enable_charging() {
-        let mut bus = FakeBus::default();
-        bitbox_npm1300::enable_charging(&mut bus).unwrap();
-        assert_eq!(bus.writes, [[0x03, 0x04, 0x01]]);
+    fn test_init_charger() {
+        let mut bus = FakeBus {
+            vbus_status: 1,
+            cc_status: 2, // CC1 advertises 1.5 A.
+            ..Default::default()
+        };
+        init_charger(&mut bus).unwrap();
+        assert_eq!(
+            bus.writes,
+            [
+                [3, 5, 1],
+                [3, 8, 60],
+                [3, 9, 0],
+                [3, 12, 8],
+                [2, 1, 15],
+                [2, 0, 1],
+                [3, 4, 1]
+            ]
+        );
     }
 }

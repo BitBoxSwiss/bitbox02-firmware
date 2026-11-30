@@ -157,6 +157,7 @@ dependencies = [
  "bitbox-board-stm32u5a9j-dk-sys",
  "bitbox-platform-stm32u5",
  "bitbox-platform-stm32u5-sys",
+ "embassy-stm32",
 ]
 
 [[package]]
@@ -178,6 +179,7 @@ name = "bitbox-board-testboard"
 version = "0.1.0"
 dependencies = [
  "bitbox-platform-stm32u5",
+ "embassy-stm32",
 ]
 
 [[package]]
@@ -576,6 +578,7 @@ dependencies = [
  "bitbox-debug",
  "bitbox-mcu-stm32u5",
  "bitbox-platform-stm32u5",
+ "bitbox03",
  "cortex-m",
  "cortex-m-rt",
  "embedded-alloc",

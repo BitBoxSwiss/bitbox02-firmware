@@ -1,6 +1,7 @@
 # Changelog
 
 ## [Unreleased]
+- Bitcoin: require exactly one signature per input and return signatures in input order
 - Breaking: `Bootloader.versions()` returns a `VersionInfo` dictionary instead of a tuple,
   with `firmware_version`, `signing_pubkeys_version` and `stage0_version` fields.
   `stage0_version` is `None` if the bootloader does not report it (before v1.2.4).

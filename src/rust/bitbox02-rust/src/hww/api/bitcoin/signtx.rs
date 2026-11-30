@@ -931,6 +931,9 @@ async fn _process(
         } else if tx_output.value == 0 {
             return Err(Error::InvalidInput);
         }
+        if tx_output.silent_payment.is_some() && tx_output.payment_request_index.is_some() {
+            return Err(Error::InvalidInput);
+        }
 
         // Get payload. If the output is marked ours, we compute the payload from the keystore,
         // otherwise it is provided in tx_output.payload.
@@ -3102,6 +3105,43 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[async_test::test]
+    async fn test_process_silent_payment_with_payment_request() {
+        mock_unlocked();
+        let transaction = new_transaction(pb::BtcCoin::Btc).await;
+        {
+            let mut transaction = transaction.borrow_mut();
+            let output = &mut transaction.outputs[0];
+            output.r#type = pb::BtcOutputType::Unknown as _;
+            output.payload.clear();
+            output.silent_payment = Some(pb::btc_sign_output_request::SilentPayment {
+                address: "sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv".into(),
+            });
+            output.payment_request_index = Some(0);
+        }
+        let init_request = transaction.borrow().init_request();
+        let output_requested = alloc::rc::Rc::new(core::cell::Cell::new(false));
+        let output_requested_callback = output_requested.clone();
+        *crate::hww::MOCK_NEXT_REQUEST.0.borrow_mut() =
+            Some(Box::new(move |response: Response| {
+                let next = extract_next(&response);
+                assert!(next.generated_output_pkscript.is_empty());
+                assert!(next.silent_payment_dleq_proof.is_empty());
+                let next_type = NextType::try_from(next.r#type).unwrap();
+                assert_ne!(next_type, NextType::PaymentRequest);
+                if next_type == NextType::Output && next.index == 0 {
+                    output_requested_callback.set(true);
+                }
+                Ok(transaction.borrow().make_host_request(response))
+            }));
+
+        assert_eq!(
+            process(&mut TestingHal::new(), &init_request).await,
+            Err(Error::InvalidInput)
+        );
+        assert!(output_requested.get());
     }
 
     #[async_test::test]

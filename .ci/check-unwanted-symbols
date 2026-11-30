@@ -91,6 +91,18 @@ check_firmware() {
         "Use scalar arithmetic where possible, as in Ethereum's parse_fee()."
 }
 
+check_factory_setup() {
+    local elf=$1
+    checked=1
+
+    check_symbols \
+        "$elf" \
+        "Bitcoin SHA-256" \
+        "bitcoin_hashes::sha256::" \
+        "Bitcoin SHA-256 adds unnecessary size to factory setup." \
+        "Leave util/bitcoin-sha256 disabled for this image."
+}
+
 check_bootloader() {
     local elf=$1
     checked=1
@@ -124,6 +136,10 @@ check_bootloader() {
 shopt -s nullglob
 for firmware_elf in build-bitbox02*-cmake-*/bin/firmware.elf build-bitbox02*-cmake-*/bin/firmware-btc.elf; do
     check_firmware "$firmware_elf"
+done
+
+for factory_setup_elf in build-bitbox02*-cmake-*/bin/factory-setup.elf; do
+    check_factory_setup "$factory_setup_elf"
 done
 
 for bootloader_elf in build-bitbox02*-cmake-*/bin/bootloader-stage0-*.elf build-bitbox02*-cmake-*/bin/bootloader-stage1-*.elf; do

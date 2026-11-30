@@ -3639,6 +3639,7 @@ dependencies = [
  "hmac",
  "num-bigint",
  "p256",
+ "sha2",
  "time",
  "zeroize",
 ]

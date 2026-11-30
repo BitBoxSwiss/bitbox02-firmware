@@ -11,7 +11,12 @@ pub mod decimal;
 pub mod futures;
 pub mod log;
 pub mod name;
+#[cfg(feature = "bitcoin-sha256")]
 pub mod sha256;
+#[cfg(not(feature = "bitcoin-sha256"))]
+pub mod sha256 {
+    pub use sha2::Sha256;
+}
 pub mod strings;
 
 #[cfg(feature = "p256")]

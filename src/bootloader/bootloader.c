@@ -6,6 +6,7 @@
 #include "bootloader_version.h"
 #include "mpu_regions.h"
 #include "pac_ext.h"
+#include "stage0/stage0_descriptor.h"
 
 #include <bootloader/boot_args.h>
 #include <bootloader/bootloader_product.h>
@@ -816,7 +817,7 @@ static size_t _api_set_show_firmware_hash(const uint8_t* input, uint8_t* output)
 }
 
 /*
- * output filled with firmware version | signing pubkeys version
+ * output filled with firmware version | signing pubkeys version | stage0 version
  */
 static size_t _api_versions(uint8_t* output)
 {
@@ -829,8 +830,13 @@ static size_t _api_versions(uint8_t* output)
         output + BOOT_OP_LEN + sizeof(version_t),
         (const uint8_t*)&data.fields.signing_pubkeys_version,
         sizeof(version_t));
+    const bb02_stage0_descriptor_t* stage0 =
+        (const bb02_stage0_descriptor_t*)BB02_STAGE0_DESCRIPTOR_ADDR;
+    const uint16_t stage0_version =
+        stage0->magic == BB02_STAGE0_DESCRIPTOR_MAGIC ? stage0->stage0_version : 0;
+    memcpy(output + BOOT_OP_LEN + sizeof(version_t) * 2, &stage0_version, sizeof(stage0_version));
     _report_status(OP_STATUS_OK, output);
-    return BOOT_OP_LEN + sizeof(version_t) * 2;
+    return BOOT_OP_LEN + sizeof(version_t) * 2 + sizeof(stage0_version);
 }
 
 static void _api_reboot(void)

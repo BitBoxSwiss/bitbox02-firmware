@@ -328,10 +328,16 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         sys.stdout.write(f"{perc*100:.02f}%\r")
 
     try:
+        versions = bootloader.versions()
+        stage0_version = versions["stage0_version"]
+        print("stage0 version:", stage0_version if stage0_version is not None else "unknown")
         if bootloader.erased():
             print("device contains NO firmware")
         else:
-            print("firmware version: %d\nsigning pubkeys version: %d" % bootloader.versions())
+            print(
+                f"firmware version: {versions['firmware_version']}\n"
+                f"signing pubkeys version: {versions['signing_pubkeys_version']}"
+            )
             firmware_hash, signing_keydata_hash = bootloader.get_hashes()
             print("firmware hash:", firmware_hash.hex())
             print("signing keydata hash:", signing_keydata_hash.hex())

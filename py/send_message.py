@@ -1984,11 +1984,16 @@ class SendMessageBootloader:
         self._stop = True
 
     def _get_versions(self) -> None:
+        version = self._device.versions()
+        stage0_version = version["stage0_version"]
+        print("Stage0 version:", stage0_version if stage0_version is not None else "unknown")
         if self._device.erased():
             print("No firmware on device")
         else:
-            version = self._device.versions()
-            print(f"Firmware version: {version[0]}, Pubkeys version: {version[1]}")
+            print(
+                f"Firmware version: {version['firmware_version']}, "
+                f"Pubkeys version: {version['signing_pubkeys_version']}"
+            )
 
     def _get_hardware(self) -> None:
         secure_chip = self._device.hardware()["secure_chip_model"]

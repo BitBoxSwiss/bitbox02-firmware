@@ -177,7 +177,10 @@ dependencies = [
 name = "bitbox-board-testboard"
 version = "0.1.0"
 dependencies = [
+ "bitbox-npm1300",
  "bitbox-platform-stm32u5",
+ "embassy-stm32",
+ "embedded-hal 1.0.0",
 ]
 
 [[package]]

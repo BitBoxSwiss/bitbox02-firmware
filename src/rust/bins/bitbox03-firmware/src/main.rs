@@ -26,8 +26,15 @@ fn halt() -> ! {
 
 #[entry]
 fn main() -> ! {
+    #[cfg(feature = "board-stm32u5a9j-dk")]
     board::init();
+    #[cfg(feature = "board-stm32u5g9j-tb")]
+    let mut peripherals = board::init();
     bitbox_debug::rtt_logger_init!();
+    #[cfg(feature = "board-stm32u5g9j-tb")]
+    if let Err(err) = board::init_charger(&mut peripherals) {
+        log::error!("Battery charger initialization failed: {err}");
+    }
     log::info!("BitBox03 firmware stub");
     halt()
 }

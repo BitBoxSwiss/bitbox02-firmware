@@ -303,7 +303,7 @@ version = "0.1.0"
 dependencies = [
  "bitbox-hal",
  "digest",
- "sha2",
+ "util",
  "zeroize",
 ]
 
@@ -354,8 +354,9 @@ dependencies = [
  "bitbox-hal",
  "chacha20poly1305",
  "cipher",
+ "digest",
  "noise-protocol",
- "sha2",
+ "util",
  "x25519-dalek",
  "zeroize",
 ]
@@ -3372,6 +3373,7 @@ dependencies = [
  "bitcoin",
  "cortex-m",
  "critical-section",
+ "digest",
  "hex",
  "hmac",
  "num-bigint",

@@ -43,8 +43,8 @@ target-bb02p-bl-multi-production = ["bootloader", "platform-bitbox02plus"]
 target-bb02p-bl-btconly = ["bootloader", "platform-bitbox02plus"]
 target-bb02p-bl-btconly-development = ["bootloader", "platform-bitbox02plus"]
 target-bb02p-bl-btconly-production = ["bootloader", "platform-bitbox02plus"]
-target-firmware = ["firmware", "platform-bitbox02", "app-bitcoin", "app-litecoin", "app-ethereum", "app-u2f", "app-cardano"]
-target-firmware-btc = ["firmware", "platform-bitbox02", "app-bitcoin"]
+target-firmware = ["firmware", "util/bitcoin-sha256", "platform-bitbox02", "app-bitcoin", "app-litecoin", "app-ethereum", "app-u2f", "app-cardano"]
+target-firmware-btc = ["firmware", "util/bitcoin-sha256", "platform-bitbox02", "app-bitcoin"]
 target-factory-setup = [
   # enable these features
   "factory-setup",
@@ -54,6 +54,7 @@ target-factory-setup = [
 ]
 # add Rust features which are called in the C unit tests (currently there is only one target for C tests).
 target-c-unit-tests = [
+  "util/bitcoin-sha256",
   "app-bitcoin",
   "app-litecoin",
   "app-ethereum",
@@ -82,6 +83,7 @@ testing = ["bitbox02-rust/testing", "bitbox02/testing"]
 c-unit-testing = ["bitbox02-rust/c-unit-testing", "bitbox02/c-unit-testing", "util/c-unit-testing"]
 
 simulator-graphical = [
+  "util/bitcoin-sha256",
   "app-bitcoin",
   "app-litecoin",
   "app-ethereum",

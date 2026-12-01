@@ -109,6 +109,7 @@ testing = [
 c-unit-testing = ["bitbox-secp256k1/c-unit-testing"]
 
 simulator-graphical = [
+  "util/bitcoin-sha256",
   "bitbox02/simulator-graphical",
   "app-bitcoin",
   "app-litecoin",

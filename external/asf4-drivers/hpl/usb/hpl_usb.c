@@ -1911,20 +1911,27 @@ int32_t _usb_d_dev_ep_read_req(const uint8_t ep, uint8_t *req_buf)
 
 int32_t _usb_d_dev_ep_trans(const struct usb_d_transfer *trans)
 {
-	uint8_t               epn = USB_EP_GET_N(trans->ep);
-	bool                  dir = USB_EP_GET_DIR(trans->ep);
-	struct _usb_d_dev_ep *ept = _usb_d_dev_ept(epn, dir);
-
-	uint16_t size_mask      = (ept->size == 1023) ? 1023 : (ept->size - 1);
-	bool     size_n_aligned = (trans->size & size_mask);
-
-	bool use_cache = false;
-
+	uint8_t epn = USB_EP_GET_N(trans->ep);
+	bool    dir = USB_EP_GET_DIR(trans->ep);
+	int32_t rc  = ERR_NONE;
 	volatile hal_atomic_t flags;
 
 	if (epn > CONF_USB_D_MAX_EP_N) {
 		return -USB_ERR_PARAM;
 	}
+
+	/* USB reset/deconfiguration must not invalidate the endpoint during setup. */
+	atomic_enter_critical(&flags);
+	struct _usb_d_dev_ep *ept = _usb_d_dev_ept(epn, dir);
+	if (!_usb_d_dev_ep_is_used(ept)) {
+		rc = -USB_ERR_FUNC;
+		goto _exit;
+	}
+
+	uint16_t size_mask      = (ept->size == 1023) ? 1023 : (ept->size - 1);
+	bool     size_n_aligned = (trans->size & size_mask);
+
+	bool use_cache = false;
 
 	/* Cases that needs cache:
 	 * 1. Buffer not in RAM (cache all).
@@ -1935,32 +1942,33 @@ int32_t _usb_d_dev_ep_trans(const struct usb_d_transfer *trans)
 	if (!_usb_is_addr4dma(trans->buf, trans->size) || (!_usb_is_aligned(trans->buf))
 	    || (!dir && (trans->size < ept->size))) {
 		if (!ept->cache) {
-			return -USB_ERR_FUNC;
+			rc = -USB_ERR_FUNC;
+			goto _exit;
 		}
 		/* Use cache all the time. */
 		use_cache = true;
 	}
 	if (!dir && size_n_aligned) {
 		if (!ept->cache) {
-			return -USB_ERR_PARAM;
+			rc = -USB_ERR_PARAM;
+			goto _exit;
 		}
 		/* Set 'use_cache' on last packet. */
 	}
 
 	/* Check halt */
 	if (ept->flags.bits.is_stalled) {
-		return USB_HALTED;
+		rc = USB_HALTED;
+		goto _exit;
 	}
 
 	/* Try to start transactions. */
 
-	atomic_enter_critical(&flags);
 	if (_usb_d_dev_ep_is_busy(ept)) {
-		atomic_leave_critical(&flags);
-		return USB_BUSY;
+		rc = USB_BUSY;
+		goto _exit;
 	}
 	ept->flags.bits.is_busy = 1;
-	atomic_leave_critical(&flags);
 
 	/* Copy transaction information. */
 	ept->trans_buf   = trans->buf;
@@ -1977,7 +1985,9 @@ int32_t _usb_d_dev_ep_trans(const struct usb_d_transfer *trans)
 		_usb_d_dev_out_next(ept, false);
 	}
 
-	return ERR_NONE;
+_exit:
+	atomic_leave_critical(&flags);
+	return rc;
 }
 
 void _usb_d_dev_ep_abort(const uint8_t ep)

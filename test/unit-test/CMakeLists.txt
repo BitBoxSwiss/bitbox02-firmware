@@ -69,6 +69,10 @@ else()
      "-Wl,--wrap=smarteeprom_write,--wrap=memory_read_chunk_fake,--wrap=memory_write_chunk_fake,--wrap=AbortAutoenter"
      stage0_sigcheck
      "-Wl,--wrap=pukcc_ecdsa_verify,--wrap=sha_sync_sha256_start,--wrap=sha_sync_sha256_update,--wrap=sha_sync_sha256_finish"
+     stage0_sigcheck_dev
+     "-Wl,--wrap=pukcc_ecdsa_verify,--wrap=sha_sync_sha256_start,--wrap=sha_sync_sha256_update,--wrap=sha_sync_sha256_finish"
+     stage0_sigcheck_upgrade_dev
+     "-Wl,--wrap=pukcc_ecdsa_verify,--wrap=sha_sync_sha256_start,--wrap=sha_sync_sha256_update,--wrap=sha_sync_sha256_finish"
      stage0_flash
      ""
      stage0_install
@@ -92,6 +96,8 @@ else()
     set(EXE test_${TEST_NAME})
     if(TEST_NAME STREQUAL "bootdata_dev")
       add_executable(${EXE} test_bootdata.c)
+    elseif(TEST_NAME MATCHES "^stage0_sigcheck")
+      add_executable(${EXE} test_stage0_sigcheck.c)
     else()
       add_executable(${EXE} test_${TEST_NAME}.c)
     endif()
@@ -136,12 +142,17 @@ else()
           ${CMAKE_SOURCE_DIR}/external/asf4-drivers/hal/utils/include
       )
     endif()
-    if(TEST_NAME STREQUAL "stage0_sigcheck")
+    if(TEST_NAME MATCHES "^stage0_sigcheck")
       target_sources(${EXE} PRIVATE
           ${CMAKE_SOURCE_DIR}/src/bootloader/stage0/stage1_sigcheck.c
           ${CMAKE_SOURCE_DIR}/src/pukcc/curve_p256.c
       )
       target_compile_definitions(${EXE} PRIVATE PRODUCT_BITBOX_MULTI=1)
+      if(TEST_NAME STREQUAL "stage0_sigcheck_dev")
+        target_compile_definitions(${EXE} PRIVATE BOOTLOADER_DEVELOPMENT)
+      elseif(TEST_NAME STREQUAL "stage0_sigcheck_upgrade_dev")
+        target_compile_definitions(${EXE} PRIVATE BOOTLOADER_UPGRADE_DEVELOPMENT)
+      endif()
       target_include_directories(${EXE} PRIVATE
           ${CMAKE_SOURCE_DIR}/external/asf4-drivers/hal/include
           ${CMAKE_SOURCE_DIR}/external/asf4-drivers/hal/utils/include

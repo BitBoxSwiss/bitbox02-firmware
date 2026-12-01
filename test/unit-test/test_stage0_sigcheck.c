@@ -51,7 +51,7 @@ python3 <<'PY'
 import hashlib
 
 MAGIC = b"BBS1"
-FLAGS = 0
+FLAGS = 0  # Use 1 for the development stage0 and upgrader variants.
 VERSION = 1
 PRODUCT_ID = 1  # stage0_sigcheck defines PRODUCT_BITBOX_MULTI=1.
 SIGS_LEN = 64 * 3
@@ -98,6 +98,24 @@ print(compute_digest(header_len=2048))
 print(compute_digest(header_len=1024, prefix=b""))
 PY
 */
+#if defined(BOOTLOADER_DEVELOPMENT) || defined(BOOTLOADER_UPGRADE_DEVELOPMENT)
+    #define TEST_STAGE1_FLAGS BB02_STAGE1_FLAG_DEVELOPMENT
+static const uint8_t _digest_fixture_default[BB02_STAGE1_SIGNED_DIGEST_LEN] = {
+    0x60, 0xaf, 0x63, 0xa4, 0xd1, 0x41, 0xfd, 0xc4, 0x33, 0x28, 0x45, 0x5c, 0x8c, 0x3a, 0xc3, 0x30,
+    0x9b, 0x1e, 0x8b, 0x63, 0xea, 0xf5, 0xb7, 0x59, 0x68, 0x44, 0x87, 0xaa, 0xba, 0x4d, 0x4e, 0x81,
+};
+
+static const uint8_t _digest_fixture_extended_reserved[BB02_STAGE1_SIGNED_DIGEST_LEN] = {
+    0xed, 0x17, 0xfe, 0x87, 0x8d, 0x7c, 0xfc, 0x50, 0x55, 0xce, 0x66, 0xdc, 0x62, 0xef, 0x7b, 0x55,
+    0x19, 0x37, 0x9f, 0xde, 0x1d, 0xe3, 0x29, 0x21, 0x61, 0x02, 0x83, 0x3b, 0x04, 0x4a, 0x2b, 0x64,
+};
+
+static const uint8_t _digest_fixture_legacy[BB02_STAGE1_SIGNED_DIGEST_LEN] = {
+    0x29, 0x0b, 0x47, 0xa3, 0x91, 0x59, 0x4a, 0x94, 0xff, 0xa0, 0xdb, 0xe2, 0x7f, 0x34, 0xa4, 0xf6,
+    0x47, 0xfc, 0xcf, 0x80, 0xba, 0xe7, 0xc7, 0xf5, 0xfd, 0x45, 0x53, 0x93, 0x60, 0xa8, 0xbb, 0x7e,
+};
+#else
+    #define TEST_STAGE1_FLAGS 0U
 static const uint8_t _digest_fixture_default[BB02_STAGE1_SIGNED_DIGEST_LEN] = {
     0xfc, 0xd3, 0x70, 0xeb, 0x53, 0xe1, 0x29, 0x71, 0xba, 0xa3, 0x3e, 0xd6, 0xd7, 0xea, 0x38, 0x3b,
     0xc9, 0x3e, 0x1d, 0x7f, 0x41, 0x56, 0xd9, 0x0f, 0x99, 0x6b, 0x0f, 0x54, 0x20, 0x72, 0x61, 0x82,
@@ -112,6 +130,7 @@ static const uint8_t _digest_fixture_legacy[BB02_STAGE1_SIGNED_DIGEST_LEN] = {
     0xd4, 0xde, 0xc4, 0x9d, 0xab, 0x5f, 0x53, 0x7a, 0x3b, 0xfd, 0x3b, 0x29, 0xff, 0x34, 0xf3, 0x37,
     0xdf, 0x27, 0x68, 0xc3, 0x0e, 0x65, 0x15, 0x5d, 0x6d, 0xca, 0x6b, 0xb8, 0x41, 0xc6, 0xf9, 0x4f,
 };
+#endif
 
 static bb02_stage1_header_t* _header_ptr(void)
 {
@@ -187,7 +206,7 @@ static void _reset_image(void)
     _header.magic = BB02_STAGE1_HEADER_MAGIC;
     _header.header_version = BB02_STAGE1_HEADER_FORMAT_VERSION;
     _header.product_id = BB02_STAGE1_PRODUCT_ID;
-    _header.flags = 0u;
+    _header.flags = TEST_STAGE1_FLAGS;
     _header.header_len = BB02_STAGE1_HEADER_LEN;
     _header.image_len = BB02_STAGE1_HEADER_LEN + BODY_LEN;
     _header.monotonic_version = 7;
@@ -670,7 +689,7 @@ static void test_stage1_sigcheck_image_ok_accepts_signed_unknown_flags(void** st
 {
     (void)state;
     _reset_image();
-    _header.flags = 0x80000000u;
+    _header.flags |= 0x80000000u;
     _reset_script(0x07, 0x07);
 
     assert_int_equal(stage1_sigcheck_image_ok(&_header, _pubkeys), sectrue_u32);
@@ -683,7 +702,7 @@ static void test_stage1_sigcheck_image_ok_rejects_changed_unknown_flags(void** s
     (void)state;
     _reset_image();
     _reset_script(0x07, 0x07);
-    _header.flags = 0x80000000u;
+    _header.flags |= 0x80000000u;
     _compute_digest(&_header, _expected_digest);
     assert_true(memcmp(_accepted_digest, _expected_digest, BB02_STAGE1_SIGNED_DIGEST_LEN) != 0);
 
@@ -692,12 +711,13 @@ static void test_stage1_sigcheck_image_ok_rejects_changed_unknown_flags(void** s
     _assert_call_order();
 }
 
-static void test_stage1_sigcheck_image_ok_rejects_development_flag(void** state)
+// Even valid signatures must not allow crossing between production and development modes.
+static void test_stage1_sigcheck_image_ok_rejects_wrong_development_flag(void** state)
 {
     (void)state;
     _reset_image();
     _reset_script(0x07, 0x07);
-    _header.flags = BB02_STAGE1_FLAG_DEVELOPMENT;
+    _header.flags ^= BB02_STAGE1_FLAG_DEVELOPMENT;
 
     assert_int_equal(stage1_sigcheck_image_ok(&_header, _pubkeys), secfalse_u32);
     _assert_no_crypto_calls();
@@ -774,7 +794,7 @@ int main(void)
         cmocka_unit_test(test_stage1_sigcheck_image_ok_rejects_changed_header_version),
         cmocka_unit_test(test_stage1_sigcheck_image_ok_accepts_signed_unknown_flags),
         cmocka_unit_test(test_stage1_sigcheck_image_ok_rejects_changed_unknown_flags),
-        cmocka_unit_test(test_stage1_sigcheck_image_ok_rejects_development_flag),
+        cmocka_unit_test(test_stage1_sigcheck_image_ok_rejects_wrong_development_flag),
         cmocka_unit_test(test_stage1_sigcheck_image_ok_accepts_larger_header_len),
         cmocka_unit_test(test_stage1_sigcheck_image_ok_uses_computed_digest_message),
         cmocka_unit_test(test_stage1_sigcheck_image_ok_rejects_sha_failure_without_stale_digest),

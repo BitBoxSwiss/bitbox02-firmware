@@ -58,6 +58,11 @@ STAGE1_ROOT_PUBKEYS = (
 STAGE1_ROOT_VERIFYING_KEYS = [
     ecdsa.VerifyingKey.from_string(pubkey, curve=ecdsa.NIST256p) for pubkey in STAGE1_ROOT_PUBKEYS
 ]
+# Public dummy keys; the matching public keys are in stage1_pubkeys.c.
+STAGE1_DEVELOPMENT_SIGNING_KEYS = [
+    ecdsa.SigningKey.from_string(key, curve=ecdsa.NIST256p)
+    for key in (b"a" * 32, b"b" * 32, b"c" * 32)
+]
 
 assert STAGE1_HEADER_SIGNED_LEN == 832
 assert STAGE1_HEADER_SIGNED_LEN + STAGE1_HEADER_SIGNATURES_LEN == STAGE1_HEADER_LEN
@@ -156,8 +161,13 @@ def _signatures_are_zero(header: Stage1Header) -> bool:
 
 def _verify_header_signatures(header: Stage1Header, image: bytes) -> None:
     digest = _stage1_signed_digest(image)
+    verifying_keys = (
+        [key.verifying_key for key in STAGE1_DEVELOPMENT_SIGNING_KEYS]
+        if header["flags"] & STAGE1_HEADER_FLAG_DEVELOPMENT
+        else STAGE1_ROOT_VERIFYING_KEYS
+    )
     valid = 0
-    for verifying_key, signature in zip(STAGE1_ROOT_VERIFYING_KEYS, header["signatures"]):
+    for verifying_key, signature in zip(verifying_keys, header["signatures"]):
         try:
             if verifying_key.verify(
                 signature,
@@ -216,6 +226,28 @@ def _write_if_changed(path: Path, data: bytes) -> None:
     path.write_bytes(data)
 
 
+def _sign_development_stage1(image: bytes) -> bytes:
+    header = _validate_complete_stage1(image, None, require_signatures=False)
+    if header["flags"] != STAGE1_HEADER_FLAG_DEVELOPMENT:
+        raise RuntimeError("can only sign development stage1 images")
+    digest = _stage1_signed_digest(image)
+    # Match PUKCC: ECDSA hashes this versioned digest again with SHA-256.
+    signatures = b"".join(
+        key.sign_deterministic(
+            digest, hashfunc=hashlib.sha256, sigencode=ecdsa.util.sigencode_string
+        )
+        for key in STAGE1_DEVELOPMENT_SIGNING_KEYS
+    )
+    return image[:STAGE1_HEADER_SIGNED_LEN] + signatures + image[STAGE1_HEADER_LEN:]
+
+
+def sign_development_stage1(args: argparse.Namespace) -> None:
+    signed = _sign_development_stage1(Path(args.input_bin).read_bytes())
+    _write_if_changed(Path(args.out_bin), signed)
+    if args.out_header:
+        _write_if_changed(Path(args.out_header), signed[:STAGE1_HEADER_LEN])
+
+
 def _stage1_expected_flags(development: bool) -> int:
     return STAGE1_HEADER_FLAG_DEVELOPMENT if development else 0
 
@@ -225,10 +257,7 @@ def _stage0_expected_flags(development: bool) -> int:
 
 
 def _update_payload(signed_stage1: bytes, product_id: int, development: bool) -> bytes:
-    # Development stage0 skips stage1 signature verification; keep signature slots zero.
-    header = _validate_complete_stage1(
-        signed_stage1, product_id, require_signatures=not development
-    )
+    header = _validate_complete_stage1(signed_stage1, product_id, require_signatures=True)
     if header["flags"] != _stage1_expected_flags(development):
         raise RuntimeError("unexpected stage1 update payload flags")
     if len(signed_stage1) > BOOTLOADER_UPGRADE_PAYLOAD_LEN:
@@ -279,6 +308,17 @@ def main() -> None:
         )
     )
     subparsers = parser.add_subparsers()
+
+    sign_parser = subparsers.add_parser(
+        "sign-development-stage1",
+        help="sign a development stage1 image with the public dummy keys",
+    )
+    sign_parser.add_argument("--input-bin", required=True)
+    sign_parser.add_argument("--out-bin", required=True)
+    sign_parser.add_argument(
+        "--out-header", help="also write the signed header for updating the ELF"
+    )
+    sign_parser.set_defaults(func=sign_development_stage1)
 
     update_parser = subparsers.add_parser(
         "create-stage1-fw-embedding",

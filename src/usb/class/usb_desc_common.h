@@ -57,17 +57,6 @@
             DIGITAL_BITBOX_VERSION_W16
 #endif
 
-#if defined(BOOTLOADER_DEVELOPMENT) && defined(BOOTLOADER_VERSION_HAS_METADATA)
-    #define BOOTLOADER_VERSION_APPEND_LEN 4
-    #define BOOTLOADER_VERSION_APPEND_W16 '.', 0, 'd', 0, 'e', 0, 'v', 0,
-#elif defined(BOOTLOADER_DEVELOPMENT)
-    #define BOOTLOADER_VERSION_APPEND_LEN 4
-    #define BOOTLOADER_VERSION_APPEND_W16 '+', 0, 'd', 0, 'e', 0, 'v', 0,
-#else
-    #define BOOTLOADER_VERSION_APPEND_LEN 0
-    #define BOOTLOADER_VERSION_APPEND_W16
-#endif
-
 #define USB_DESC_IFACE_HWW                                                  \
     9, /* iface.bLength */                                                  \
         0x04, /* iface.bDescriptorType: INTERFACE */                        \

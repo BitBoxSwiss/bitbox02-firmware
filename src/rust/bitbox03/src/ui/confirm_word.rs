@@ -198,10 +198,6 @@ fn build_word_button(parent: &LvObj, word: &str, font: lvgl::LvFont) -> (LvButto
     let button = LvButton::new(parent).unwrap();
     button.set_style_radius(RADIUS, 0);
     style_outline_button(&button, BORDER_WIDTH);
-    // Unlike the (transparent) outline buttons, word buttons fly over other content — an opaque
-    // black fill looks identical on the black screen but occludes the text they pass over.
-    button.set_style_bg_color(lvgl::color::black(), 0);
-    button.set_style_bg_opa(LvOpacityLevel::LV_OPA_COVER as u8, 0);
 
     let label = BitboxLabel::new(&button).unwrap();
     label.set_text(word).unwrap();
@@ -212,6 +208,10 @@ fn build_word_button(parent: &LvObj, word: &str, font: lvgl::LvFont) -> (LvButto
 
     let label_part = button.child(0).expect("word button label");
     enable_press_invert(&button, vec![label_part]);
+    // Unlike the (transparent) outline buttons, word buttons fly over other content — an opaque
+    // black fill looks identical on the black screen but occludes the text they pass over.
+    button.set_style_bg_color(lvgl::color::black(), 0);
+    button.set_style_bg_opa(LvOpacityLevel::LV_OPA_COVER as u8, 0);
 
     (button, label)
 }

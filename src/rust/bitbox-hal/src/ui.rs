@@ -63,6 +63,12 @@ pub struct ConfirmParams<'a> {
     pub accept_is_nextarrow: bool,
     /// Print the value of this variable in the corner. Will not print when 0
     pub display_size: usize,
+    /// If true, the body is a coin address. The BitBox03 renders it in a monospace font; the
+    /// BitBox02 ignores it.
+    pub body_is_address: bool,
+    /// If set, the BitBox03 offers to show this text as a QR code below the body, e.g. a receive
+    /// address without the grouping used for display. The BitBox02 ignores it.
+    pub qr_code: Option<&'a str>,
 }
 
 #[derive(Default)]
@@ -125,6 +131,24 @@ pub trait Ui {
     async fn confirm_swap(&mut self, title: &str, from: &str, to: &str) -> Result<(), UserAbort>;
 
     async fn verify_recipient(&mut self, recipient: &str, amount: &str) -> Result<(), UserAbort>;
+
+    /// Like [`Self::verify_recipient`] for a recipient that is a coin address, optionally
+    /// introduced by `prefix`. Platforms can override this to render the address differently
+    /// from the prefix.
+    async fn verify_recipient_address(
+        &mut self,
+        prefix: Option<&str>,
+        address: &str,
+        amount: &str,
+    ) -> Result<(), UserAbort> {
+        match prefix {
+            Some(prefix) => {
+                self.verify_recipient(&alloc::format!("{prefix}: {address}"), amount)
+                    .await
+            }
+            None => self.verify_recipient(address, amount).await,
+        }
+    }
 
     async fn verify_total_fee(
         &mut self,

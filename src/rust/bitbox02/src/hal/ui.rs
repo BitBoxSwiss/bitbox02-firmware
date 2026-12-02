@@ -7,7 +7,7 @@ use core::time::Duration;
 use alloc::vec::Vec;
 use bitbox_hal::Ui;
 use bitbox_hal::ui::{
-    CanCancel, ConfirmParams, Empty as HalEmpty, EnterStringParams, Font, MnemonicQuizAbort,
+    CanCancel, ConfirmKind, ConfirmParams, Empty as HalEmpty, EnterStringParams, MnemonicQuizAbort,
     Progress as HalProgress, TrinaryChoice, UserAbort,
 };
 
@@ -41,11 +41,11 @@ fn choices_with_show_words<'a>(choices: &[&'a str], back_to_words: &'a str) -> (
     (all, show_words_idx)
 }
 
-fn to_bitbox02_font(font: Font) -> crate::ui::Font {
-    match font {
-        Font::Regular11 => crate::ui::Font::Regular11,
-        Font::Password12 => crate::ui::Font::Password12,
-        Font::Monogram16 => crate::ui::Font::Monogram16,
+fn confirm_font(kind: ConfirmKind) -> crate::ui::Font {
+    match kind {
+        ConfirmKind::Default => crate::ui::Font::Regular11,
+        ConfirmKind::PairingCode => crate::ui::Font::Monogram16,
+        ConfirmKind::Passphrase => crate::ui::Font::Password12,
     }
 }
 
@@ -54,7 +54,7 @@ fn to_bitbox02_confirm_params<'a>(params: &'a ConfirmParams<'a>) -> crate::ui::C
         title: params.title,
         title_autowrap: params.title_autowrap,
         body: params.body,
-        font: to_bitbox02_font(params.font),
+        font: confirm_font(params.kind),
         scrollable: params.scrollable,
         longtouch: params.longtouch,
         accept_only: params.accept_only,
@@ -156,7 +156,7 @@ impl<Timer: bitbox_hal::timer::Timer> Ui for BitBox02Ui<Timer> {
     }
 
     fn has_glyph(&self, c: char) -> bool {
-        crate::ui::Font::Regular11.has_glyph(c)
+        confirm_font(ConfirmKind::Default).has_glyph(c)
     }
 
     #[inline(always)]
@@ -363,14 +363,14 @@ mod tests {
     }
 
     #[test]
-    fn test_to_bitbox02_font() {
+    fn test_confirm_font() {
         let cases = [
-            (Font::Regular11, crate::ui::Font::Regular11),
-            (Font::Password12, crate::ui::Font::Password12),
-            (Font::Monogram16, crate::ui::Font::Monogram16),
+            (ConfirmKind::Default, crate::ui::Font::Regular11),
+            (ConfirmKind::PairingCode, crate::ui::Font::Monogram16),
+            (ConfirmKind::Passphrase, crate::ui::Font::Password12),
         ];
         for (input, expected) in cases {
-            assert_eq!(to_bitbox02_font(input) as i32, expected as i32);
+            assert_eq!(confirm_font(input) as i32, expected as i32);
         }
     }
 
@@ -385,17 +385,17 @@ mod tests {
 
     #[test]
     fn test_to_bitbox02_confirm_params() {
-        let fonts = [
-            (Font::Regular11, crate::ui::Font::Regular11),
-            (Font::Password12, crate::ui::Font::Password12),
-            (Font::Monogram16, crate::ui::Font::Monogram16),
+        let kinds = [
+            (ConfirmKind::Default, crate::ui::Font::Regular11),
+            (ConfirmKind::PairingCode, crate::ui::Font::Monogram16),
+            (ConfirmKind::Passphrase, crate::ui::Font::Password12),
         ];
-        for (font, expected_font) in fonts {
+        for (kind, expected_font) in kinds {
             let input = ConfirmParams {
                 title: "title",
                 title_autowrap: true,
                 body: "body",
-                font,
+                kind,
                 scrollable: true,
                 longtouch: true,
                 accept_only: true,

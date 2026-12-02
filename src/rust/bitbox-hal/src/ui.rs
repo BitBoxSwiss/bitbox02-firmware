@@ -36,11 +36,11 @@ pub enum MnemonicQuizAbort {
 }
 
 #[derive(Copy, Clone, Default)]
-pub enum Font {
+pub enum ConfirmKind {
     #[default]
-    Regular11,
-    Password12,
-    Monogram16,
+    Default,
+    PairingCode,
+    Passphrase,
 }
 
 #[derive(Default)]
@@ -51,7 +51,7 @@ pub struct ConfirmParams<'a> {
     /// The confirmation body of the screen. UIs truncate bodies longer than
     /// [`MAX_CONFIRM_BODY_SIZE`].
     pub body: &'a str,
-    pub font: Font,
+    pub kind: ConfirmKind,
     /// If true, the body is horizontally scrollable.
     pub scrollable: bool,
     /// If true, require the hold gesture to confirm instead of tap.

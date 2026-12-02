@@ -35,6 +35,8 @@ pub enum MnemonicQuizAbort {
     Cancel,
 }
 
+/// Default and Passphrase must support characters accepted by `util::text::allowed_char`.
+/// PairingCode only requires printable ASCII.
 #[derive(Copy, Clone, Default)]
 pub enum ConfirmKind {
     #[default]

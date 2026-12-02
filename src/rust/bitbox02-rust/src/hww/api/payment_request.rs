@@ -162,11 +162,11 @@ pub async fn user_verify(
             Memo {
                 memo: Some(memo::Memo::TextMemo(text_memo)),
             } => {
-                let has_all_glyphs = {
-                    let ui = hal.ui();
-                    text_memo.note.chars().all(|c| c == '\n' || ui.has_glyph(c))
-                };
-                if !has_all_glyphs {
+                if !text_memo
+                    .note
+                    .chars()
+                    .all(|c| util::text::allowed_char(c) || c == '\n')
+                {
                     return Err(Error::InvalidInput);
                 }
                 let body =
@@ -2110,8 +2110,8 @@ mod tests {
     }
 
     #[async_test::test]
-    async fn test_user_verify_text_memo_glyphs() {
-        for (note, valid) in [("Pöcket memo", false), ("東京\nµ", true)] {
+    async fn test_user_verify_text_memo_charset() {
+        for (note, valid) in [("Pöcket memo", true), ("東京\nµ", false)] {
             let mut mock_hal = TestingHal::new();
             mock_hal
                 .ui
@@ -2128,10 +2128,11 @@ mod tests {
             .await;
             if valid {
                 result.unwrap();
-                assert_eq!(mock_hal.ui.screens.len(), 4);
+                assert_eq!(mock_hal.ui.screens.len(), 3);
                 assert!(matches!(
                     &mock_hal.ui.screens[2],
-                    Screen::Confirm { title, body, .. } if title == "Memo 1/2" && body == "東京"
+                    Screen::Confirm { title, body, .. }
+                        if title == "Memo\ndata (hex)" && body == &hex::encode(note)
                 ));
             } else {
                 assert_eq!(result, Err(Error::InvalidInput));

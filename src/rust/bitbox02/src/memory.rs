@@ -11,7 +11,7 @@ pub use bitbox02_sys::memory_optiga_config_version_t as OptigaConfigVersion;
 pub use bitbox02_sys::memory_password_stretch_algo_t as PasswordStretchAlgo;
 pub use bitbox02_sys::memory_result_t as MemoryError;
 
-/// Calls `util::name::validate()` on the provided C string and checks glyph availability.
+/// Calls `util::name::validate()` on the provided C string.
 ///
 /// # Safety
 ///
@@ -24,10 +24,7 @@ pub unsafe extern "C" fn rust_util_is_name_valid(buf: *const u8, max_len: usize)
     let slice = unsafe { core::slice::from_raw_parts(buf, max_len) };
     match core::ffi::CStr::from_bytes_until_nul(slice) {
         Ok(cstr) => match cstr.to_str() {
-            Ok(s) => {
-                util::name::validate(s, max_len - 1)
-                    && s.chars().all(|c| crate::ui::Font::Regular11.has_glyph(c))
-            }
+            Ok(s) => util::name::validate(s, max_len - 1),
             Err(_) => false,
         },
         Err(_) => false,

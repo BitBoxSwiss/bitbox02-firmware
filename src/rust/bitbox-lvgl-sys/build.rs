@@ -278,6 +278,9 @@ fn main() -> Result<(), &'static str> {
     fonts.file(manifest_dir.join("../../ui/fonts/inter_medium_32.c"));
     fonts.file(manifest_dir.join("../../ui/fonts/inter_bold_32.c"));
     fonts.file(manifest_dir.join("../../ui/fonts/inter_bold_48.c"));
+    for font in fonts.get_files() {
+        println!("cargo::rerun-if-changed={}", font.display());
+    }
     for flag in &cflags {
         fonts.flag(flag);
     }

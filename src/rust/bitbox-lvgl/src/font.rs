@@ -19,6 +19,19 @@ impl LvFont {
         self.raw as *const ffi::lv_font_t
     }
 
+    pub fn has_glyph(self, c: char) -> bool {
+        if c.is_control() {
+            return false;
+        }
+        unsafe {
+            let mut dsc = core::mem::zeroed();
+            let found = ffi::lv_font_get_glyph_dsc(self.as_ptr(), &mut dsc, c as u32, 0);
+            let has_glyph = found && dsc.is_placeholder() == 0;
+            ffi::lv_font_glyph_release_draw_data(&mut dsc);
+            has_glyph
+        }
+    }
+
     /// The maximum line height required by the font, in pixels.
     pub fn line_height(self) -> i32 {
         self.raw.line_height
@@ -62,5 +75,17 @@ mod tests {
             font.as_ptr(),
             unsafe { LvFont::new(&crate::ffi::inter_bold_48) }.as_ptr()
         );
+    }
+
+    #[test]
+    fn test_has_glyph() {
+        let _lock = crate::test_util::lock_and_init();
+        let font = fonts::INTER_REGULAR_32;
+        for c in ['A', ' ', 'é', 'ü', '€'] {
+            assert!(font.has_glyph(c), "{c:?}");
+        }
+        for c in ['東', '\0', '\n', '\t', '\r', '\u{00a0}', '\u{00ad}'] {
+            assert!(!font.has_glyph(c), "{c:?}");
+        }
     }
 }

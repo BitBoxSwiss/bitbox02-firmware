@@ -13,7 +13,7 @@ use super::sighash::DataProducer;
 use super::truncating_hex_preview_byte_cap;
 
 use crate::hal::Ui;
-use crate::hal::ui::{ConfirmParams, Font};
+use crate::hal::ui::ConfirmParams;
 use crate::i18n::I18n as _;
 use crate::keystore;
 use crate::workflow::confirm;
@@ -365,10 +365,7 @@ fn encode_value(
         }
         DataType::String => {
             let value_str = String::from_utf8(value).or(Err(Error::InvalidInput))?;
-            if !value_str
-                .chars()
-                .all(|c| c == '\n' || ui.has_glyph(Font::Regular11, c))
-            {
+            if !value_str.chars().all(|c| c == '\n' || ui.has_glyph(c)) {
                 return Err(Error::InvalidInput);
             }
             (
@@ -1306,7 +1303,7 @@ mod tests {
         let mut mock_hal = TestingHal::new();
         mock_hal
             .ui
-            .set_has_glyph(Box::new(|_, c| matches!(c, ' '..='~' | 'ü' | '€')));
+            .set_has_glyph(Box::new(|c| matches!(c, ' '..='~' | 'ü' | '€')));
         let typ = mk_type(DataType::String);
         let value = "Zürich\n10 €";
         let (encoded, formatted) =
@@ -1340,7 +1337,7 @@ mod tests {
             Err(Error::InvalidInput)
         );
 
-        mock_hal.ui.set_has_glyph(Box::new(|_, _| true));
+        mock_hal.ui.set_has_glyph(Box::new(|_| true));
         let value = "東京 µ";
         let (encoded, formatted) =
             encode_value(&mock_hal.ui, &typ, value.as_bytes().to_vec()).unwrap();
@@ -1350,7 +1347,7 @@ mod tests {
         );
         assert_eq!(formatted, value);
 
-        mock_hal.ui.set_has_glyph(Box::new(|_, c| c != 'ü'));
+        mock_hal.ui.set_has_glyph(Box::new(|c| c != 'ü'));
         assert_eq!(
             encode_value(&mock_hal.ui, &typ, "Zürich".as_bytes().to_vec()),
             Err(Error::InvalidInput)

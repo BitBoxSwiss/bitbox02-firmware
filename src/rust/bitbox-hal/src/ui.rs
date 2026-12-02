@@ -115,11 +115,11 @@ pub trait Ui {
     /// Returns `Ok(())` if the user accepts, `Err(UserAbort)` if the user rejects.
     async fn confirm(&mut self, params: &ConfirmParams<'_>) -> Result<(), UserAbort>;
 
-    /// Returns true if `font` can render `c`.
+    /// Returns true if the default confirmation body font can render `c`.
     ///
     /// Control characters such as newlines are workflow-specific layout markers and are not
     /// considered font glyphs here.
-    fn has_glyph(&self, font: Font, c: char) -> bool;
+    fn has_glyph(&self, c: char) -> bool;
 
     /// Returns `Ok(())` if the user accepts the swap, `Err(UserAbort)` if the user rejects it.
     async fn confirm_swap(&mut self, title: &str, from: &str, to: &str) -> Result<(), UserAbort>;

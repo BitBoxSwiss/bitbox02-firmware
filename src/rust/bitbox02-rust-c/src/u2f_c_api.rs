@@ -8,7 +8,7 @@ extern crate alloc;
 
 use alloc::boxed::Box;
 use alloc::string::String;
-use bitbox_hal::ui::{ConfirmParams, Font, UserAbort};
+use bitbox_hal::ui::{ConfirmParams, UserAbort};
 use bitbox_hal::{Hal, Ui};
 use core::ffi::CStr;
 use core::sync::atomic::{AtomicU32, Ordering};
@@ -156,7 +156,7 @@ pub unsafe extern "C" fn rust_workflow_spawn_confirm(
         title
             .chars()
             .chain(body.chars())
-            .all(|c| c == '\n' || ui.has_glyph(Font::Regular11, c))
+            .all(|c| c == '\n' || ui.has_glyph(c))
     };
     if !has_all_glyphs {
         return false;

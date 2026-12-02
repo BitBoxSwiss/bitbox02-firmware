@@ -155,8 +155,8 @@ impl<Timer: bitbox_hal::timer::Timer> Ui for BitBox02Ui<Timer> {
         }
     }
 
-    fn has_glyph(&self, font: Font, c: char) -> bool {
-        to_bitbox02_font(font).has_glyph(c)
+    fn has_glyph(&self, c: char) -> bool {
+        crate::ui::Font::Regular11.has_glyph(c)
     }
 
     #[inline(always)]
@@ -376,10 +376,11 @@ mod tests {
 
     #[test]
     fn test_has_glyph_uses_actual_bitbox02_font() {
-        assert!(to_bitbox02_font(Font::Regular11).has_glyph('A'));
-        assert!(to_bitbox02_font(Font::Regular11).has_glyph('ü'));
-        assert!(!to_bitbox02_font(Font::Regular11).has_glyph('ȑ'));
-        assert!(!to_bitbox02_font(Font::Regular11).has_glyph('\t'));
+        let ui: BitBox02Ui = BitBox02Ui::new();
+        assert!(ui.has_glyph('A'));
+        assert!(ui.has_glyph('ü'));
+        assert!(!ui.has_glyph('ȑ'));
+        assert!(!ui.has_glyph('\t'));
     }
 
     #[test]

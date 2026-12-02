@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use super::Error;
-use crate::hal::ui::{ConfirmParams, Font};
+use crate::hal::ui::ConfirmParams;
 use crate::i18n::I18n as _;
 use crate::pb;
 
@@ -23,7 +23,7 @@ pub async fn process(
 
     let has_all_glyphs = {
         let ui = hal.ui();
-        name.chars().all(|c| ui.has_glyph(Font::Regular11, c))
+        name.chars().all(|c| ui.has_glyph(c))
     };
     if !util::name::validate(name, bitbox_hal::memory::DEVICE_NAME_MAX_LEN) || !has_all_glyphs {
         return Err(Error::InvalidInput);
@@ -125,7 +125,7 @@ mod tests {
         let mut mock_hal = TestingHal::new();
         mock_hal
             .ui
-            .set_has_glyph(Box::new(|_, character| character != 'ï'));
+            .set_has_glyph(Box::new(|character| character != 'ï'));
         assert_eq!(
             process(
                 &mut mock_hal,
@@ -137,7 +137,7 @@ mod tests {
             Err(Error::InvalidInput)
         );
 
-        mock_hal.ui.set_has_glyph(Box::new(|_, _| true));
+        mock_hal.ui.set_has_glyph(Box::new(|_| true));
         assert_eq!(
             process(
                 &mut mock_hal,

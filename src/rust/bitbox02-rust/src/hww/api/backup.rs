@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use super::Error;
-use crate::hal::ui::{CanCancel, ConfirmParams, Font};
+use crate::hal::ui::{CanCancel, ConfirmParams};
 use crate::pb;
 use alloc::vec::Vec;
 
@@ -33,7 +33,7 @@ pub async fn check(
     if !silent {
         let name = {
             let ui = hal.ui();
-            backup::sanitize_name(&metadata.name, |c| ui.has_glyph(Font::Regular11, c))
+            backup::sanitize_name(&metadata.name, |c| ui.has_glyph(c))
         };
         let title = crate::tr!(hal, "Name?");
         hal.ui()

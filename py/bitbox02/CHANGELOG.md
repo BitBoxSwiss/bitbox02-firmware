@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## 8.0.0
 - Bitcoin: require exactly one signature per input and return signatures in input order
 - Breaking: `Bootloader.versions()` returns a `VersionInfo` dictionary instead of a tuple,
   with `firmware_version`, `signing_pubkeys_version` and `stage0_version` fields.
@@ -17,7 +17,7 @@
 - Add `change_password()`
 - Backups: return non-naive timestamps with UTC timezone
 - Disabling anti-klepto for EIP-712 typed message signing requires firmware version v9.26.0 or newer
-- Add support for BitBoxSync
+- Add support for BitBoxSync (subject to change)
 
 # 7.0.0
 - get_info: add optional device initialized boolean to returned tuple

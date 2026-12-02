@@ -36,11 +36,11 @@ pub enum MnemonicQuizAbort {
 }
 
 #[derive(Copy, Clone, Default)]
-pub enum Font {
+pub enum ConfirmKind {
     #[default]
-    Regular11,
-    Password12,
-    Monogram16,
+    Default,
+    PairingCode,
+    Passphrase,
 }
 
 #[derive(Default)]
@@ -51,7 +51,7 @@ pub struct ConfirmParams<'a> {
     /// The confirmation body of the screen. UIs truncate bodies longer than
     /// [`MAX_CONFIRM_BODY_SIZE`].
     pub body: &'a str,
-    pub font: Font,
+    pub kind: ConfirmKind,
     /// If true, the body is horizontally scrollable.
     pub scrollable: bool,
     /// If true, require the hold gesture to confirm instead of tap.
@@ -115,11 +115,11 @@ pub trait Ui {
     /// Returns `Ok(())` if the user accepts, `Err(UserAbort)` if the user rejects.
     async fn confirm(&mut self, params: &ConfirmParams<'_>) -> Result<(), UserAbort>;
 
-    /// Returns true if `font` can render `c`.
+    /// Returns true if the default confirmation body font can render `c`.
     ///
     /// Control characters such as newlines are workflow-specific layout markers and are not
     /// considered font glyphs here.
-    fn has_glyph(&self, font: Font, c: char) -> bool;
+    fn has_glyph(&self, c: char) -> bool;
 
     /// Returns `Ok(())` if the user accepts the swap, `Err(UserAbort)` if the user rejects it.
     async fn confirm_swap(&mut self, title: &str, from: &str, to: &str) -> Result<(), UserAbort>;

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::hal::Ui;
-use crate::hal::ui::{ConfirmParams, Font, UserAbort};
+use crate::hal::ui::{ConfirmKind, ConfirmParams, UserAbort};
 use crate::i18n::I18n as _;
 
 use alloc::string::String;
@@ -26,7 +26,7 @@ pub async fn confirm(hal: &mut impl crate::hal::Hal, hash: &[u8; 32]) -> Result<
     let params = ConfirmParams {
         title: &title,
         body: &format_hash(hash),
-        font: Font::Monogram16,
+        kind: ConfirmKind::PairingCode,
         ..Default::default()
     };
 

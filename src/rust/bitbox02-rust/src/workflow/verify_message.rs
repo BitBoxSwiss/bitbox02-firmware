@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::hal::ui::{ConfirmParams, Font};
+use crate::hal::ui::ConfirmParams;
 use crate::i18n::I18n as _;
 use alloc::string::ToString;
 use alloc::vec::Vec;
@@ -18,17 +18,16 @@ impl core::convert::From<crate::hal::ui::UserAbort> for Error {
     }
 }
 
-fn is_displayable_with_regular11_font(ui: &impl Ui, bytes: &[u8]) -> bool {
+fn is_displayable_with_default_font(ui: &impl Ui, bytes: &[u8]) -> bool {
     let Ok(msg) = core::str::from_utf8(bytes) else {
         return false;
     };
-    msg.chars()
-        .all(|c| c == '\n' || ui.has_glyph(Font::Regular11, c))
+    msg.chars().all(|c| c == '\n' || ui.has_glyph(c))
 }
 
 /// Verify a message.
 ///
-/// If the bytes are valid UTF-8 and all codepoints are newlines or covered by the Regular11 display
+/// If the bytes are valid UTF-8 and all codepoints are newlines or covered by the default confirmation
 /// font, the message is confirmed one line at a time (the str is split into lines).
 ///
 /// Otherwise, it is displayed as hex.
@@ -46,7 +45,7 @@ pub async fn verify(
 ) -> Result<(), Error> {
     let is_displayable = {
         let ui = hal.ui();
-        is_displayable_with_regular11_font(&*ui, msg)
+        is_displayable_with_default_font(&*ui, msg)
     };
 
     if is_displayable {
@@ -361,60 +360,60 @@ mod tests {
     }
 
     #[test]
-    fn test_is_displayable_with_regular11_font() {
+    fn test_is_displayable_with_default_font() {
         let mut mock_hal = TestingHal::new();
         mock_hal
             .ui
-            .set_has_glyph(Box::new(|_, c| matches!(c, ' '..='~' | 'ü' | '€')));
-        assert!(is_displayable_with_regular11_font(
+            .set_has_glyph(Box::new(|c| matches!(c, ' '..='~' | 'ü' | '€')));
+        assert!(is_displayable_with_default_font(
             &mock_hal.ui,
             "Zürich".as_bytes()
         ));
-        assert!(is_displayable_with_regular11_font(
+        assert!(is_displayable_with_default_font(
             &mock_hal.ui,
             "€\nA".as_bytes()
         ));
-        assert!(!is_displayable_with_regular11_font(
+        assert!(!is_displayable_with_default_font(
             &mock_hal.ui,
             "Aȑ".as_bytes()
         ));
-        assert!(!is_displayable_with_regular11_font(
+        assert!(!is_displayable_with_default_font(
             &mock_hal.ui,
             "東京".as_bytes()
         ));
-        assert!(!is_displayable_with_regular11_font(
+        assert!(!is_displayable_with_default_font(
             &mock_hal.ui,
             "tab\t".as_bytes()
         ));
-        assert!(!is_displayable_with_regular11_font(
+        assert!(!is_displayable_with_default_font(
             &mock_hal.ui,
             "non\u{a0}breaking space".as_bytes()
         ));
-        assert!(!is_displayable_with_regular11_font(
+        assert!(!is_displayable_with_default_font(
             &mock_hal.ui,
             "µ".as_bytes()
         ));
-        assert!(!is_displayable_with_regular11_font(
+        assert!(!is_displayable_with_default_font(
             &mock_hal.ui,
             "soft\u{ad}hyphen".as_bytes()
         ));
-        assert!(!is_displayable_with_regular11_font(&mock_hal.ui, &[0xff]));
+        assert!(!is_displayable_with_default_font(&mock_hal.ui, &[0xff]));
 
-        mock_hal.ui.set_has_glyph(Box::new(|_, _| true));
-        assert!(is_displayable_with_regular11_font(
+        mock_hal.ui.set_has_glyph(Box::new(|_| true));
+        assert!(is_displayable_with_default_font(
             &mock_hal.ui,
             "東京 µ".as_bytes()
         ));
 
-        mock_hal.ui.set_has_glyph(Box::new(|_, c| c != 'ü'));
-        assert!(!is_displayable_with_regular11_font(
+        mock_hal.ui.set_has_glyph(Box::new(|c| c != 'ü'));
+        assert!(!is_displayable_with_default_font(
             &mock_hal.ui,
             "Zürich".as_bytes()
         ));
     }
 
     #[async_test::test]
-    async fn test_verify_displayable_with_regular11_font() {
+    async fn test_verify_displayable_with_default_font() {
         let mut mock_hal = TestingHal::new();
         let result = verify(
             &mut mock_hal,
@@ -445,7 +444,7 @@ mod tests {
     }
 
     #[async_test::test]
-    async fn test_verify_hex_if_not_displayable_with_regular11_font() {
+    async fn test_verify_hex_if_not_displayable_with_default_font() {
         let mut mock_hal = TestingHal::new();
         let result = verify(
             &mut mock_hal,
@@ -469,11 +468,10 @@ mod tests {
     }
 
     #[async_test::test]
-    async fn test_verify_hex_if_glyph_missing_from_regular11_font() {
+    async fn test_verify_hex_if_glyph_missing_from_default_font() {
         let checked_glyphs = core::cell::RefCell::new(Vec::new());
         let mut mock_hal = TestingHal::new();
-        mock_hal.ui.set_has_glyph(Box::new(|font, c| {
-            assert!(matches!(font, Font::Regular11));
+        mock_hal.ui.set_has_glyph(Box::new(|c| {
             checked_glyphs.borrow_mut().push(c);
             c != 'ü'
         }));

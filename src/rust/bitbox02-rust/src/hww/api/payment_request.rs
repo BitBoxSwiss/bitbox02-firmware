@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use super::Error;
-use crate::hal::ui::{ConfirmParams, Font};
+use crate::hal::ui::ConfirmParams;
 use crate::pb;
 
 use alloc::vec::Vec;
@@ -164,10 +164,7 @@ pub async fn user_verify(
             } => {
                 let has_all_glyphs = {
                     let ui = hal.ui();
-                    text_memo
-                        .note
-                        .chars()
-                        .all(|c| c == '\n' || ui.has_glyph(Font::Regular11, c))
+                    text_memo.note.chars().all(|c| c == '\n' || ui.has_glyph(c))
                 };
                 if !has_all_glyphs {
                     return Err(Error::InvalidInput);
@@ -2116,10 +2113,9 @@ mod tests {
     async fn test_user_verify_text_memo_glyphs() {
         for (note, valid) in [("Pöcket memo", false), ("東京\nµ", true)] {
             let mut mock_hal = TestingHal::new();
-            mock_hal.ui.set_has_glyph(alloc::boxed::Box::new(|font, c| {
-                assert!(matches!(font, Font::Regular11));
-                c != 'ö' && !c.is_control()
-            }));
+            mock_hal
+                .ui
+                .set_has_glyph(alloc::boxed::Box::new(|c| c != 'ö' && !c.is_control()));
             let result = user_verify(
                 &mut mock_hal,
                 &pb::BtcPaymentRequestRequest {

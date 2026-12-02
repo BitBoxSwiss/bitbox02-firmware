@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use super::Error;
-use crate::hal::ui::{ConfirmParams, Font};
+use crate::hal::ui::ConfirmParams;
 use crate::i18n::I18n as _;
 use crate::pb;
 
@@ -37,7 +37,7 @@ pub async fn from_file(
 
     let device_name = {
         let ui = hal.ui();
-        crate::backup::sanitize_name(&metadata.name, |c| ui.has_glyph(Font::Regular11, c))
+        crate::backup::sanitize_name(&metadata.name, |c| ui.has_glyph(c))
     };
     let body = crate::tr_format!(hal, "Name: {}. ID: {}", &[&device_name, &request.id]);
     hal.ui()

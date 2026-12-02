@@ -53,7 +53,7 @@ pub(crate) async fn confirm_mnemonic_passphrase(
     let params = ConfirmParams {
         title: &title,
         body: passphrase,
-        font: crate::hal::ui::Font::Password12,
+        kind: crate::hal::ui::ConfirmKind::Passphrase,
         scrollable: true,
         longtouch: true,
         ..Default::default()

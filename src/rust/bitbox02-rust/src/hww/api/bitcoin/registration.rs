@@ -3,7 +3,7 @@
 use super::Error;
 use super::params;
 use super::pb;
-use crate::hal::ui::{ConfirmParams, Font};
+use crate::hal::ui::ConfirmParams;
 use crate::i18n::I18n as _;
 
 use alloc::string::String;
@@ -101,7 +101,7 @@ async fn get_name(
     };
     let has_all_glyphs = {
         let ui = hal.ui();
-        name.chars().all(|c| ui.has_glyph(Font::Regular11, c))
+        name.chars().all(|c| ui.has_glyph(c))
     };
     if !util::name::validate(&name, bitbox_hal::memory::MULTISIG_NAME_MAX_LEN) || !has_all_glyphs {
         return Err(Error::InvalidInput);
@@ -199,7 +199,7 @@ mod tests {
 
         mock_hal
             .ui
-            .set_has_glyph(alloc::boxed::Box::new(|_, character| character != 'ü'));
+            .set_has_glyph(alloc::boxed::Box::new(|character| character != 'ü'));
         assert!(matches!(
             get_name(&mut mock_hal, &request).await,
             Err(Error::InvalidInput)

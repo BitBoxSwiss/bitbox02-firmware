@@ -2,8 +2,8 @@
 
 use crate::hal::Ui;
 use crate::hal::ui::{
-    CanCancel, ConfirmParams, Empty, EnterStringParams, Font, MnemonicQuizAbort, Progress,
-    TrinaryChoice, UserAbort, WordlistEntryAbort,
+    CanCancel, ConfirmParams, Empty, EnterStringParams, MnemonicQuizAbort, Progress, TrinaryChoice,
+    UserAbort, WordlistEntryAbort,
 };
 
 use alloc::boxed::Box;
@@ -73,7 +73,7 @@ type EnterStringAsyncCb<'a> = Box<
 >;
 type EnterWordlistWordCb<'a> =
     Box<dyn FnMut(&EnterStringParams<'_>) -> Result<String, WordlistEntryAbort> + 'a>;
-type HasGlyphCb<'a> = Box<dyn Fn(Font, char) -> bool + 'a>;
+type HasGlyphCb<'a> = Box<dyn Fn(char) -> bool + 'a>;
 type MenuCb<'a> = Box<dyn FnMut(&[&str], Option<&str>) -> Result<u8, UserAbort> + 'a>;
 type TrinaryChoiceCb<'a> =
     Box<dyn FnMut(&str, Option<&str>, Option<&str>, Option<&str>) -> TrinaryChoice + 'a>;
@@ -164,9 +164,9 @@ impl Ui for TestingUi<'_> {
         Ok(())
     }
 
-    fn has_glyph(&self, font: Font, c: char) -> bool {
+    fn has_glyph(&self, c: char) -> bool {
         if let Some(has_glyph) = self._has_glyph.as_ref() {
-            return has_glyph(font, c);
+            return has_glyph(c);
         }
         matches!(c, '\u{20}'..='\u{7e}' | '\u{a0}'..='\u{17f}')
     }
@@ -414,7 +414,7 @@ impl<'a> TestingUi<'a> {
         self._enter_string_async = None;
     }
 
-    pub fn set_has_glyph(&mut self, cb: Box<dyn Fn(Font, char) -> bool + 'a>) {
+    pub fn set_has_glyph(&mut self, cb: Box<dyn Fn(char) -> bool + 'a>) {
         self._has_glyph = Some(cb);
     }
 

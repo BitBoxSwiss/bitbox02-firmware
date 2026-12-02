@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use alloc::string::String;
-use bitbox_hal::ui::{ConfirmParams, MAX_CONFIRM_BODY_SIZE, UserAbort};
+use bitbox_hal::ui::{ConfirmKind, ConfirmParams, MAX_CONFIRM_BODY_SIZE, UserAbort};
 use bitbox_lvgl::{
     self as lvgl, BitboxLabel, BitboxLabelLongMode, LabelExt, LvObj, LvObjFlag, LvOpacityLevel,
     ObjExt,
@@ -28,6 +28,14 @@ fn truncate_body(body: &str) -> Zeroizing<String> {
     truncated.push_str(&body[..end]);
     truncated.push_str("...");
     truncated
+}
+
+pub(super) fn body_font(kind: ConfirmKind) -> lvgl::LvFont {
+    match kind {
+        ConfirmKind::Default | ConfirmKind::PairingCode | ConfirmKind::Passphrase => {
+            lvgl::fonts::INTER_REGULAR_32
+        }
+    }
 }
 
 pub fn build_confirm_screen(
@@ -76,7 +84,7 @@ pub fn build_confirm_screen(
     body.set_long_mode(BitboxLabelLongMode::Wrap);
     body.set_text(&truncate_body(params.body)).unwrap();
     body.set_style_text_font(
-        lvgl::fonts::INTER_REGULAR_32,
+        body_font(params.kind),
         lvgl::LvState::LV_STATE_DEFAULT as u32,
     );
 

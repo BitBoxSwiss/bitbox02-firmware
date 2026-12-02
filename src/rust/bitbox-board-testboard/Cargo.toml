@@ -10,3 +10,6 @@ license = "Apache-2.0"
 
 [target.'cfg(all(target_arch = "arm", target_os = "none"))'.dependencies]
 bitbox-platform-stm32u5 = { path = "../bitbox-platform-stm32u5", features = ["stm32u5g9"] }
+bitbox-platform-stm32u5-sys = { path = "../bitbox-platform-stm32u5-sys", features = ["stm32u5g9"] }
+embassy-stm32 = { version = "0.6.0", default-features = false, features = ["stm32u5g9zj"] }
+log = { version = "0.4.22", default-features = false }

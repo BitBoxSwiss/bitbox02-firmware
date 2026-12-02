@@ -9,7 +9,6 @@ description = "Idiomatic Rust bindings for the STM32U5 platform in bitbox02-firm
 license = "Apache-2.0"
 
 [lib]
-test = false
 doctest = false
 
 [features]
@@ -33,4 +32,9 @@ bitbox-platform-stm32u5-sys = { path = "../bitbox-platform-stm32u5-sys" }
 cortex-m-rt = { version = "0.7", features = ["set-sp", "set-vtor", "device"]}
 
 [target.'cfg(all(target_arch = "arm", target_os = "none"))'.dependencies]
-embassy-stm32 = { version = "0.6.0", default-features = false }
+cortex-m = { workspace = true }
+log = { version = "0.4.22", default-features = false }
+# TIM2 drives the display backlight; TIM3 provides I2C timeouts.
+embassy-stm32 = { version = "0.6.0", default-features = false, features = ["rt", "exti", "time-driver-tim3"] }
+embassy-time = { version = "0.5.1", default-features = false, features = ["generic-queue-8", "tick-hz-1_000_000"] }
+critical-section = { workspace = true }

@@ -10,6 +10,7 @@ use alloc::rc::Rc;
 use bitbox_board_stm32u5a9j_dk as board;
 #[cfg(feature = "board-testboard")]
 use bitbox_board_testboard as board;
+use bitbox_hal::{Hal, Ui};
 use bitbox_platform_stm32u5 as _;
 use core::cell::RefCell;
 use core::panic::PanicInfo;
@@ -61,6 +62,7 @@ fn main() -> ! {
     // Keep the board-owned backlight and reset outputs alive for the firmware lifetime.
     let hardware = board::init_display_and_touch(peripherals);
     let mut touch = hardware.touch;
+    let mut hal = bitbox03::BitBox03::new();
     let display = match hardware.display {
         Ok(mut driver) => {
             use bitbox_lvgl::{LvDisplay, LvDisplayRenderMode};
@@ -91,7 +93,9 @@ fn main() -> ! {
                     }
                 }
             });
-            Some((driver, lvgl))
+            hal.init(lvgl);
+            hal.ui().switch_to_logo();
+            Some((driver, LvDisplay::get_default().unwrap()))
         }
         Err(error) => {
             log::error!("Display initialization failed: {error:?}; continuing without display");

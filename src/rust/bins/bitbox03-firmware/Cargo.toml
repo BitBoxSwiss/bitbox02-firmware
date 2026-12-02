@@ -29,7 +29,9 @@ bitbox-board-stm32u5a9j-dk = { path = "../../bitbox-board-stm32u5a9j-dk", option
 bitbox-mcu-stm32u5 = { path = "../../bitbox-mcu-stm32u5" }
 bitbox-platform-stm32u5 = { path = "../../bitbox-platform-stm32u5" }
 bitbox-debug = { path = "../../bitbox-debug" }
+bitbox-hal = { path = "../../bitbox-hal" }
 bitbox-lvgl = { path = "../../bitbox-lvgl" }
+bitbox03 = { path = "../../bitbox03" }
 cortex-m-rt = "0.7"
 cortex-m = { workspace = true }
 embedded-alloc = { version = "0.7.0", default-features = false, features = ["llff"] }

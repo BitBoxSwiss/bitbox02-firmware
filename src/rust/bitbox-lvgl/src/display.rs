@@ -23,6 +23,10 @@ pub enum LvDisplayBufferError {
 }
 
 impl LvDisplay {
+    pub fn get_default() -> Option<Self> {
+        NonNull::new(unsafe { ffi::lv_display_get_default() }).map(|raw| Self { raw })
+    }
+
     pub fn new(hor_res: i32, ver_res: i32) -> Option<Self> {
         NonNull::new(unsafe { ffi::lv_display_create(hor_res, ver_res) }).map(|raw| Self { raw })
     }
@@ -128,6 +132,18 @@ impl LvDisplay {
     pub fn screen_load(&self, screen: LvHandle) {
         unsafe { ffi::lv_screen_load(screen.as_ptr()) }
     }
+
+    pub fn refresh_now(&self) {
+        unsafe { ffi::bitbox_lvgl_refresh(self.as_ptr()) }
+    }
+
+    pub fn delete_refresh_timer(&self) {
+        unsafe {
+            if !ffi::lv_display_get_refr_timer(self.as_ptr()).is_null() {
+                ffi::lv_display_delete_refr_timer(self.as_ptr());
+            }
+        }
+    }
 }
 
 const LV_DRAW_BUFFER_ALIGNMENT: usize = crate::ffi::LV_DRAW_BUF_ALIGN as usize;
@@ -158,7 +174,7 @@ extern "C" fn flush_cb_trampoline(
         display: display.as_ptr(),
     };
 
-    if area.is_null() {
+    if area.is_null() || !unsafe { ffi::bitbox_lvgl_flush_allowed() } {
         return;
     }
 
@@ -168,5 +184,74 @@ extern "C" fn flush_cb_trampoline(
     let flush_cb = unsafe { &mut *DISPLAY_FLUSH_CB.get() };
     if let Some(flush_cb) = flush_cb.as_mut() {
         (flush_cb)(display, area, px_map);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::ObjExt;
+    use core::sync::atomic::{AtomicU32, Ordering};
+
+    #[test]
+    fn test_refresh_now_without_timer() {
+        let _lock = crate::test_util::lock_and_init();
+        static FLUSHES: AtomicU32 = AtomicU32::new(0);
+        static TIMER_CALLS: AtomicU32 = AtomicU32::new(0);
+        unsafe extern "C" fn flush(
+            display: *mut ffi::lv_display_t,
+            _: *const ffi::lv_area_t,
+            _: *mut u8,
+        ) {
+            FLUSHES.fetch_add(1, Ordering::Relaxed);
+            unsafe { ffi::lv_display_flush_ready(display) };
+        }
+        unsafe extern "C" fn timer(_: *mut ffi::lv_timer_t) {
+            TIMER_CALLS.fetch_add(1, Ordering::Relaxed);
+        }
+
+        FLUSHES.store(0, Ordering::Relaxed);
+        TIMER_CALLS.store(0, Ordering::Relaxed);
+        let previous = unsafe { ffi::lv_display_get_default() };
+        let display = LvDisplay::new(16, 16).unwrap();
+        let mut pixels = [0u32; 16 * 16];
+        unsafe {
+            ffi::lv_display_set_default(display.as_ptr());
+            ffi::lv_display_set_buffers(
+                display.as_ptr(),
+                pixels.as_mut_ptr().cast(),
+                core::ptr::null_mut(),
+                core::mem::size_of_val(&pixels) as u32,
+                LvDisplayRenderMode::LV_DISPLAY_RENDER_MODE_FULL,
+            );
+            ffi::lv_display_set_flush_cb(display.as_ptr(), Some(flush));
+        }
+        let screen = display.screen_active().unwrap();
+        display.delete_refresh_timer();
+        display.delete_refresh_timer();
+        let other = LvDisplay::new(16, 16).unwrap();
+        other.delete_refresh_timer();
+        unsafe { ffi::lv_display_set_default(other.as_ptr()) };
+        let timer = unsafe { ffi::lv_timer_create(Some(timer), 50, core::ptr::null_mut()) };
+        assert!(!timer.is_null());
+        for expected in 1..=3 {
+            screen.invalidate();
+            unsafe { ffi::lv_tick_inc(100) };
+            crate::timer::handler();
+            assert_eq!(FLUSHES.load(Ordering::Relaxed), expected - 1);
+            assert_eq!(TIMER_CALLS.load(Ordering::Relaxed), expected);
+            display.refresh_now();
+            assert_eq!(FLUSHES.load(Ordering::Relaxed), expected);
+            assert_eq!(LvDisplay::get_default().unwrap(), other);
+            assert!(unsafe { ffi::lv_display_get_refr_timer(display.as_ptr()) }.is_null());
+            display.refresh_now();
+            assert_eq!(FLUSHES.load(Ordering::Relaxed), expected);
+        }
+        unsafe {
+            ffi::lv_timer_delete(timer);
+            ffi::lv_display_delete(display.as_ptr());
+            ffi::lv_display_delete(other.as_ptr());
+            ffi::lv_display_set_default(previous);
+        }
     }
 }

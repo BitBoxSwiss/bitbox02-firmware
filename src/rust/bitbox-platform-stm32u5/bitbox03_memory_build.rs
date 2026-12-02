@@ -35,7 +35,27 @@ fn memory_x() -> String {
         memory::BOOT_ARGS_ADDR,
         memory::BOOT_ARGS_LEN,
     ));
-    out.push_str(&region("RAM", "xrw", memory::RAM_ADDR, memory::RAM_LEN));
+    // Boot stages use the contiguous SRAM1/2/3/5 range.
+    out.push_str(&region("SRAM", "xrw", memory::RAM_ADDR, memory::RAM_LEN));
+    out.push_str(&region(
+        "SRAM12",
+        "xrw",
+        memory::RAM_ADDR,
+        memory::SRAM3_ADDR - memory::RAM_ADDR,
+    ));
+    // SRAM3's final 64 KiB holds ECC when enabled (RM0456, SRAM3 ECC management).
+    out.push_str(&region(
+        "SRAM3",
+        "rw",
+        memory::SRAM3_ADDR,
+        memory::SRAM3_LEN - 64 * 1024,
+    ));
+    out.push_str(&region(
+        "SRAM5",
+        "rw",
+        memory::SRAM5_ADDR,
+        memory::SRAM5_LEN,
+    ));
     out.push_str(&region(
         "SRAM4",
         "xrw",

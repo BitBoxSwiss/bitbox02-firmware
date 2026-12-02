@@ -8,8 +8,12 @@ pub const BOOT_ARGS_ADDR: usize = 0x2000_0000;
 pub const BOOT_ARGS_LEN: usize = 512;
 pub const RAM_ADDR: usize = BOOT_ARGS_ADDR + BOOT_ARGS_LEN;
 pub const RAM_LEN: usize = 2496 * 1024 - BOOT_ARGS_LEN;
+pub const SRAM3_ADDR: usize = 0x200d_0000;
+pub const SRAM3_LEN: usize = 832 * 1024;
 pub const SRAM4_ADDR: usize = 0x2800_0000;
 pub const SRAM4_LEN: usize = 16 * 1024;
+pub const SRAM5_ADDR: usize = 0x201a_0000;
+pub const SRAM5_LEN: usize = 832 * 1024;
 pub const GRAM_ADDR: usize = 0xa000_0000;
 pub const GRAM_LEN: usize = 64 * 1024 * 1024;
 
@@ -78,6 +82,8 @@ const _: () = {
 
     assert!(BOOT_ARGS_ADDR + BOOT_ARGS_LEN == RAM_ADDR);
     assert!(RAM_ADDR + RAM_LEN == 0x2027_0000);
+    assert!(SRAM3_ADDR + SRAM3_LEN == SRAM5_ADDR);
+    assert!(SRAM5_ADDR + SRAM5_LEN == RAM_ADDR + RAM_LEN);
 
     assert!(IMMUTABLE_PAGE_ADDR.is_multiple_of(FLASH_PAGE_SIZE));
     assert!(BOOT0_ADDR.is_multiple_of(FLASH_PAGE_SIZE));

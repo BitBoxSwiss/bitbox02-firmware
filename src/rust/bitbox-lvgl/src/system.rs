@@ -3,5 +3,5 @@
 use crate::ffi;
 
 pub fn init() {
-    unsafe { ffi::lv_init() }
+    unsafe { ffi::bitbox_lvgl_init() }
 }

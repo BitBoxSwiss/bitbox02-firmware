@@ -3,40 +3,41 @@
 #![no_std]
 #![no_main]
 
+extern crate alloc;
+
 #[cfg(feature = "board-stm32u5a9j-dk")]
 use bitbox_board_stm32u5a9j_dk as board;
 #[cfg(feature = "board-testboard")]
 use bitbox_board_testboard as board;
-use bitbox_platform_stm32u5 as _;
-use core::panic::PanicInfo;
-use cortex_m_rt::entry;
 
-#[global_allocator]
-static HEAP: embedded_alloc::LlffHeap = embedded_alloc::LlffHeap::empty();
+mod runtime;
+mod ui;
 
-#[panic_handler]
-fn panic(info: &PanicInfo) -> ! {
-    log::error!("{info}");
-    halt()
-}
+#[cortex_m_rt::entry]
+fn main() -> ! {
+    runtime::init();
+    let peripherals = board::init();
+    log::info!("Board initialized");
 
-fn halt() -> ! {
-    cortex_m::asm::bkpt();
+    ui::init();
+    // Keep the board-owned backlight and reset outputs alive for the firmware lifetime.
+    let mut hardware = board::init_hardware(peripherals, |i2c| {
+        if let Err(err) = bitbox03::power::init_charger(i2c) {
+            log::error!("Battery charger initialization failed: {err}");
+        }
+    });
+    let mut ui = ui::Ui::new(hardware.display, hardware.touch);
+
+    log::info!("BitBox03 firmware ready");
     loop {
+        if let Some(ui) = &mut ui {
+            if let Err(error) = ui.poll(hardware.i2c.touch()) {
+                log::error!("DMA2D disabled: {error:?}");
+            }
+        } else {
+            bitbox_lvgl::timer::handler();
+        }
+        // Consume notifications latched while processing work before sleeping.
         cortex_m::asm::wfe();
     }
-}
-
-#[entry]
-fn main() -> ! {
-    unsafe {
-        embedded_alloc::init!(HEAP, 256 * 1024);
-    }
-    let mut peripherals = board::init();
-    bitbox_debug::rtt_logger_init!();
-    if let Err(err) = bitbox03::power::init_charger(&mut board::charger_i2c(&mut peripherals)) {
-        log::error!("Battery charger initialization failed: {err}");
-    }
-    log::info!("BitBox03 firmware stub");
-    halt()
 }

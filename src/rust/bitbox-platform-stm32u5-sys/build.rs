@@ -7,6 +7,12 @@ use std::process::Command;
 const ST_SOURCES: &[&str] = &[
     "Drivers/STM32U5xx_HAL_Driver/Src/stm32u5xx_hal.c",
     "Drivers/STM32U5xx_HAL_Driver/Src/stm32u5xx_hal_rcc.c",
+    "Drivers/STM32U5xx_HAL_Driver/Src/stm32u5xx_hal_rcc_ex.c",
+    "Drivers/STM32U5xx_HAL_Driver/Src/stm32u5xx_hal_dma2d.c",
+    "Drivers/STM32U5xx_HAL_Driver/Src/stm32u5xx_hal_dsi.c",
+    "Drivers/STM32U5xx_HAL_Driver/Src/stm32u5xx_hal_icache.c",
+    "Drivers/STM32U5xx_HAL_Driver/Src/stm32u5xx_hal_gpu2d.c",
+    "Drivers/STM32U5xx_HAL_Driver/Src/stm32u5xx_hal_ltdc.c",
     "Drivers/STM32U5xx_HAL_Driver/Src/stm32u5xx_hal_cortex.c",
     "Drivers/STM32U5xx_HAL_Driver/Src/stm32u5xx_hal_flash.c",
     "Drivers/STM32U5xx_HAL_Driver/Src/stm32u5xx_hal_flash_ex.c",
@@ -129,18 +135,18 @@ fn main() -> Result<(), &'static str> {
 
     let source_paths: Vec<PathBuf> = ST_SOURCES.iter().map(|p| st_root.join(p)).collect();
     let mut build = cc::Build::new();
-    build.files(&source_paths);
     for def in st_defines {
         build.define(def, None);
     }
+    build.includes(&include_paths);
+    // Suppress warnings in third-party sources.
+    build.flag_if_supported("-w");
+    build.files(&source_paths);
     if !release_profile {
         for (key, value) in ST_DEBUG_DEFINES {
             build.define(key, Some(*value));
         }
     }
-    build.includes(&include_paths);
-    // Suppress warnings in third-party sources.
-    build.flag_if_supported("-w");
     build.compile("st_drivers");
     Ok(())
 }

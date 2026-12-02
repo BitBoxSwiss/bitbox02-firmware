@@ -20,7 +20,11 @@
    COLOR SETTINGS
  *====================*/
 
-#define LV_COLOR_FORMAT_DEFAULT LV_COLOR_FORMAT_XRGB8888
+#ifdef BITBOX_LVGL_STM32U5
+    #define LV_COLOR_FORMAT_DEFAULT LV_COLOR_FORMAT_RGB565
+#else
+    #define LV_COLOR_FORMAT_DEFAULT LV_COLOR_FORMAT_XRGB8888
+#endif
 
 /*=========================
    STDLIB WRAPPER SETTINGS
@@ -164,16 +168,20 @@
      * - bitmaps with transparency may use ARGB8888
      */
     #define LV_DRAW_SW_SUPPORT_RGB565       1
-    #define LV_DRAW_SW_SUPPORT_RGB565_SWAPPED       1
+    #define LV_DRAW_SW_SUPPORT_RGB565_SWAPPED       0
     #define LV_DRAW_SW_SUPPORT_RGB565A8     1
     #define LV_DRAW_SW_SUPPORT_RGB888       1
-    #define LV_DRAW_SW_SUPPORT_XRGB8888     1
+    #ifdef BITBOX_LVGL_STM32U5
+        #define LV_DRAW_SW_SUPPORT_XRGB8888 0
+    #else
+        #define LV_DRAW_SW_SUPPORT_XRGB8888 1
+    #endif
     #define LV_DRAW_SW_SUPPORT_ARGB8888     1
     #define LV_DRAW_SW_SUPPORT_ARGB8888_PREMULTIPLIED 1
-    #define LV_DRAW_SW_SUPPORT_L8           1
-    #define LV_DRAW_SW_SUPPORT_AL88         1
+    #define LV_DRAW_SW_SUPPORT_L8           0
+    #define LV_DRAW_SW_SUPPORT_AL88         0
     #define LV_DRAW_SW_SUPPORT_A8           1
-    #define LV_DRAW_SW_SUPPORT_I1           1
+    #define LV_DRAW_SW_SUPPORT_I1           0
 
     /* The threshold of the luminance to consider a pixel as
      * active in indexed color format */
@@ -220,23 +228,32 @@
 #endif
 
 /*Use TSi's aka (Think Silicon) NemaGFX */
-#define LV_USE_NEMA_GFX 0
+#if defined(BITBOX_LVGL_STM32U5)
+    #define LV_USE_NEMA_GFX 1
+#else
+    #define LV_USE_NEMA_GFX 0
+#endif
 
 #if LV_USE_NEMA_GFX
     /** Select which NemaGFX HAL to use. Possible options:
      * - LV_NEMA_HAL_CUSTOM
      * - LV_NEMA_HAL_STM32 */
     #define LV_USE_NEMA_HAL LV_NEMA_HAL_CUSTOM
+    #if defined(STM32U5G9xx)
+        #define LV_USE_NEMA_LIB LV_NEMA_LIB_M33_NEMAPVG
+        #define LV_USE_NEMA_VG 1
+    #else
+        #define LV_USE_NEMA_LIB LV_NEMA_LIB_M33_REVC
+        #define LV_USE_NEMA_VG 0
+    #endif
     #if LV_USE_NEMA_HAL == LV_NEMA_HAL_STM32
         #define LV_NEMA_STM32_HAL_INCLUDE <stm32u5xx_hal.h>
     #endif
 
-    /*Enable Vector Graphics Operations. Available only if NemaVG library is present*/
-    #define LV_USE_NEMA_VG 0
     #if LV_USE_NEMA_VG
         /*Define application's resolution used for VG related buffer allocation */
-        #define LV_NEMA_GFX_MAX_RESX 800
-        #define LV_NEMA_GFX_MAX_RESY 600
+        #define LV_NEMA_GFX_MAX_RESX 480
+        #define LV_NEMA_GFX_MAX_RESY 800
     #endif
 #endif
 
@@ -357,14 +374,16 @@
 #endif
 
 /** Accelerate blends, fills, etc. with STM32 DMA2D */
-#define LV_USE_DRAW_DMA2D 0
+#ifdef BITBOX_LVGL_STM32U5
+    #define LV_USE_DRAW_DMA2D 1
+#else
+    #define LV_USE_DRAW_DMA2D 0
+#endif
 #if LV_USE_DRAW_DMA2D
-    #define LV_DRAW_DMA2D_HAL_INCLUDE "stm32h7xx_hal.h"
+    #define LV_DRAW_DMA2D_HAL_INCLUDE "stm32u5xx_hal.h"
 
-    /* if enabled, the user is required to call `lv_draw_dma2d_transfer_complete_interrupt_handler`
-     * upon receiving the DMA2D global interrupt
-     */
-    #define LV_USE_DRAW_DMA2D_INTERRUPT 0
+    /* Arm TCIE with START; the bare-metal adapter supplies the wait without an OS. */
+    #define LV_USE_DRAW_DMA2D_INTERRUPT 1
 #endif
 
 /** Draw using cached OpenGLES textures. Requires LV_USE_OPENGLES */
@@ -506,7 +525,7 @@
 #define LV_COLOR_MIX_ROUND_OFS  0
 
 /** Add 2 x 32-bit variables to each `lv_obj_t` to speed up getting style properties */
-#define LV_OBJ_STYLE_CACHE      0
+#define LV_OBJ_STYLE_CACHE      1
 
 /** Add `id` field to `lv_obj_t` */
 #define LV_USE_OBJ_ID           0

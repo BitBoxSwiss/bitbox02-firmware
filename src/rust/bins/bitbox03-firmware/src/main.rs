@@ -11,6 +11,9 @@ use bitbox_platform_stm32u5 as _;
 use core::panic::PanicInfo;
 use cortex_m_rt::entry;
 
+#[global_allocator]
+static HEAP: embedded_alloc::LlffHeap = embedded_alloc::LlffHeap::empty();
+
 #[panic_handler]
 fn panic(info: &PanicInfo) -> ! {
     log::error!("{info}");
@@ -26,6 +29,9 @@ fn halt() -> ! {
 
 #[entry]
 fn main() -> ! {
+    unsafe {
+        embedded_alloc::init!(HEAP, 256 * 1024);
+    }
     board::init();
     bitbox_debug::rtt_logger_init!();
     log::info!("BitBox03 firmware stub");

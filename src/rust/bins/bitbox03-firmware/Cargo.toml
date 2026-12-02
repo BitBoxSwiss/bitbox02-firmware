@@ -30,6 +30,7 @@ bitbox-mcu-stm32u5 = { path = "../../bitbox-mcu-stm32u5" }
 bitbox03 = { path = "../../bitbox03" }
 bitbox-platform-stm32u5 = { path = "../../bitbox-platform-stm32u5" }
 bitbox-debug = { path = "../../bitbox-debug" }
+bitbox-hal = { path = "../../bitbox-hal" }
 bitbox-lvgl = { path = "../../bitbox-lvgl" }
 cortex-m-rt = "0.7"
 cortex-m = { workspace = true }

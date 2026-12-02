@@ -134,6 +134,10 @@ macro_rules! impl_obj_style_optional_void_ptr_setter_methods {
 pub trait ObjExt {
     fn as_ptr(&self) -> *mut ffi::lv_obj_t;
 
+    fn invalidate(&self) {
+        unsafe { ffi::lv_obj_invalidate(self.as_ptr()) };
+    }
+
     fn align(&self, align: LvAlign, x_ofs: i32, y_ofs: i32) {
         unsafe { ffi::lv_obj_align(self.as_ptr(), align, x_ofs, y_ofs) }
     }

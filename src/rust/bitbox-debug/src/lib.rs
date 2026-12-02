@@ -25,7 +25,7 @@ pub fn rtt_logger_init() {
         reuse_if_initialized: true
     };
     rtt_target::set_print_channel(channels.up.0);
-    rtt_target::init_logger_with_level(log::LevelFilter::Trace);
+    rtt_target::init_logger_with_level(log::LevelFilter::Debug);
 }
 
 #[macro_export]

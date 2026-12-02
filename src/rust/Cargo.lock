@@ -595,6 +595,7 @@ dependencies = [
  "bitbox-board-stm32u5a9j-dk-build",
  "bitbox-board-testboard",
  "bitbox-debug",
+ "bitbox-hal",
  "bitbox-lvgl",
  "bitbox-mcu-stm32u5",
  "bitbox-platform-stm32u5",

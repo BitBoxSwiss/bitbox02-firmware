@@ -495,7 +495,7 @@ class BitBox02(BitBoxCommonAPI):
         locktime: consensus nLockTime, interpreted as a block height or Unix timestamp.
         format_unit: defines in which unit amounts will be displayed
         output_script_configs: script types for outputs belonging to the same keystore
-        Returns: list of (input index, signature) tuples.
+        Returns: list of (input index, signature) tuples in input order.
         Raises Bitbox02Exception with ERR_USER_ABORT on user abort.
         """
         # pylint: disable=no-member,too-many-branches,too-many-statements
@@ -526,7 +526,7 @@ class BitBox02(BitBoxCommonAPI):
             # OP_RETURN supported sice v9.24.0
             self._require_atleast(semver.VersionInfo(9, 24, 0))
 
-        sigs: List[Tuple[int, bytes]] = []
+        sigs: List[bytes] = [b""] * len(inputs)
 
         # Init request
         request = hww.Request()
@@ -548,6 +548,10 @@ class BitBox02(BitBoxCommonAPI):
         while True:
             if next_response.type == btc.BTCSignNextResponse.INPUT:
                 input_index = next_response.index
+                if not 0 <= input_index < len(inputs):
+                    raise ValueError("Input index out of bounds")
+                if sigs[input_index]:
+                    raise ValueError("Input already signed")
                 tx_input = inputs[input_index]
 
                 request = hww.Request()
@@ -594,15 +598,17 @@ class BitBox02(BitBoxCommonAPI):
                             f"For input {input_index}, the host contributed the nonce {host_nonce.hex()}"
                         )
 
-                    assert next_response.has_signature
-                    antiklepto_verify(host_nonce, signer_commitment, next_response.signature)
-
-                    if self.debug:
-                        print(f"Antiklepto nonce verification PASSED for input {input_index}")
-
                 if is_inputs_pass2:
-                    assert next_response.has_signature
-                    sigs.append((input_index, next_response.signature))
+                    if not next_response.has_signature:
+                        raise ValueError("Missing input signature")
+                    if len(next_response.signature) != 64:
+                        raise ValueError("Input signature must be 64 bytes")
+                    if perform_antiklepto:
+                        antiklepto_verify(host_nonce, signer_commitment, next_response.signature)
+
+                        if self.debug:
+                            print(f"Antiklepto nonce verification PASSED for input {input_index}")
+                    sigs[input_index] = next_response.signature
 
                 if input_index == len(inputs) - 1:
                     is_inputs_pass2 = True
@@ -682,10 +688,12 @@ class BitBox02(BitBoxCommonAPI):
                     request, expected_response="btc_sign_next"
                 ).btc_sign_next
             elif next_response.type == btc.BTCSignNextResponse.DONE:
+                if not all(sigs):
+                    raise ValueError("Missing input signature")
                 break
             else:
                 raise Exception("unexpected response")
-        return sigs
+        return list(enumerate(sigs))
 
     def btc_sign_msg(
         self, coin: "btc.BTCCoin.V", script_config: btc.BTCScriptConfigWithKeypath, msg: bytes

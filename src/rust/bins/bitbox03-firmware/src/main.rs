@@ -11,6 +11,9 @@ use bitbox_platform_stm32u5 as _;
 use core::panic::PanicInfo;
 use cortex_m_rt::entry;
 
+#[path = "../../../bitbox03/src/power.rs"]
+pub mod power;
+
 #[panic_handler]
 fn panic(info: &PanicInfo) -> ! {
     log::error!("{info}");
@@ -26,8 +29,11 @@ fn halt() -> ! {
 
 #[entry]
 fn main() -> ! {
-    board::init();
+    let mut peripherals = board::init();
     bitbox_debug::rtt_logger_init!();
+    if let Err(err) = power::init_charger(&mut board::charger_i2c(&mut peripherals)) {
+        log::error!("Battery charger initialization failed: {err}");
+    }
     log::info!("BitBox03 firmware stub");
     halt()
 }

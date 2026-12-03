@@ -247,6 +247,8 @@ recorded separately.
 
 ### Unreleased
 - BitBox02 Nova: fix stale Bluetooth pairing state when switching to USB.
+- BitBox02 Nova: include the USB development marker in the Bluetooth version string so hosts can
+  recognize development devices.
 
 ### v1.2.3
 - Verify firmware with a versioned signature prehash.

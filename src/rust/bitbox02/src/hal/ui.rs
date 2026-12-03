@@ -384,6 +384,19 @@ mod tests {
     }
 
     #[test]
+    fn test_fonts_cover_shared_charset() {
+        for c in ('\0'..=char::MAX).filter(|&c| util::text::allowed_char(c)) {
+            for font in [
+                crate::ui::Font::Regular9,
+                confirm_font(ConfirmKind::Default),
+                confirm_font(ConfirmKind::Passphrase),
+            ] {
+                assert!(font.has_glyph(c), "{c:?}");
+            }
+        }
+    }
+
+    #[test]
     fn test_to_bitbox02_confirm_params() {
         let kinds = [
             (ConfirmKind::Default, crate::ui::Font::Regular11),

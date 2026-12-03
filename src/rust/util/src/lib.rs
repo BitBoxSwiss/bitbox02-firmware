@@ -12,6 +12,7 @@ pub mod futures;
 pub mod log;
 pub mod name;
 pub mod strings;
+pub mod text;
 
 #[cfg(feature = "p256")]
 mod p256;

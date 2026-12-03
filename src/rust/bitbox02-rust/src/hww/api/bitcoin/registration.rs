@@ -99,11 +99,7 @@ async fn get_name(
     } else {
         request.name.clone()
     };
-    let has_all_glyphs = {
-        let ui = hal.ui();
-        name.chars().all(|c| ui.has_glyph(c))
-    };
-    if !util::name::validate(&name, bitbox_hal::memory::MULTISIG_NAME_MAX_LEN) || !has_all_glyphs {
+    if !util::name::validate(&name, bitbox_hal::memory::MULTISIG_NAME_MAX_LEN) {
         return Err(Error::InvalidInput);
     }
     Ok(name)
@@ -200,6 +196,13 @@ mod tests {
         mock_hal
             .ui
             .set_has_glyph(alloc::boxed::Box::new(|character| character != 'ü'));
+        assert_eq!(get_name(&mut mock_hal, &request).await.unwrap(), "Müller");
+
+        mock_hal.ui.set_has_glyph(alloc::boxed::Box::new(|_| true));
+        let request = pb::BtcRegisterScriptConfigRequest {
+            name: "東京".into(),
+            ..Default::default()
+        };
         assert!(matches!(
             get_name(&mut mock_hal, &request).await,
             Err(Error::InvalidInput)

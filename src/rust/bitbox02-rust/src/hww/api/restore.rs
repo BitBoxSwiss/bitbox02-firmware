@@ -35,11 +35,12 @@ pub async fn from_file(
         }
     };
 
-    let device_name = {
+    let device_name = crate::backup::sanitize_name(&metadata.name, util::text::allowed_char);
+    let displayed_name = {
         let ui = hal.ui();
-        crate::backup::sanitize_name(&metadata.name, |c| ui.has_glyph(c))
+        crate::backup::sanitize_name(&device_name, |c| ui.has_glyph(c))
     };
-    let body = crate::tr_format!(hal, "Name: {}. ID: {}", &[&device_name, &request.id]);
+    let body = crate::tr_format!(hal, "Name: {}. ID: {}", &[&displayed_name, &request.id]);
     hal.ui()
         .confirm(&ConfirmParams {
             body: &body,
@@ -195,6 +196,9 @@ mod tests {
         mock_hal
             .ui
             .set_enter_string(Box::new(|_| Ok("password".into())));
+        mock_hal
+            .ui
+            .set_has_glyph(Box::new(|c| matches!(c, ' '..='~')));
 
         assert_eq!(
             from_file(
@@ -212,7 +216,7 @@ mod tests {
             mock_hal.ui.screens[1],
             Screen::Confirm {
                 title: "".into(),
-                body: format!("Name: Bït?Box?. ID: {id}"),
+                body: format!("Name: B?t?Box?. ID: {id}"),
                 longtouch: false,
             }
         );

@@ -21,11 +21,7 @@ pub async fn process(
         return Ok(Response::Success(pb::Success {}));
     }
 
-    let has_all_glyphs = {
-        let ui = hal.ui();
-        name.chars().all(|c| ui.has_glyph(c))
-    };
-    if !util::name::validate(name, bitbox_hal::memory::DEVICE_NAME_MAX_LEN) || !has_all_glyphs {
+    if !util::name::validate(name, bitbox_hal::memory::DEVICE_NAME_MAX_LEN) {
         return Err(Error::InvalidInput);
     }
 
@@ -121,7 +117,7 @@ mod tests {
             Err(Error::InvalidInput)
         );
 
-        // A character that is unavailable in the active font is rejected.
+        // Font coverage does not change which names the host may set.
         let mut mock_hal = TestingHal::new();
         mock_hal
             .ui
@@ -134,7 +130,7 @@ mod tests {
                 }
             )
             .await,
-            Err(Error::InvalidInput)
+            Ok(Response::Success(pb::Success {}))
         );
 
         mock_hal.ui.set_has_glyph(Box::new(|_| true));
@@ -146,9 +142,9 @@ mod tests {
                 }
             )
             .await,
-            Ok(Response::Success(pb::Success {}))
+            Err(Error::InvalidInput)
         );
-        assert_eq!(mock_hal.memory.get_device_name(), "東京");
+        assert_eq!(mock_hal.memory.get_device_name(), SOME_NAME);
 
         // Non-printable character.
         assert_eq!(

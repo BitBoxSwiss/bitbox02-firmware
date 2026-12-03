@@ -1,7 +1,12 @@
-# Supported BitBox02 characters
+# Supported text characters
 
-The BitBox02 regular text fonts support English, German, Spanish, Italian, and French,
+The shared host-input text charset supports English, German, Spanish, Italian, and French,
 among the most widely spoken languages in Europe.
+
+It is defined by `util::text::allowed_char` in `src/rust/util/src/text.rs`, independently of the
+installed fonts. Both products' normal text fonts must cover it. Multiline callers explicitly allow
+newlines in addition to this set. Message verification still chooses text or hex based on valid UTF-8
+and the actual glyph coverage of the default confirmation font.
 
 The character set includes printable ASCII and the additional letters needed for these languages.
 The language letters are based on the
@@ -41,6 +46,7 @@ Coverage by font:
 | --- | --- |
 | `regular_9`, `regular_11`, `regular_12` | All 162 characters above |
 | `password_9`, `password_12` | Same coverage as the corresponding regular font, with a visible space glyph |
+| BitBox03 `inter_*` | All 162 characters above |
 | `monogram_16`, `regular_9_bootloader` | Printable ASCII only (U+0020–U+007E) |
 | `monogram_16_bootloader` | Space, `0123456789`, and `abcdef` |
 

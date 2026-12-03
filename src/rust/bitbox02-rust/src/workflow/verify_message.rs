@@ -444,6 +444,36 @@ mod tests {
     }
 
     #[async_test::test]
+    async fn test_verify_displayable_outside_shared_charset() {
+        let mut mock_hal = TestingHal::new();
+        let message = "東京 µ";
+        assert!(!message.chars().all(util::text::allowed_char));
+        mock_hal
+            .ui
+            .set_has_glyph(Box::new(|c| matches!(c, ' '..='~' | '東' | '京' | 'µ')));
+
+        let result = verify(
+            &mut mock_hal,
+            "Sign message",
+            "Sign",
+            message.as_bytes(),
+            true,
+        )
+        .await;
+        assert!(matches!(result, Ok(())));
+
+        assert_eq!(
+            mock_hal.ui.screens,
+            vec![Screen::Confirm {
+                title: "Sign message".into(),
+                body: message.into(),
+                longtouch: true,
+            }]
+        );
+        assert_eq!(mock_hal.ui.confirm_display_sizes, vec![0]);
+    }
+
+    #[async_test::test]
     async fn test_verify_hex_if_not_displayable_with_default_font() {
         let mut mock_hal = TestingHal::new();
         let result = verify(

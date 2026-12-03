@@ -61,7 +61,7 @@ pub fn id(seed: &[u8]) -> String {
     hex::encode(mac.finalize().into_bytes())
 }
 
-/// Replaces characters that cannot be displayed safely in legacy backup names with `?`.
+/// Replaces unsupported characters in legacy backup names with `?`.
 pub(crate) fn sanitize_name(name: &str, mut has_glyph: impl FnMut(char) -> bool) -> String {
     name.chars()
         .map(

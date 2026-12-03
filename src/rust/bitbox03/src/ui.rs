@@ -73,7 +73,7 @@ impl<Timer: bitbox_hal::timer::Timer> hal::ui::Ui for BitBox03Ui<Timer> {
     }
 
     fn has_glyph(&self, c: char) -> bool {
-        matches!(c, ' '..='~')
+        confirm::body_font(hal::ui::ConfirmKind::Default).has_glyph(c)
     }
 
     async fn confirm_swap(
@@ -455,6 +455,44 @@ impl<Timer: bitbox_hal::timer::Timer> BitBox03Ui<Timer> {
                     );
                 }
                 menu::MenuAction::Cancel => return menu::MenuResult::Cancel,
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_has_glyph_uses_default_confirmation_font() {
+        use bitbox_hal::Ui;
+
+        let _lock = test_util::lock_and_init();
+        let ui: BitBox03Ui = BitBox03Ui::new();
+        for c in ['A', ' ', 'é', 'ü', '€'] {
+            assert!(ui.has_glyph(c), "{c:?}");
+        }
+        for c in ['東', '\0', '\n', '\t', '\r', '\u{00a0}', '\u{00ad}'] {
+            assert!(!ui.has_glyph(c), "{c:?}");
+        }
+    }
+
+    #[test]
+    fn test_fonts_cover_shared_charset() {
+        let _lock = test_util::lock_and_init();
+        let fonts = [
+            lvgl::fonts::INTER_REGULAR_24,
+            lvgl::fonts::INTER_REGULAR_32,
+            lvgl::fonts::INTER_REGULAR_48,
+            lvgl::fonts::INTER_MEDIUM_20,
+            lvgl::fonts::INTER_MEDIUM_32,
+            lvgl::fonts::INTER_BOLD_32,
+            lvgl::fonts::INTER_BOLD_48,
+        ];
+        for c in ('\0'..=char::MAX).filter(|&c| util::text::allowed_char(c)) {
+            for font in fonts {
+                assert!(font.has_glyph(c), "{c:?}");
             }
         }
     }

@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "bitbox03-build"
+version = "0.1.0"
+edition = "2024"
+authors = ["Shift Crypto AG <support@bitbox.swiss>"]
+description = "Build helpers for BitBox03 images"
+license = "Apache-2.0"
+
+[dependencies]
+bitbox03-memory = { path = "../bitbox03-memory" }

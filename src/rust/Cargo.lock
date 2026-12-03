@@ -532,6 +532,8 @@ dependencies = [
  "bitbox-boot-utils",
  "bitbox-debug",
  "bitbox-platform-stm32u5",
+ "bitbox03-build",
+ "bitbox03-memory",
  "cortex-m-rt",
  "log",
 ]
@@ -545,8 +547,17 @@ dependencies = [
  "bitbox-boot-utils",
  "bitbox-debug",
  "bitbox-platform-stm32u5",
+ "bitbox03-build",
+ "bitbox03-memory",
  "cortex-m-rt",
  "log",
+]
+
+[[package]]
+name = "bitbox03-build"
+version = "0.1.0"
+dependencies = [
+ "bitbox03-memory",
 ]
 
 [[package]]
@@ -559,6 +570,8 @@ dependencies = [
  "bitbox-mcu-stm32u5",
  "bitbox-platform-stm32u5",
  "bitbox-platform-stm32u5-sys",
+ "bitbox03-build",
+ "bitbox03-memory",
  "cortex-m",
  "cortex-m-rt",
  "log",
@@ -578,11 +591,16 @@ dependencies = [
  "bitbox-mcu-stm32u5",
  "bitbox-platform-stm32u5",
  "bitbox03",
+ "bitbox03-build",
  "cortex-m",
  "cortex-m-rt",
  "embedded-alloc",
  "log",
 ]
+
+[[package]]
+name = "bitbox03-memory"
+version = "0.1.0"
 
 [[package]]
 name = "bitcoin"

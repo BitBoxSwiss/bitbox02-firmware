@@ -41,6 +41,8 @@ members = [
     "bitbox02-rust-c",
     "bitbox02-sys",
     "bitbox03",
+    "bitbox03-build",
+    "bitbox03-memory",
     "erc20_params",
     "fatfs-sys",
     "streaming-silent-payments",

@@ -38,4 +38,5 @@ embedded-alloc = { version = "0.7.0", default-features = false, features = ["llf
 log = { version = "0.4.22", default-features = false }
 
 [build-dependencies]
+bitbox03-build = { path = "../../bitbox03-build" }
 bitbox-board-stm32u5a9j-dk-build = { path = "../../bitbox-board-stm32u5a9j-dk-build", optional = true }

@@ -1,33 +1,25 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #![no_std]
+#![cfg(all(target_arch = "arm", target_os = "none"))]
 
-#[path = "../../bitbox-platform-stm32u5/src/bitbox03_memory.rs"]
-pub mod memory;
-
-#[cfg(all(target_arch = "arm", target_os = "none"))]
 mod backlight;
 
-#[cfg(all(target_arch = "arm", target_os = "none"))]
 use bitbox_platform_stm32u5::{
     display::{Display, Error as DisplayError},
     touch::{InterruptHandler, Touch},
 };
-#[cfg(all(target_arch = "arm", target_os = "none"))]
 use embassy_stm32::gpio::{Level, Output, Speed};
 
-#[cfg(all(target_arch = "arm", target_os = "none"))]
 embassy_stm32::bind_interrupts!(struct TouchInterrupts {
     EXTI1 => InterruptHandler;
 });
 
-#[cfg(all(target_arch = "arm", target_os = "none"))]
 #[unsafe(no_mangle)]
 extern "C" fn assert_failed(_file: *mut u8, line: u32) -> ! {
     panic!("ST HAL assertion failed at line {line}");
 }
 
-#[cfg(all(target_arch = "arm", target_os = "none"))]
 pub fn init() -> bitbox_platform_stm32u5::Peripherals {
     // Reading through this HAL API also clears the sticky flags for the next failure.
     let reset = unsafe { bitbox_platform_stm32u5_sys::HAL_RCC_GetResetSource() };
@@ -45,7 +37,6 @@ pub fn init() -> bitbox_platform_stm32u5::Peripherals {
     peripherals
 }
 
-#[cfg(all(target_arch = "arm", target_os = "none"))]
 pub struct DisplayAndTouch {
     pub display: Result<Display, DisplayError>,
     pub touch: Option<Touch>,
@@ -53,7 +44,6 @@ pub struct DisplayAndTouch {
     _touch_reset: Output<'static>,
 }
 
-#[cfg(all(target_arch = "arm", target_os = "none"))]
 pub fn init_display_and_touch(mut p: embassy_stm32::Peripherals) -> DisplayAndTouch {
     let mut backlight = backlight::Backlight::new(p.PB9, p.TIM2, p.PB10);
     let mut panel_reset = Output::new(p.PC3, Level::Low, Speed::Low);

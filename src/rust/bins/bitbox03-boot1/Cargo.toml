@@ -15,6 +15,7 @@ board-stm32u5a9j-dk = ["bitbox-platform-stm32u5/stm32u5a9", "dep:bitbox-board-st
 rtt = ["bitbox-debug/rtt"]
 
 [dependencies]
+bitbox03-memory = { path = "../../bitbox03-memory" }
 bitbox-board-testboard = { path = "../../bitbox-board-testboard", optional = true }
 bitbox-boot-utils = { path = "../../bitbox-boot-utils" }
 bitbox-board-stm32u5a9j-dk = { path = "../../bitbox-board-stm32u5a9j-dk", optional = true }
@@ -22,3 +23,6 @@ bitbox-debug = { path = "../../bitbox-debug" }
 bitbox-platform-stm32u5 = { path = "../../bitbox-platform-stm32u5" }
 cortex-m-rt = "0.7"
 log = { version = "0.4.22", default-features = false }
+
+[build-dependencies]
+bitbox03-build = { path = "../../bitbox03-build" }

@@ -1,12 +1,14 @@
 use core::time::Duration;
 
 use alloc::format;
+use alloc::rc::Rc;
 use alloc::vec::Vec;
 use bitbox_hal as hal;
 use bitbox_lvgl::{
     self as lvgl, BitboxLabel, LabelExt, LvAlign, LvDisplay, LvHandle, LvObj, LvOpacityLevel,
     LvPart, LvSpangroup, ObjExt, SpangroupExt,
 };
+use core::cell::RefCell;
 use core::marker::PhantomData;
 use tracing::info;
 use util::futures::completion;
@@ -20,6 +22,7 @@ pub mod keyboard;
 pub mod keypad;
 pub mod menu;
 pub mod nav_button;
+pub mod progress;
 pub mod recovery_words;
 pub mod slide_to_confirm;
 pub mod status;
@@ -29,12 +32,66 @@ mod test_util;
 const LOGO: &[u8] = include_bytes!("../splash.png");
 
 pub struct BitBox03Ui<Timer = crate::timer::BitBox03Timer> {
-    display: Option<LvDisplay>,
-    stack: Vec<LvHandle>,
+    screens: Option<Rc<Screens>>,
     _timer: PhantomData<Timer>,
 }
 
-pub struct BitBox03UiProgress;
+/// Shared with `BitBox03UiProgress`, which removes its screen on drop without access to the UI.
+struct Screens {
+    display: LvDisplay,
+    /// The screens below the active one.
+    stack: RefCell<Vec<LvHandle>>,
+}
+
+impl Screens {
+    fn push(&self, screen: LvObj) {
+        let current = self.display.screen_active().expect("No active screen?!");
+        self.stack.borrow_mut().push(current);
+        self.display.screen_load(screen);
+    }
+
+    /// Returns false if there is no screen to go back to.
+    fn pop(&self) -> bool {
+        let Some(screen) = self.stack.borrow_mut().pop() else {
+            return false;
+        };
+        let current = self.display.screen_active().expect("no active screen?!");
+        self.display.screen_load(screen);
+        unsafe { current.delete() };
+        true
+    }
+
+    /// Deletes `screen`, which may be covered by other screens.
+    fn remove(&self, screen: LvObj) {
+        if self.display.screen_active().as_ref() == Some(&screen) {
+            self.pop();
+            return;
+        }
+        let covered = {
+            let mut stack = self.stack.borrow_mut();
+            stack
+                .iter()
+                .position(|covered| *covered == screen)
+                .map(|index| stack.remove(index))
+        };
+        if let Some(covered) = covered {
+            unsafe { covered.delete() };
+        }
+    }
+}
+
+/// Holds nothing if the UI has no display.
+pub struct BitBox03UiProgress(Option<(Rc<Screens>, progress::Progress)>);
+
+impl Drop for BitBox03UiProgress {
+    fn drop(&mut self) {
+        if let Some((screens, progress)) = &self.0
+            && let Some(screen) = progress.screen()
+        {
+            screens.remove(screen);
+        }
+    }
+}
 
 pub struct BitBox03UiEmpty;
 
@@ -49,7 +106,11 @@ impl<Timer> Drop for ScreenGuard<'_, Timer> {
 }
 
 impl hal::ui::Progress for BitBox03UiProgress {
-    fn set_fraction(&mut self, _numerator: u32, _denominator: u32) {}
+    fn set_fraction(&mut self, numerator: u32, denominator: u32) {
+        if let Some((_, progress)) = &mut self.0 {
+            progress.set_fraction(numerator, denominator);
+        }
+    }
 }
 
 impl hal::ui::Empty for BitBox03UiEmpty {}
@@ -151,13 +212,19 @@ impl<Timer: bitbox_hal::timer::Timer> hal::ui::Ui for BitBox03Ui<Timer> {
     }
 
     fn reset(&mut self) {
-        while !self.stack.is_empty() {
-            self.pop();
+        if let Some(screens) = &self.screens {
+            while screens.pop() {}
         }
     }
 
-    fn progress_create(&mut self, _title: &str) -> Self::Progress {
-        BitBox03UiProgress
+    fn progress_create(&mut self, title: &str) -> Self::Progress {
+        let Some(screens) = self.screens.clone() else {
+            return BitBox03UiProgress(None);
+        };
+        let (screen, progress) = progress::build_progress_screen(title);
+        // `progress` stops using its handles into the screen once the screen is deleted.
+        unsafe { self.push(screen) };
+        BitBox03UiProgress(Some((screens, progress)))
     }
 
     fn empty_create(&mut self) -> Self::Empty {
@@ -322,8 +389,7 @@ fn set_background(display: &mut LvDisplay) {
 impl<Timer> BitBox03Ui<Timer> {
     pub const fn new() -> BitBox03Ui<Timer> {
         BitBox03Ui {
-            display: None,
-            stack: Vec::new(),
+            screens: None,
             _timer: PhantomData,
         }
     }
@@ -337,7 +403,10 @@ impl<Timer> BitBox03Ui<Timer> {
                 LvPart::LV_PART_MAIN as u32,
             );
         set_background(&mut display);
-        self.display.replace(display);
+        self.screens = Some(Rc::new(Screens {
+            display,
+            stack: RefCell::new(Vec::new()),
+        }));
 
         let screen = LvObj::new().unwrap();
         screen.set_layout(lvgl::LvLayout::LV_LAYOUT_FLEX);
@@ -389,12 +458,8 @@ impl<Timer> BitBox03Ui<Timer> {
     }
 
     pub fn pop(&mut self) {
-        if let Some(display) = &self.display
-            && let Some(screen) = self.stack.pop()
-        {
-            let current = display.screen_active().expect("no active screen?!");
-            display.screen_load(screen);
-            unsafe { current.delete() };
+        if let Some(screens) = &self.screens {
+            screens.pop();
         }
     }
 
@@ -424,10 +489,8 @@ impl<Timer> BitBox03Ui<Timer> {
     /// callbacks registered on the same tree are allowed because LVGL deletes those callbacks
     /// with the tree.
     pub unsafe fn push(&mut self, screen: LvObj) {
-        if let Some(display) = &self.display {
-            let current = display.screen_active().expect("No active screen?!");
-            self.stack.push(current);
-            display.screen_load(screen);
+        if let Some(screens) = &self.screens {
+            screens.push(screen);
         }
     }
 }
@@ -457,5 +520,113 @@ impl<Timer: bitbox_hal::timer::Timer> BitBox03Ui<Timer> {
                 menu::MenuAction::Cancel => return menu::MenuResult::Cancel,
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    extern crate std;
+
+    use core::cell::Cell;
+
+    use bitbox_hal::ui::{Progress, Ui};
+    use bitbox_lvgl::LvEventCode;
+
+    use super::test_util::lock_and_init;
+    use super::*;
+
+    /// A UI on the test display, with the currently active screen as its bottom screen.
+    fn new_ui() -> BitBox03Ui {
+        BitBox03Ui {
+            screens: Some(Rc::new(Screens {
+                display: LvDisplay::get_default().unwrap(),
+                stack: RefCell::new(Vec::new()),
+            })),
+            _timer: PhantomData,
+        }
+    }
+
+    fn active_screen(ui: &BitBox03Ui) -> LvObj {
+        let screens = ui.screens.as_ref().unwrap();
+        screens.display.screen_active().unwrap()
+    }
+
+    /// Returns a flag that is set once LVGL deletes `screen`.
+    fn track_deletion(screen: &LvObj) -> Rc<Cell<bool>> {
+        let deleted = Rc::new(Cell::new(false));
+        screen
+            .add_event_cb(LvEventCode::LV_EVENT_DELETE, {
+                let deleted = Rc::clone(&deleted);
+                move || deleted.set(true)
+            })
+            .unwrap();
+        deleted
+    }
+
+    #[test]
+    fn test_progress_create() {
+        let _lock = lock_and_init();
+        let mut ui = new_ui();
+        let bottom = active_screen(&ui);
+
+        let mut progress = ui.progress_create("Loading transaction...");
+        let progress_screen = active_screen(&ui);
+        assert_ne!(progress_screen, bottom);
+        let deleted = track_deletion(&progress_screen);
+        progress.set_fraction(1, 2);
+
+        drop(progress);
+        assert!(deleted.get());
+        assert_eq!(active_screen(&ui), bottom);
+        assert!(ui.screens.unwrap().stack.borrow().is_empty());
+    }
+
+    #[test]
+    fn test_progress_create_dropped_while_covered() {
+        let _lock = lock_and_init();
+        let mut ui = new_ui();
+        let bottom = active_screen(&ui);
+
+        let progress = ui.progress_create("Loading transaction...");
+        let deleted = track_deletion(&active_screen(&ui));
+        unsafe { ui.push(LvObj::new().unwrap()) };
+        let cover = active_screen(&ui);
+
+        drop(progress);
+        assert!(deleted.get());
+        assert_eq!(active_screen(&ui), cover);
+
+        ui.pop();
+        assert_eq!(active_screen(&ui), bottom);
+        assert!(ui.screens.unwrap().stack.borrow().is_empty());
+    }
+
+    #[test]
+    fn test_progress_create_outlives_reset() {
+        let _lock = lock_and_init();
+        let mut ui = new_ui();
+        let bottom = active_screen(&ui);
+
+        let mut progress = ui.progress_create("Loading transaction...");
+        let deleted = track_deletion(&active_screen(&ui));
+        ui.reset();
+        assert!(deleted.get());
+        assert_eq!(active_screen(&ui), bottom);
+
+        // Neither may touch the deleted screen, nor remove another one.
+        progress.set_fraction(1, 2);
+        unsafe { ui.push(LvObj::new().unwrap()) };
+        let cover = active_screen(&ui);
+        drop(progress);
+        assert_eq!(active_screen(&ui), cover);
+
+        ui.pop();
+        assert_eq!(active_screen(&ui), bottom);
+    }
+
+    #[test]
+    fn test_progress_create_without_display() {
+        let mut progress = BitBox03Ui::<crate::timer::BitBox03Timer>::new().progress_create("");
+        progress.set_fraction(1, 2);
     }
 }

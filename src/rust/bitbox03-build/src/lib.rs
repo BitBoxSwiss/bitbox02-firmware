@@ -1,11 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
-use std::env;
-use std::path::{Path, PathBuf};
-
-#[allow(dead_code)]
-#[path = "src/bitbox03_memory.rs"]
-mod memory;
+use bitbox03_memory as memory;
+use std::path::Path;
 
 fn hex_addr(addr: usize) -> String {
     format!("0x{addr:08X}")
@@ -35,7 +31,27 @@ fn memory_x() -> String {
         memory::BOOT_ARGS_ADDR,
         memory::BOOT_ARGS_LEN,
     ));
-    out.push_str(&region("RAM", "xrw", memory::RAM_ADDR, memory::RAM_LEN));
+    // Boot stages use the contiguous SRAM1/2/3/5 range.
+    out.push_str(&region("SRAM", "xrw", memory::RAM_ADDR, memory::RAM_LEN));
+    out.push_str(&region(
+        "SRAM12",
+        "xrw",
+        memory::RAM_ADDR,
+        memory::SRAM3_ADDR - memory::RAM_ADDR,
+    ));
+    // SRAM3's final 64 KiB holds ECC when enabled (RM0456, SRAM3 ECC management).
+    out.push_str(&region(
+        "SRAM3",
+        "rw",
+        memory::SRAM3_ADDR,
+        memory::SRAM3_LEN - 64 * 1024,
+    ));
+    out.push_str(&region(
+        "SRAM5",
+        "rw",
+        memory::SRAM5_ADDR,
+        memory::SRAM5_LEN,
+    ));
     out.push_str(&region(
         "SRAM4",
         "xrw",
@@ -83,18 +99,26 @@ fn memory_x() -> String {
     out
 }
 
-fn generate_memory_x(out_dir: &Path, manifest_dir: &Path) {
-    let source = manifest_dir.join("../bitbox-platform-stm32u5/src/bitbox03_memory.rs");
-    println!("cargo::rerun-if-changed={}", source.display());
+pub fn generate_memory_x(out_dir: &Path) {
     std::fs::write(out_dir.join("memory.x"), memory_x()).expect("write memory layout script");
 }
 
-fn main() {
-    println!("cargo::rerun-if-changed=../bitbox-platform-stm32u5/bitbox03_memory_build.rs");
-    let manifest_dir =
-        PathBuf::from(env::var("CARGO_MANIFEST_DIR").expect("CARGO_MANIFEST_DIR not set"));
-    let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR not set"));
-
-    generate_memory_x(&out_dir, &manifest_dir);
-    println!("cargo::rustc-link-search={}", out_dir.display());
+pub fn generate_factorysetup_memory_x(out_dir: &Path) {
+    let contents = format!(
+        concat!(
+            "MEMORY\n",
+            "{{\n",
+            "  BOOT_ARGS (xrw) : ORIGIN = 0x{:08X}, LENGTH = {}\n",
+            "  RAM (xrw)       : ORIGIN = 0x{:08X}, LENGTH = {}\n",
+            "  RAM_CODE (xrw)  : ORIGIN = 0x{:08X}, LENGTH = {}\n",
+            "}}\n",
+        ),
+        memory::BOOT_ARGS_ADDR,
+        memory::BOOT_ARGS_LEN,
+        memory::FACTORYSETUP_RAM_ADDR,
+        memory::FACTORYSETUP_RAM_LEN,
+        memory::FACTORYSETUP_RAM_CODE_ADDR,
+        memory::FACTORYSETUP_RAM_CODE_LEN,
+    );
+    std::fs::write(out_dir.join("memory.x"), contents).expect("write memory layout script");
 }

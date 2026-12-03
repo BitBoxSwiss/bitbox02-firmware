@@ -244,22 +244,90 @@ fn main() -> Result<(), &'static str> {
     }
     emit_bindgen_env_rerun_if_changed();
 
-    let cflags = [
+    let chip = if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("none") {
+        match (cfg!(feature = "stm32u5a9"), cfg!(feature = "stm32u5g9")) {
+            (true, false) => Some("STM32U5A9xx"),
+            (false, true) => Some("STM32U5G9xx"),
+            (false, false) => None,
+            (true, true) => return Err("select exactly one STM32U5 chip for LVGL"),
+        }
+    } else {
+        None
+    };
+
+    let mut cflags = vec![
         format!("-I{}", lvgl_dir.display()),
         "-DLV_KCONFIG_IGNORE".to_owned(),
         "-DLV_LVGL_H_INCLUDE_SIMPLE".to_owned(),
         format!("-DLV_CONF_PATH=\"{}\"", lv_conf.display()),
         "-DLV_CONF_INCLUDE_SIMPLE".to_owned(),
     ];
+    if let Some(chip) = chip {
+        cflags.extend([
+            "-DBITBOX_LVGL_STM32U5".to_owned(),
+            "-DUSE_HAL_DRIVER".to_owned(),
+            format!("-D{chip}"),
+        ]);
+        for include in [
+            "Common/Inc",
+            "Drivers/STM32U5xx_HAL_Driver/Inc",
+            "Drivers/CMSIS/Device/ST/STM32U5xx/Include",
+            "Drivers/CMSIS/Include",
+        ] {
+            let path = repo_root.join("external/ST").join(include);
+            println!("cargo::rerun-if-changed={}", path.display());
+            cflags.push(format!("-I{}", path.display()));
+        }
+    }
 
     let out_path = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR not set")).join("bindings.rs");
 
     let mut lvgl_build = cc::Build::new();
+    let display = manifest_dir.join("display.c");
+    println!("cargo::rerun-if-changed={}", display.display());
+    lvgl_build.file(display);
     let widgets = manifest_dir.join("widgets.c");
     println!("cargo::rerun-if-changed={}", widgets.display());
     lvgl_build.file(widgets);
     for source in LVGL_C_FILES {
         lvgl_build.file(lvgl_dir.join(source));
+    }
+    if chip.is_some() {
+        lvgl_build.opt_level(3);
+        let adapter = manifest_dir.join("dma2d_stm32u5.c");
+        println!("cargo::rerun-if-changed={}", adapter.display());
+        lvgl_build.file(adapter);
+        lvgl_build.file(lvgl_dir.join("src/draw/dma2d/lv_draw_dma2d_fill.c"));
+        lvgl_build.file(lvgl_dir.join("src/draw/dma2d/lv_draw_dma2d_img.c"));
+    }
+    if let Some(chip) = chip {
+        let adapter = manifest_dir.join("nema_stm32u5.c");
+        println!("cargo::rerun-if-changed={}", adapter.display());
+        lvgl_build.file(adapter);
+        for source in [
+            "lv_draw_nema_gfx_border.c",
+            "lv_draw_nema_gfx_fill.c",
+            "lv_draw_nema_gfx_img.c",
+            "lv_draw_nema_gfx_label.c",
+            "lv_draw_nema_gfx_layer.c",
+            "lv_draw_nema_gfx_line.c",
+            "lv_draw_nema_gfx_triangle.c",
+            "lv_draw_nema_gfx_utils.c",
+        ] {
+            lvgl_build.file(lvgl_dir.join("src/draw/nema_gfx").join(source));
+        }
+        let core = if chip == "STM32U5G9xx" {
+            lvgl_build.file(lvgl_dir.join("src/draw/nema_gfx/lv_draw_nema_gfx_arc.c"));
+            "cortex_m33_NemaPVG"
+        } else {
+            "cortex_m33_revC"
+        };
+        let library = lvgl_dir
+            .join("libs/nema_gfx/lib/core")
+            .join(core)
+            .join("gcc");
+        println!("cargo::rustc-link-search=native={}", library.display());
+        println!("cargo::rustc-link-lib=static=nemagfx-float-abi-hard");
     }
     for flag in &cflags {
         lvgl_build.flag(flag);

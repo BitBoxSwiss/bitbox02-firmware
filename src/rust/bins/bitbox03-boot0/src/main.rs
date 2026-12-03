@@ -4,10 +4,11 @@
 #![no_main]
 
 #[cfg(feature = "board-stm32u5a9j-dk")]
-use bitbox_board_stm32u5a9j_dk as board;
-#[cfg(feature = "board-stm32u5g9j-tb")]
-use bitbox_board_testboard as board;
+use bitbox_board_stm32u5a9j_dk as _;
+#[cfg(feature = "board-testboard")]
+use bitbox_board_testboard as _;
 use bitbox_boot_utils::{IMAGE_HEADER_MAGIC_BOOT1, bootload, halt, vector_table_from_image_header};
+use bitbox03_memory as memory;
 use core::panic::PanicInfo;
 use cortex_m_rt::entry;
 
@@ -18,15 +19,15 @@ fn panic(info: &PanicInfo) -> ! {
 }
 
 fn boot1_vector_table() -> Result<*const u32, ()> {
-    // SAFETY: The board memory layout defines BOOT1_ADDR as an aligned,
+    // SAFETY: The BitBox03 memory layout defines BOOT1_ADDR as an aligned,
     // readable flash slot of BOOT1_MAX_LEN bytes. Boot0 does not mutate it
     // while validating the image.
     unsafe {
         vector_table_from_image_header(
-            board::memory::BOOT1_ADDR,
-            board::memory::BOOT1_MAX_LEN,
-            board::memory::RAM_ADDR,
-            board::memory::RAM_LEN,
+            memory::BOOT1_ADDR,
+            memory::BOOT1_MAX_LEN,
+            memory::RAM_ADDR,
+            memory::RAM_LEN,
             IMAGE_HEADER_MAGIC_BOOT1,
         )
     }

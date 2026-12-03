@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 fn main() {
-    if cfg!(feature = "board-stm32u5a9j-dk") == cfg!(feature = "board-stm32u5g9j-tb") {
+    if cfg!(feature = "board-stm32u5a9j-dk") == cfg!(feature = "board-testboard") {
         panic!("select exactly one BitBox03 board feature")
     }
 
@@ -15,6 +15,7 @@ fn main() {
         let lds_to = out_dir.join("bitbox03-boot0.ld");
         println!("cargo::rerun-if-changed={}", lds_from.display());
         std::fs::copy(lds_from, &lds_to).expect("copy linker script");
+        bitbox03_build::generate_memory_x(&out_dir);
 
         println!("cargo::rustc-link-search={}", out_dir.display());
         println!(

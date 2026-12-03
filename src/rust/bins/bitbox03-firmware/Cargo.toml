@@ -10,9 +10,14 @@ test = false
 bench = false
 
 [features]
-board-stm32u5g9j-tb = ["dep:bitbox-board-testboard", "bitbox-platform-stm32u5/stm32u5g9"]
+board-testboard = [
+    "dep:bitbox-board-testboard",
+    "bitbox-platform-stm32u5/stm32u5g9",
+    "bitbox-lvgl/stm32u5g9",
+]
 board-stm32u5a9j-dk = [
     "bitbox-platform-stm32u5/stm32u5a9",
+    "bitbox-lvgl/stm32u5a9",
     "dep:bitbox-board-stm32u5a9j-dk",
     "dep:bitbox-board-stm32u5a9j-dk-build",
 ]
@@ -24,10 +29,14 @@ bitbox-board-stm32u5a9j-dk = { path = "../../bitbox-board-stm32u5a9j-dk", option
 bitbox-mcu-stm32u5 = { path = "../../bitbox-mcu-stm32u5" }
 bitbox-platform-stm32u5 = { path = "../../bitbox-platform-stm32u5" }
 bitbox-debug = { path = "../../bitbox-debug" }
+bitbox-hal = { path = "../../bitbox-hal" }
+bitbox-lvgl = { path = "../../bitbox-lvgl" }
+bitbox03 = { path = "../../bitbox03" }
 cortex-m-rt = "0.7"
 cortex-m = { workspace = true }
 embedded-alloc = { version = "0.7.0", default-features = false, features = ["llff"] }
 log = { version = "0.4.22", default-features = false }
 
 [build-dependencies]
+bitbox03-build = { path = "../../bitbox03-build" }
 bitbox-board-stm32u5a9j-dk-build = { path = "../../bitbox-board-stm32u5a9j-dk-build", optional = true }

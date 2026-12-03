@@ -9,6 +9,11 @@ fn SysTick() {
     unsafe {
         ffi::HAL_IncTick();
     }
+    cortex_m::asm::sev();
+}
+
+pub fn tick_ms() -> u32 {
+    unsafe { ffi::HAL_GetTick() }
 }
 
 pub fn init(mut config: embassy_stm32::Config) -> embassy_stm32::Peripherals {
@@ -22,8 +27,8 @@ pub fn init(mut config: embassy_stm32::Config) -> embassy_stm32::Peripherals {
         source: PllSource::MSIS,
         prediv: PllPreDiv::DIV3,
         mul: PllMul::MUL10,
-        divp: Some(PllDiv::DIV8),
-        divq: Some(PllDiv::DIV2),
+        divp: None,
+        divq: None,
         divr: Some(PllDiv::DIV1),
     });
     config.rcc.sys = Sysclk::PLL1_R;

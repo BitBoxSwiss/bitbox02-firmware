@@ -559,6 +559,8 @@ if(CMAKE_CROSSCOMPILING)
       target_sources(${target}.elf PRIVATE ${PLATFORM-BITBOX02-PLUS-SOURCES})
       target_link_libraries(${target}.elf PRIVATE embedded-swd)
     endif()
+    set_property(TARGET ${target}.elf APPEND PROPERTY LINK_DEPENDS
+      ${CMAKE_SOURCE_DIR}/bootloader-stage1.ld)
     add_custom_command(
       TARGET ${target}.elf POST_BUILD
       COMMAND ${CMAKE_SIZE} ${target}.elf
@@ -570,11 +572,28 @@ if(CMAKE_CROSSCOMPILING)
       WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
       COMMENT "\nGenerating binary ${target}.bin"
     )
+    if(development)
+      set(signed_header ${header_dir}/signed_header.bin)
+      # Sign the binary used by the upgrader and the ELF used by flash/debug commands.
+      add_custom_command(
+        TARGET ${target}.elf POST_BUILD
+        COMMAND
+          ${PYTHON_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/bootloader_update.py
+          sign-development-stage1 --input-bin ${target}.bin --out-bin ${target}.bin
+          --out-header ${signed_header}
+        COMMAND ${CMAKE_OBJCOPY} --update-section .stage1_header=${signed_header} ${target}.elf
+        WORKING_DIRECTORY ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
+        COMMENT "Signing development stage1 ${target}"
+        VERBATIM
+      )
+      set_property(TARGET ${target}.elf APPEND PROPERTY LINK_DEPENDS
+        ${CMAKE_SOURCE_DIR}/scripts/bootloader_update.py)
+    endif()
     set_property(TARGET ${target}.elf PROPERTY EXCLUDE_FROM_ALL ON)
   endfunction()
 
-  # Builds one stage0 ELF/bin for a product. Production stage0 includes stage1 signature
-  # verification; development stage0 skips that path and shows a visible development marker.
+  # Builds one stage0 ELF/bin for a product. Development stage0 uses public dummy keys
+  # for stage1 signature verification and shows a visible development marker.
   function(add_bb02_stage0_target stage0_target product target_product_id development locked)
     set(stage0_sources
       ${CMAKE_SOURCE_DIR}/src/bootloader/stage0/stage0.c
@@ -586,6 +605,10 @@ if(CMAKE_CROSSCOMPILING)
       ${CMAKE_SOURCE_DIR}/src/ui/oled/oled_writer.c
       ${CMAKE_SOURCE_DIR}/src/ui/oled/sh1107.c
       ${CMAKE_SOURCE_DIR}/src/ui/oled/ssd1312.c
+      ${CMAKE_SOURCE_DIR}/src/bootloader_upgrade/stage1_pubkeys.c
+      ${CMAKE_SOURCE_DIR}/src/bootloader/stage0/stage1_sigcheck.c
+      ${CMAKE_SOURCE_DIR}/src/pukcc/pukcc.c
+      ${CMAKE_SOURCE_DIR}/src/pukcc/curve_p256.c
     )
     set_source_files_properties(
       ${CMAKE_SOURCE_DIR}/src/bootloader/stage0/stage0_startup.c
@@ -594,13 +617,6 @@ if(CMAKE_CROSSCOMPILING)
     set(stage0_compile_definitions)
     if(development)
       list(APPEND stage0_compile_definitions BOOTLOADER_DEVELOPMENT)
-    else()
-      list(APPEND stage0_sources
-        ${CMAKE_SOURCE_DIR}/src/bootloader_upgrade/stage1_pubkeys.c
-        ${CMAKE_SOURCE_DIR}/src/bootloader/stage0/stage1_sigcheck.c
-        ${CMAKE_SOURCE_DIR}/src/pukcc/pukcc.c
-        ${CMAKE_SOURCE_DIR}/src/pukcc/curve_p256.c
-      )
     endif()
 
     if(locked)
@@ -937,14 +953,12 @@ if(CMAKE_CROSSCOMPILING)
       if(edition STREQUAL "multi")
         target_sources(${target} PRIVATE ${FIRMWARE-U2F-SOURCES} ${FIRMWARE-U2F-DRIVER-SOURCES})
       endif()
-      if(NOT DEVELOPMENT)
-        target_sources(${target} PRIVATE
-          bootloader_upgrade/stage1_pubkeys.c
-          bootloader/stage0/stage1_sigcheck.c
-          pukcc/pukcc.c
-          pukcc/curve_p256.c
-        )
-      endif()
+      target_sources(${target} PRIVATE
+        bootloader_upgrade/stage1_pubkeys.c
+        bootloader/stage0/stage1_sigcheck.c
+        pukcc/pukcc.c
+        pukcc/curve_p256.c
+      )
       target_compile_definitions(${target} PRIVATE
         BOOTLOADER_UPGRADE
         BB02_STAGE1_TARGET_PRODUCT_ID=${product_id_prefix}_${edition_upper}

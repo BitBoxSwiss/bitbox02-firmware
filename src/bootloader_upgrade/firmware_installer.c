@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include "firmware_installer.h"
+#include "bootloader/stage0/stage1_sigcheck.h"
 #include "bootloader_upgrade.h"
 #include "driver_init.h"
 #include "firmware_installer_check.h"
@@ -9,10 +10,7 @@
 #include "memory/memory_shared.h"
 #include "memory/mpu.h"
 #include "screen.h"
-#ifndef BOOTLOADER_UPGRADE_DEVELOPMENT
-    #include "bootloader/stage0/stage1_sigcheck.h"
-    #include "stage1_pubkeys.h"
-#endif
+#include "stage1_pubkeys.h"
 #include "system.h"
 #include <bootloader/bootloader_product.h>
 #include <hal_flash.h>
@@ -160,11 +158,7 @@ static bool _stage1_update_ok(const bb02_stage1_header_t* update)
     if (!_update_header_basic_ok(update)) {
         return false;
     }
-#ifdef BOOTLOADER_UPGRADE_DEVELOPMENT
-    return true;
-#else
     return stage1_sigcheck_image_ok(update, bb02_stage1_pubkeys) == sectrue_u32;
-#endif
 }
 
 static void _flash_stage0(void)

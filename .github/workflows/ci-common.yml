@@ -71,6 +71,9 @@ jobs:
       - name: Run build configuration tests
         run: python3 -m unittest discover -s test/scripts -p test_build_config.py
 
+      - name: Run bootloader signing tests
+        run: python3 -m unittest discover -s test/scripts -p test_bootloader_update.py
+
   lint-src:
     runs-on: ubuntu-22.04
     container:

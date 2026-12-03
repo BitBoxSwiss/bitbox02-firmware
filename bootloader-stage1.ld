@@ -26,6 +26,9 @@ SECTIONS
         . = ALIGN(4);
         _sfixed = .;
         KEEP(*(.vectors .vectors.*))
+        /* GDB loads sections, so include the signed alignment bytes in this section. */
+        FILL(0);
+        . = ALIGN(ALIGNOF(.text));
     } > rom
 
     .text :

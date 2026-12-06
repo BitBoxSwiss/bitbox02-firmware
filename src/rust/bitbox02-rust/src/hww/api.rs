@@ -90,18 +90,18 @@ async fn process_api_btc(
 /// Checks if the device is ready to accept/handle an api endpoint.
 fn can_call(hal: &mut impl crate::hal::Hal, request: &Request) -> bool {
     // We have four main states:
-    // Creating a wallet on an uninitialized device goes from Uninitialized to Seeded, and when the
-    // backup is created to `Initialized*`.
-    // Restoring a backup skips the seeded state and goes straight to `Initialized*`.
+    // Creating a wallet on an uninitialized device goes from Uninitialized to Seeded, and then to
+    // `Initialized*` after a microSD backup or confirmation of the recovery words.
+    // Restoring from a backup or recovery words goes straight to `Initialized*`.
     // Each state has a set of valid api calls associated.
     enum State {
         // Uninitialized (reset).
         Uninitialized,
         // Seeded (password defined, seed created/loaded).
         Seeded,
-        // InitializedAndLocked (seed backuped up on SD card, keystore locked).
+        // InitializedAndLocked (wallet setup or recovery completed, keystore locked).
         InitializedAndLocked,
-        // InitializedAndUnlocked (seed backuped up on SD card, keystore unlocked).
+        // InitializedAndUnlocked (wallet setup or recovery completed, keystore unlocked).
         InitializedAndUnlocked,
     }
     let state: State = if hal.memory().is_initialized() {

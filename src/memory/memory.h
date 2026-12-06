@@ -105,8 +105,8 @@ void memory_get_seed_birthdate(uint32_t* timestamp_out);
 USE_RESULT bool memory_is_seeded(void);
 
 /**
- * Returns true if the device is initialized (seeded and a backup has been
- * stored).
+ * Returns true if wallet setup or recovery has completed.
+ * This does not imply that a microSD backup exists.
  */
 USE_RESULT bool memory_is_initialized(void);
 

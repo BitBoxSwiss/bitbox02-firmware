@@ -778,7 +778,9 @@ pub mod tests {
                 &[0xba, 0x10, 0x00, 0x00][..],
             ),
         ] {
-            let data = vec![0x42; length];
+            let data: Vec<u8> = (0..length)
+                .map(|i| ((i ^ (i >> 8) ^ (i >> 16)) & 0xff) as u8)
+                .collect();
             setup_chunk_responder(data.clone());
 
             let mut encoded = list_header.to_vec();

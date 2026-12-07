@@ -2475,7 +2475,7 @@ mod tests {
     async fn test_streaming_large_data_legacy_chunk_request_count() {
         const KEYPATH: &[u32] = &[44 + HARDENED, 60 + HARDENED, 0 + HARDENED, 0, 0];
         let test_data: Vec<u8> = (0..MAX_STREAMING_DATA_LENGTH)
-            .map(|i| (i % 256) as u8)
+            .map(|i| ((i ^ (i >> 8) ^ (i >> 16)) & 0xff) as u8)
             .collect();
 
         let chunk_request_count = setup_counting_chunk_responder(test_data);
@@ -2515,7 +2515,7 @@ mod tests {
     async fn test_streaming_large_data_eip1559_chunk_request_count() {
         const KEYPATH: &[u32] = &[44 + HARDENED, 60 + HARDENED, 0 + HARDENED, 0, 0];
         let test_data: Vec<u8> = (0..MAX_STREAMING_DATA_LENGTH)
-            .map(|i| (i % 256) as u8)
+            .map(|i| ((i ^ (i >> 8) ^ (i >> 16)) & 0xff) as u8)
             .collect();
 
         let chunk_request_count = setup_counting_chunk_responder(test_data);

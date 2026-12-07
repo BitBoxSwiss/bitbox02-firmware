@@ -46,9 +46,10 @@ void platform_init(void)
 #if !(defined(BOOTLOADER) && PLATFORM_BITBOX02PLUS == 0)
     #if defined(BOOTLOADER)
         #if PRODUCT_BITBOX_PLUS_MULTI == 1
-            #define DEVICE_MODE "{\"p\":\"bb02p-bl-multi\",\"v\":\"" BOOTLOADER_VERSION "\"}"
+            #define DEVICE_MODE "{\"p\":\"bb02p-bl-multi\",\"v\":\"" BOOTLOADER_DEVICE_VERSION "\"}"
         #elif PRODUCT_BITBOX_PLUS_BTCONLY == 1
-            #define DEVICE_MODE "{\"p\":\"bb02p-bl-btconly\",\"v\":\"" BOOTLOADER_VERSION "\"}"
+            #define DEVICE_MODE \
+                "{\"p\":\"bb02p-bl-btconly\",\"v\":\"" BOOTLOADER_DEVICE_VERSION "\"}"
         #else
             #error "unknown product"
         #endif

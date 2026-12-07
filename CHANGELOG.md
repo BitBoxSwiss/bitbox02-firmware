@@ -249,6 +249,8 @@ recorded separately.
 - BitBox02 Nova: fix stale Bluetooth pairing state when switching to USB.
 - Development stage0 verifies stage1 signatures using public dummy keys, as does the development
   bootloader upgrader. Development stage1 builds are signed automatically.
+- BitBox02 Nova: include the USB development marker in the Bluetooth version string so hosts can
+  recognize development devices.
 
 ### v1.2.3
 - Verify firmware with a versioned signature prehash.

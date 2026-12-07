@@ -574,10 +574,13 @@ pub mod tests {
     }
 
     #[async_test::test]
-    async fn test_compute_rejects_overflowing_lengths() {
+    async fn test_compute_rejects_oversized_lengths() {
         *crate::hww::MOCK_NEXT_REQUEST.0.borrow_mut() =
             Some(Box::new(|_| panic!("oversized transaction requested data")));
         for data_length in [
+            // Both transaction fixtures add 34 bytes of RLP overhead at this length.
+            MAX_ENCODED_TRANSACTION_SIZE + 1 - 34,
+            MAX_ENCODED_TRANSACTION_SIZE + 1,
             u32::MAX - 255,
             u32::MAX - 34,
             u32::MAX - 33,

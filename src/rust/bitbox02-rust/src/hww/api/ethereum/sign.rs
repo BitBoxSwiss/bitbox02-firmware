@@ -1874,6 +1874,22 @@ mod tests {
         }
 
         {
+            let mut invalid_request = valid_request.clone();
+            invalid_request.data_length = 1_048_577;
+            *crate::hww::MOCK_NEXT_REQUEST.0.borrow_mut() =
+                Some(Box::new(|_| panic!("oversized transaction requested data")));
+            assert_eq!(
+                process(
+                    &mut TestingHal::new(),
+                    &Transaction::Legacy(&invalid_request)
+                )
+                .await,
+                Err(Error::InvalidInput)
+            );
+            clear_chunk_responder();
+        }
+
+        {
             // recipient too long
             let mut invalid_request = valid_request.clone();
             invalid_request.recipient = vec![b'a'; 21];
@@ -1974,6 +1990,22 @@ mod tests {
                 .await
                 .is_ok()
             );
+        }
+
+        {
+            let mut invalid_request = valid_request.clone();
+            invalid_request.data_length = 1_048_577;
+            *crate::hww::MOCK_NEXT_REQUEST.0.borrow_mut() =
+                Some(Box::new(|_| panic!("oversized transaction requested data")));
+            assert_eq!(
+                process(
+                    &mut TestingHal::new(),
+                    &Transaction::Eip1559(&invalid_request)
+                )
+                .await,
+                Err(Error::InvalidInput)
+            );
+            clear_chunk_responder();
         }
 
         {
@@ -2474,7 +2506,7 @@ mod tests {
     #[async_test::test]
     async fn test_streaming_large_data_legacy_chunk_request_count() {
         const KEYPATH: &[u32] = &[44 + HARDENED, 60 + HARDENED, 0 + HARDENED, 0, 0];
-        let test_data: Vec<u8> = (0..MAX_STREAMING_DATA_LENGTH)
+        let test_data: Vec<u8> = (0..1_048_576)
             .map(|i| ((i ^ (i >> 8) ^ (i >> 16)) & 0xff) as u8)
             .collect();
 
@@ -2495,7 +2527,7 @@ mod tests {
                 host_nonce_commitment: None,
                 chain_id: 1,
                 address_case: pb::EthAddressCase::Mixed as _,
-                data_length: MAX_STREAMING_DATA_LENGTH,
+                data_length: 1_048_576,
             }),
         )
         .await;
@@ -2505,16 +2537,13 @@ mod tests {
             Ok(Response::Sign(ref sig)) => assert_eq!(sig.signature.len(), 65),
             other => panic!("expected Ok(Sign), got {:?}", other),
         }
-        assert_eq!(
-            chunk_request_count.get(),
-            MAX_STREAMING_DATA_LENGTH.div_ceil(4096) as usize,
-        );
+        assert_eq!(chunk_request_count.get(), 256);
     }
 
     #[async_test::test]
     async fn test_streaming_large_data_eip1559_chunk_request_count() {
         const KEYPATH: &[u32] = &[44 + HARDENED, 60 + HARDENED, 0 + HARDENED, 0, 0];
-        let test_data: Vec<u8> = (0..MAX_STREAMING_DATA_LENGTH)
+        let test_data: Vec<u8> = (0..1_048_576)
             .map(|i| ((i ^ (i >> 8) ^ (i >> 16)) & 0xff) as u8)
             .collect();
 
@@ -2535,7 +2564,7 @@ mod tests {
                 host_nonce_commitment: None,
                 chain_id: 1,
                 address_case: pb::EthAddressCase::Mixed as _,
-                data_length: MAX_STREAMING_DATA_LENGTH,
+                data_length: 1_048_576,
                 payment_request: None,
             }),
         )
@@ -2546,9 +2575,6 @@ mod tests {
             Ok(Response::Sign(ref sig)) => assert_eq!(sig.signature.len(), 65),
             other => panic!("expected Ok(Sign), got {:?}", other),
         }
-        assert_eq!(
-            chunk_request_count.get(),
-            MAX_STREAMING_DATA_LENGTH.div_ceil(4096) as usize,
-        );
+        assert_eq!(chunk_request_count.get(), 256);
     }
 }

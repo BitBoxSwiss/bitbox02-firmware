@@ -2,7 +2,7 @@
 
 //! Reuse Bitcoin's SHA-256 backend through the RustCrypto digest interface.
 
-use bitcoin::hashes::{Hash, HashEngine, sha256};
+use bitcoin::hashes::{HashEngine, sha256};
 use digest::{
     FixedOutput, FixedOutputReset, HashMarker, Output, OutputSizeUser, Reset, Update,
     common::BlockSizeUser,
@@ -11,6 +11,28 @@ use digest::{
 
 #[derive(Clone, Default)]
 pub struct Sha256(sha256::HashEngine);
+
+impl Sha256 {
+    fn finalize_inner(&mut self, out: &mut Output<Self>) {
+        // Finalize in place so the engine remains available for wiping.
+        let data_len = self.0.n_bytes_hashed() as u64;
+        let zeroes = [0; 56];
+        self.0.input(&[0x80]);
+        if self.0.n_bytes_hashed() % 64 > zeroes.len() {
+            self.0.input(&zeroes);
+        }
+        let padding_len = zeroes.len() - self.0.n_bytes_hashed() % 64;
+        self.0.input(&zeroes[..padding_len]);
+        self.0.input(&(8 * data_len).to_be_bytes());
+        out.copy_from_slice(&self.0.midstate().to_byte_array());
+    }
+}
+
+impl Drop for Sha256 {
+    fn drop(&mut self) {
+        Reset::reset(self);
+    }
+}
 
 impl HashMarker for Sha256 {}
 
@@ -29,20 +51,22 @@ impl Update for Sha256 {
 }
 
 impl FixedOutput for Sha256 {
-    fn finalize_into(self, out: &mut Output<Self>) {
-        out.copy_from_slice(sha256::Hash::from_engine(self.0).as_byte_array());
+    fn finalize_into(mut self, out: &mut Output<Self>) {
+        self.finalize_inner(out);
     }
 }
 
 impl Reset for Sha256 {
     fn reset(&mut self) {
-        *self = Self::default();
+        self.0 = sha256::HashEngine::default();
+        zeroize::optimization_barrier(&self.0);
     }
 }
 
 impl FixedOutputReset for Sha256 {
     fn finalize_into_reset(&mut self, out: &mut Output<Self>) {
-        core::mem::take(self).finalize_into(out);
+        self.finalize_inner(out);
+        Reset::reset(self);
     }
 }
 
@@ -55,9 +79,7 @@ mod tests {
     #[test]
     fn test_sha256_matches_rustcrypto() {
         let data: std::vec::Vec<u8> = (0..1024).map(|i| i as u8).collect();
-        for len in [
-            0, 1, 31, 32, 55, 56, 63, 64, 65, 119, 120, 127, 128, 129, 1024,
-        ] {
+        for len in 0..=data.len() {
             let input = &data[..len];
             let expected = sha2::Sha256::digest(input);
             assert_eq!(Sha256::digest(input), expected);

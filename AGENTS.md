@@ -8,6 +8,9 @@ Core firmware and bootloader code sits in `src/`, grouped by subsystem (`bootloa
 manuals. Vendored dependencies are tracked in `external/`.
 For Rust dependencies, run `./external/vendor-rust.sh` to update `external/vendor/`.
 
+Git submodules must use `BitBoxSwiss` forks, even when no modifications to the upstream dependency
+are needed. This keeps dependencies available if an upstream repository disappears.
+
 The firmware has C and Rust code. Rust code lives in src/rust. The most important rust crates are:
 - bitbox02-rust: the main app logic. It can expose functions to C using extern "C". If it needs
   access to C functions, it has to go through the bitbox-hal crate. Never add bitbox02 or

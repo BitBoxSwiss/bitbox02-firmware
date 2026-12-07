@@ -2,22 +2,16 @@
 
 #include "bootloader/boot_args.h"
 #include "bootloader_upgrade/bootloader_upgrade.h"
-#include <bootloader/bootloader_product.h>
-#ifndef BOOTLOADER_DEVELOPMENT
-    #include "bootloader_upgrade/stage1_pubkeys.h"
-#endif
+#include "bootloader_upgrade/stage1_pubkeys.h"
 #include "driver_init.h"
 #include "memory/memory_shared.h"
 #include "pac_ext.h"
 #include "stage0_flash.h"
 #include "stage0_install.h"
+#include "stage1_sigcheck.h"
 #include "ui/oled/oled.h"
 #include "util.h"
-#ifndef BOOTLOADER_DEVELOPMENT
-    #include "pukcc/curve_p256.h"
-    #include "pukcc/pukcc.h"
-    #include "stage1_sigcheck.h"
-#endif
+#include <bootloader/bootloader_product.h>
 #include <err_codes.h>
 #include <hal_flash.h>
 #include <hal_sha_sync.h>
@@ -460,12 +454,10 @@ static void _stage1_hash(const bb02_stage1_header_t* header, uint8_t hash_out[32
     sha_sync_sha256_finish(&HASH_ALGORITHM_0, hash_out);
 }
 
-#ifndef BOOTLOADER_DEVELOPMENT
 static secbool_u32 _header_signatures_ok(const bb02_stage1_header_t* header)
 {
     return stage1_sigcheck_image_ok(header, bb02_stage1_pubkeys);
 }
-#endif
 
 // Keep the installation recheck independent of the initial boot decision under LTO.
 // NOLINTNEXTLINE(clang-diagnostic-unknown-attributes)
@@ -478,11 +470,7 @@ static secbool_u32 __attribute__((noinline, noclone)) _stage1_image_ok(
     }
 
     _stage1_hash(header, hash_out);
-#ifdef BOOTLOADER_DEVELOPMENT
-    return sectrue_u32;
-#else
     return _header_signatures_ok(header);
-#endif
 }
 
 static void _install_stage1(

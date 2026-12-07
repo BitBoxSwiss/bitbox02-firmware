@@ -14,6 +14,12 @@
 #define STAGE1_SIGCHECK_SIGNED_HEADER_TAIL_OFFSET \
     ((uint32_t)offsetof(bb02_stage1_header_t, header_len))
 
+#if defined(BOOTLOADER_DEVELOPMENT) || defined(BOOTLOADER_UPGRADE_DEVELOPMENT)
+    #define STAGE1_SIGCHECK_EXPECTED_FLAGS BB02_STAGE1_FLAG_DEVELOPMENT
+#else
+    #define STAGE1_SIGCHECK_EXPECTED_FLAGS 0U
+#endif
+
 _Static_assert(BB02_STAGE1_ROOT_KEY_COUNT == 3U, "stage1 signature mask expects 3 keys");
 _Static_assert(BB02_STAGE1_SIGNATURE_THRESHOLD == 2U, "stage1 signature threshold changed");
 _Static_assert(offsetof(bb02_stage1_header_t, magic) == 0U, "stage1 header ABI changed");
@@ -212,7 +218,7 @@ secbool_u32 stage1_sigcheck_image_ok(
 {
     const uint32_t header_len = (uint32_t)header->header_len;
     if (header->magic != BB02_STAGE1_HEADER_MAGIC || header->product_id != BB02_STAGE1_PRODUCT_ID ||
-        (header->flags & BB02_STAGE1_FLAG_DEVELOPMENT) != 0 ||
+        (header->flags & BB02_STAGE1_FLAG_DEVELOPMENT) != STAGE1_SIGCHECK_EXPECTED_FLAGS ||
         _stage1_header_len_ok(header_len) != sectrue_u32 || header->image_len <= header_len ||
         header->image_len > BB02_STAGE1_MAX_LEN) {
         return secfalse_u32;

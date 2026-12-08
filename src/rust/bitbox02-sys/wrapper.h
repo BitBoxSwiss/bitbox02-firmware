@@ -5,7 +5,7 @@
 #include <da14531/da14531.h>
 #include <da14531/da14531_handler.h>
 #include <da14531/da14531_protocol.h>
-#include <delay.h>
+#include <platform/async_timer.h>
 #include <flags.h>
 #include <hww.h>
 #include <memory/bitbox02_smarteeprom.h>

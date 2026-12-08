@@ -35,6 +35,8 @@ else()
      "-Wl,--wrap=pukcc_sha256_compute,--wrap=nvmctrl_read,--wrap=nvmctrl_read_block_checked,--wrap=nvmctrl_write_block"
      nvmctrl
      ""
+     async_timer
+     ""
      atecc
      "-Wl,--gc-sections"
      bootloader_format

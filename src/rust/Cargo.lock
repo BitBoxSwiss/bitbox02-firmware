@@ -315,8 +315,10 @@ version = "0.1.0"
 dependencies = [
  "bitbox-mcu-stm32u5",
  "bitbox-platform-stm32u5-sys",
+ "bitbox-time",
  "cortex-m-rt",
  "embassy-stm32",
+ "embassy-time",
 ]
 
 [[package]]
@@ -379,6 +381,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "bitbox-time"
+version = "0.1.0"
+dependencies = [
+ "async_test",
+ "bitbox-executor",
+ "bitbox-hal",
+ "critical-section",
+ "embassy-time",
+ "embassy-time-queue-utils",
+ "embedded-hal-async",
+ "util",
+]
+
+[[package]]
 name = "bitbox-u2fhid"
 version = "0.1.0"
 dependencies = [
@@ -405,8 +421,12 @@ dependencies = [
  "bitbox-noise",
  "bitbox-securechip",
  "bitbox-securechip-sys",
+ "bitbox-time",
  "bitbox-usb-report-queue",
  "bitbox02-sys",
+ "critical-section",
+ "embassy-time-driver",
+ "embassy-time-queue-utils",
  "futures-core",
  "futures-lite",
  "grounded",
@@ -509,6 +529,7 @@ dependencies = [
  "bip39",
  "bitbox-hal",
  "bitbox-lvgl",
+ "bitbox-time",
  "png-decoder",
  "tracing",
  "util",
@@ -996,6 +1017,7 @@ dependencies = [
  "embassy-futures",
  "embassy-hal-internal 0.4.0",
  "embassy-sync",
+ "embassy-time",
  "embedded-hal 0.2.7",
  "embedded-hal 1.0.0",
  "embedded-hal-async",
@@ -1003,6 +1025,12 @@ dependencies = [
  "embedded-storage-async",
  "nb 1.1.0",
 ]
+
+[[package]]
+name = "embassy-executor-timer-queue"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2fc328bf943af66b80b98755db9106bf7e7471b0cf47dc8559cd9a6be504cc9c"
 
 [[package]]
 name = "embassy-futures"
@@ -1055,6 +1083,9 @@ dependencies = [
  "embassy-hal-internal 0.5.0",
  "embassy-net-driver",
  "embassy-sync",
+ "embassy-time",
+ "embassy-time-driver",
+ "embassy-time-queue-utils",
  "embassy-usb-driver",
  "embassy-usb-synopsys-otg",
  "embedded-can",
@@ -1107,6 +1138,7 @@ dependencies = [
  "critical-section",
  "document-features",
  "embassy-time-driver",
+ "embassy-time-queue-utils",
  "embedded-hal 0.2.7",
  "embedded-hal 1.0.0",
  "embedded-hal-async",
@@ -1120,6 +1152,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6ee71af1b3a0deaa53eaf2d39252f83504c853646e472400b763060389b9fcc9"
 dependencies = [
  "document-features",
+]
+
+[[package]]
+name = "embassy-time-queue-utils"
+version = "0.3.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "168297bf80aaf114b3c9ad589bf38b01b3009b9af7f97cd18086c5bbf96f5693"
+dependencies = [
+ "embassy-executor-timer-queue",
+ "heapless",
 ]
 
 [[package]]

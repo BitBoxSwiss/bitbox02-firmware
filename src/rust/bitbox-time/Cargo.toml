@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0
+
+[package]
+name = "bitbox-time"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+
+[dependencies]
+bitbox-hal = { path = "../bitbox-hal" }
+embedded-hal-async = "1.0"
+embassy-time = { version = "0.5.1", default-features = false, features = ["generic-queue-32", "tick-hz-1_000_000"] }
+
+[target.'cfg(not(target_os = "none"))'.dependencies]
+embassy-time = { version = "0.5.1", features = ["std"] }
+
+[dev-dependencies]
+async_test = { path = "../async_test" }
+bitbox-executor = { path = "../bitbox-executor" }
+critical-section = { workspace = true, features = ["std"] }
+embassy-time-queue-utils = { version = "0.3.2", features = ["generic-queue-32"] }
+util = { path = "../util", features = ["testing"] }

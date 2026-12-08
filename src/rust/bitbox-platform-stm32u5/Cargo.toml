@@ -25,6 +25,7 @@ stm32u5g9 = [
 ]
 
 [dependencies]
+bitbox-time = { path = "../bitbox-time" }
 bitbox-mcu-stm32u5 = { path = "../bitbox-mcu-stm32u5", default-features = false }
 bitbox-platform-stm32u5-sys = { path = "../bitbox-platform-stm32u5-sys" }
 # Set stack pointer and vector offset in startup code to make it easier to run
@@ -33,4 +34,5 @@ bitbox-platform-stm32u5-sys = { path = "../bitbox-platform-stm32u5-sys" }
 cortex-m-rt = { version = "0.7", features = ["set-sp", "set-vtor", "device"]}
 
 [target.'cfg(all(target_arch = "arm", target_os = "none"))'.dependencies]
-embassy-stm32 = { version = "0.6.0", default-features = false }
+embassy-stm32 = { version = "0.6.0", default-features = false, features = ["rt", "time-driver-tim3"] }
+embassy-time = { version = "0.5.1", default-features = false, features = ["generic-queue-32", "tick-hz-1_000_000"] }

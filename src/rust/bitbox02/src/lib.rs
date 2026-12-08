@@ -37,6 +37,8 @@ pub mod screen_saver;
 pub mod sd;
 pub mod securechip;
 pub mod spi_mem;
+#[cfg(all(target_arch = "arm", target_os = "none"))]
+mod time;
 #[cfg(feature = "app-u2f")]
 pub mod u2f;
 #[cfg(feature = "app-u2f")]

@@ -3,7 +3,7 @@
 # Copyright (c) 2015-2016 Lucas Betschart, Douglas J. Bakkum
 
 set(DBB-FIRMWARE-SOURCES
-  ${CMAKE_SOURCE_DIR}/src/delay.c
+  ${CMAKE_SOURCE_DIR}/src/platform/async_timer.c
   ${CMAKE_SOURCE_DIR}/src/random.c
   ${CMAKE_SOURCE_DIR}/src/hardfault.c
   ${CMAKE_SOURCE_DIR}/src/util.c

@@ -354,8 +354,13 @@ dependencies = [
  "bitbox-hal",
  "bitbox-platform-host",
  "bitbox-securechip-sys",
+ "bitbox-time",
  "critical-section",
  "der",
+ "embassy-embedded-hal",
+ "embassy-futures",
+ "embassy-sync",
+ "embedded-hal 1.0.0",
  "embedded-hal-async",
  "grounded",
  "hex_lit",
@@ -366,6 +371,9 @@ dependencies = [
 [[package]]
 name = "bitbox-securechip-sys"
 version = "0.1.0"
+dependencies = [
+ "cc",
+]
 
 [[package]]
 name = "bitbox-test-vectors"

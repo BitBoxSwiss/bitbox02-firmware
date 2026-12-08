@@ -9,7 +9,7 @@ description = "Safe Rust bindings for securechip code in BitBox firmware"
 license = "Apache-2.0"
 
 [dependencies]
-embedded-hal-async = "1.0"
+bitbox-time = { path = "../bitbox-time" }
 bitbox-hal = { path = "../bitbox-hal" }
 bitbox-core-utils = { path = "../bitbox-core-utils" }
 bitbox-securechip-sys = { path = "../bitbox-securechip-sys" }
@@ -18,12 +18,19 @@ grounded = { workspace = true }
 util = { path = "../util", features = ["sha2"] }
 der = { version = "0.8.3", default-features = false }
 zeroize = { workspace = true }
+embedded-hal = { version = "1.0" }
+embedded-hal-async = { version = "1.0" }
+embassy-futures = { version = "0.1.1" }
 
 [features]
-app-u2f = []
+async = ["bitbox-securechip-sys/async"]
+app-u2f = ["bitbox-hal/app-u2f"]
 factory-setup = []
 
 [dev-dependencies]
+embassy-embedded-hal = { version = "0.6.0", default-features = false }
+embassy-sync = { version = "0.8.0", default-features = false }
+critical-section = { workspace = true, features = ["std"] }
 async_test = { path = "../async_test" }
 bitbox-platform-host = { path = "../bitbox-platform-host" }
 hex_lit = { workspace = true, features = ["rust_v_1_46"] }

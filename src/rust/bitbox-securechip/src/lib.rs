@@ -8,6 +8,7 @@ extern crate std;
 
 use bitbox_securechip_sys as ffi;
 
+#[path = "legacy/atecc.rs"]
 pub mod atecc;
 pub mod optiga;
 
@@ -105,3 +106,6 @@ pub trait Bus: embedded_hal_async::i2c::I2c {
     async fn wake(&mut self) -> Result<(), Self::Error>;
     fn set_bitrate(&mut self, khz: u16);
 }
+
+#[cfg(feature = "async")]
+pub mod asynch;

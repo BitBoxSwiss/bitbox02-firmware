@@ -5,6 +5,9 @@ use std::io::ErrorKind;
 use std::path::PathBuf;
 use std::process::{Command, Output};
 
+#[path = "sdk/build.rs"]
+mod sdk;
+
 const ALLOWLIST_TYPES: &[&str] = &[
     "bool_t",
     "optiga_crypt_t",
@@ -205,6 +208,10 @@ pub fn main() -> BuildResult<()> {
         ));
 
     run_command(&mut bindgen, "run bindgen")?;
+
+    if cfg!(feature = "async") {
+        sdk::build(&manifest_dir, &repo_root)?;
+    }
 
     Ok(())
 }

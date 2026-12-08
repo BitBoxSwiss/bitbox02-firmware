@@ -65,6 +65,7 @@ fn main() {
         let lds_to = out_dir.join("bitbox03-boot1.ld");
         println!("cargo::rerun-if-changed={}", lds_from.display());
         std::fs::copy(lds_from, &lds_to).expect("copy linker script");
+        bitbox03_build::generate_memory_x(&out_dir);
 
         generate_header_object(&manifest_dir, &out_dir);
 

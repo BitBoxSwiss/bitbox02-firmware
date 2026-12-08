@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
+#![no_std]
+
 pub const FLASH_BASE_NS: usize = 0x0800_0000;
 pub const FLASH_TOTAL_SIZE: usize = 4 * 1024 * 1024;
 pub const FLASH_PAGE_SIZE: usize = 8 * 1024;

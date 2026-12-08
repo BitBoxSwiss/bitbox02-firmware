@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 fn generate_memory_x(out_dir: &Path) {
     #[cfg(feature = "board-stm32u5a9j-dk")]
     use bitbox_board_stm32u5a9j_dk::memory;
-    #[cfg(feature = "board-stm32u5g9j-tb")]
+    #[cfg(feature = "board-testboard")]
     use bitbox_board_testboard::memory;
 
     let contents = format!(
@@ -33,7 +33,7 @@ fn build_board_hal_overrides_object(repo_root: &Path, out_dir: &Path) {
 }
 
 fn main() {
-    if cfg!(feature = "board-stm32u5a9j-dk") == cfg!(feature = "board-stm32u5g9j-tb") {
+    if cfg!(feature = "board-stm32u5a9j-dk") == cfg!(feature = "board-testboard") {
         panic!("select exactly one BitBox03 board feature")
     }
 

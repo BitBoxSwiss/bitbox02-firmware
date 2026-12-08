@@ -1,7 +1,7 @@
 use std::path::PathBuf;
 
 fn main() {
-    if cfg!(feature = "board-stm32u5a9j-dk") == cfg!(feature = "board-stm32u5g9j-tb") {
+    if cfg!(feature = "board-stm32u5a9j-dk") == cfg!(feature = "board-testboard") {
         panic!("select exactly one BitBox03 board feature")
     }
 

@@ -913,35 +913,81 @@ mod tests {
     /// Standard ETH transaction with no data field.
     #[async_test::test]
     pub async fn test_process_standard_transaction() {
-        const KEYPATH: &[u32] = &[44 + HARDENED, 60 + HARDENED, 0 + HARDENED, 0, 0];
+        struct TestCase {
+            keypath: [u32; 5],
+            legacy_chain_id: u64,
+            chain_id: u64,
+            name: &'static str,
+            unit: &'static str,
+            legacy_signature: [u8; 65],
+            eip1559_signature: [u8; 65],
+        }
 
-        mock_unlocked();
-        let expected_screens = vec![
-            Screen::Confirm {
-                title: "".into(),
-                body: "Sign transaction on\n\nEthereum".into(),
-                longtouch: false,
+        for test in [
+            TestCase {
+                keypath: [44 + HARDENED, 60 + HARDENED, 0 + HARDENED, 0, 0],
+                legacy_chain_id: 0,
+                chain_id: 1,
+                name: "Ethereum",
+                unit: "ETH",
+                legacy_signature: hex!(
+                    "c3ae24c167e216cfb75c72b5e03ef97acc2b607f3acf63865f80960f76f656470f8e23f1d2788fb0070e28c2a5c8aaf15b5dbf30b40907ff6c5068fdcbc11a2d00"
+                ),
+                eip1559_signature: hex!(
+                    "289111770dc067895780de3e9b30454e331ba6661f046e9e26431576d7f08a496ffe6deffb07dd8d4713d8c523b6c33b53dd6ef2dc9c394d6e21f64307d2bcf001"
+                ),
             },
-            Screen::Recipient {
-                recipient: "0x 04F2 64Cf 3444 0313 B4A0 192A 3528 14FB e927 b885".into(),
-                amount: "0.530564 ETH".into(),
+            TestCase {
+                keypath: [45 + HARDENED, 60, 0, 0, 0],
+                legacy_chain_id: 1,
+                chain_id: 1,
+                name: "Ethereum",
+                unit: "ETH",
+                legacy_signature: hex!(
+                    "e8b385d7fd1db48a67a898b9c5fadebd44440fc1e6abcdcf3507afd72e70c88f4e41577564cf2722e6dbe4f074d3c89b4bdd17d52c96f4723cf7ce294f521edf01"
+                ),
+                eip1559_signature: hex!(
+                    "1baec5c318f43930bf71007351091db91700a277c89397a89af9d28c6e1932c4774de15b5fef804ed72f35bced6612bfecadfbbf4f23d33ca5f37154e61eb43201"
+                ),
             },
-            Screen::TotalFee {
-                total: "0.53069 ETH".into(),
-                fee: "0.000126 ETH".into(),
-                longtouch: true,
+            TestCase {
+                keypath: [45 + HARDENED, 1, 0, 0, 0],
+                legacy_chain_id: 11155111,
+                chain_id: 11155111,
+                name: "Sepolia",
+                unit: "SEPETH",
+                legacy_signature: hex!(
+                    "3183003149766f76acf1760e5e194ecc79f6e09607036e2caf307f65d3494cdd1b667715ee709acc84c9714ad552b6fe753fb4e1ef9b4570b22b49c719f3a02501"
+                ),
+                eip1559_signature: hex!(
+                    "6bbc5d9e398a5a8ab0d42d54e58190106375f9d075724f9eb86adee84a2e2bea0de450ddaba54772a19e527290188cf9e8e4617051dfcda576b4ba17f4ab528e01"
+                ),
             },
-            Screen::Status {
-                title: "Transaction\nconfirmed".into(),
-                success: true,
-            },
-        ];
-
-        let mut mock_hal = TestingHal::new();
-        assert_eq!(
-            process(&mut mock_hal, &Transaction::Legacy(&pb::EthSignRequest {
+        ] {
+            mock_unlocked();
+            let expected_screens = vec![
+                Screen::Confirm {
+                    title: "".into(),
+                    body: format!("Sign transaction on\n\n{}", test.name),
+                    longtouch: false,
+                },
+                Screen::Recipient {
+                    recipient: "0x 04F2 64Cf 3444 0313 B4A0 192A 3528 14FB e927 b885".into(),
+                    amount: format!("0.530564 {}", test.unit),
+                },
+                Screen::TotalFee {
+                    total: format!("0.53069 {}", test.unit),
+                    fee: format!("0.000126 {}", test.unit),
+                    longtouch: true,
+                },
+                Screen::Status {
+                    title: "Transaction\nconfirmed".into(),
+                    success: true,
+                },
+            ];
+            let legacy = pb::EthSignRequest {
                 coin: pb::EthCoin::Eth as _,
-                keypath: KEYPATH.to_vec(),
+                keypath: test.keypath.to_vec(),
                 nonce: hex!("1fdc").to_vec(),
                 gas_price: hex!("0165a0bc00").to_vec(),
                 gas_limit: hex!("5208").to_vec(),
@@ -949,21 +995,12 @@ mod tests {
                 value: hex!("075cf1259e9c4000").to_vec(),
                 data: b"".to_vec(),
                 host_nonce_commitment: None,
-                chain_id: 0,
+                chain_id: test.legacy_chain_id,
                 address_case: pb::EthAddressCase::Mixed as _,
                 data_length: 0,
-            })).await,
-            Ok(Response::Sign(pb::EthSignResponse {
-                signature: hex!("c3ae24c167e216cfb75c72b5e03ef97acc2b607f3acf63865f80960f76f656470f8e23f1d2788fb0070e28c2a5c8aaf15b5dbf30b40907ff6c5068fdcbc11a2d00")
-                    .to_vec()
-            }))
-        );
-        assert_eq!(mock_hal.ui.screens, expected_screens);
-
-        let mut mock_hal = TestingHal::new();
-        assert_eq!(
-            process(&mut mock_hal, &Transaction::Eip1559(&pb::EthSignEip1559Request {
-                keypath: KEYPATH.to_vec(),
+            };
+            let eip1559 = pb::EthSignEip1559Request {
+                keypath: test.keypath.to_vec(),
                 nonce: hex!("1fdc").to_vec(),
                 max_priority_fee_per_gas: b"".to_vec(),
                 max_fee_per_gas: hex!("0165a0bc00").to_vec(),
@@ -972,17 +1009,25 @@ mod tests {
                 value: hex!("075cf1259e9c4000").to_vec(),
                 data: b"".to_vec(),
                 host_nonce_commitment: None,
-                chain_id: 1,
+                chain_id: test.chain_id,
                 address_case: pb::EthAddressCase::Mixed as _,
                 data_length: 0,
                 payment_request: None,
-            })).await,
-            Ok(Response::Sign(pb::EthSignResponse {
-                signature: hex!("289111770dc067895780de3e9b30454e331ba6661f046e9e26431576d7f08a496ffe6deffb07dd8d4713d8c523b6c33b53dd6ef2dc9c394d6e21f64307d2bcf001")
-                    .to_vec()
-            }))
-        );
-        assert_eq!(mock_hal.ui.screens, expected_screens);
+            };
+            for (request, expected_signature) in [
+                (Transaction::Legacy(&legacy), test.legacy_signature),
+                (Transaction::Eip1559(&eip1559), test.eip1559_signature),
+            ] {
+                let mut mock_hal = TestingHal::new();
+                assert_eq!(
+                    process(&mut mock_hal, &request).await,
+                    Ok(Response::Sign(pb::EthSignResponse {
+                        signature: expected_signature.to_vec(),
+                    }))
+                );
+                assert_eq!(mock_hal.ui.screens, expected_screens);
+            }
+        }
     }
 
     /// Test a transaction with an unusually high fee.

@@ -20,38 +20,19 @@ const ALLOWLIST_TYPES: &[&str] = &[
     "optiga_symmetric_key_type_t",
     "optiga_util_t",
     "securechip_error_t",
-    "securechip_interface_functions_t",
     "securechip_model_t",
     "securechip_password_stretch_algo_t",
 ];
 
 const ALLOWLIST_FNS: &[&str] = &[
-    "atecc_attestation_sign",
-    "atecc_gen_attestation_key",
-    "atecc_init_new_password",
-    "atecc_kdf",
-    "atecc_model",
-    "atecc_monotonic_increments_remaining",
-    "atecc_random",
-    "atecc_reset_keys",
-    "atecc_setup",
-    "atecc_stretch_password",
-    "atecc_u2f_counter_inc",
-    "atecc_u2f_counter_set",
     "optiga_crypt_clear_auto_state",
     "optiga_crypt_ecdsa_sign",
     "optiga_crypt_generate_auth_code",
     "optiga_crypt_hmac",
     "optiga_crypt_hmac_verify",
-    "optiga_crypt_instance",
     "optiga_crypt_random",
     "optiga_crypt_symmetric_generate_key",
     "optiga_crypt_symmetric_encrypt",
-    "optiga_gen_attestation_key",
-    "optiga_ops_get_status",
-    "optiga_ops_set_status_busy",
-    "optiga_setup",
-    "optiga_util_instance",
     "optiga_util_read_data",
     "optiga_util_write_data",
 ];
@@ -126,11 +107,7 @@ pub fn main() -> BuildResult<()> {
     emit_rerun_if_changed(external_dir.join("optiga-trust-m/config"));
     emit_rerun_if_changed(&optiga_include_dir);
 
-    let mut definitions = vec![
-        // Expose the U2F counter declarations guarded by APP_U2F in atecc.h/optiga.h.
-        "-DAPP_U2F=1",
-        "-DOPTIGA_LIB_EXTERNAL=\"optiga_config.h\"",
-    ];
+    let mut definitions = vec!["-DOPTIGA_LIB_EXTERNAL=\"optiga_config.h\""];
 
     if let Ok(rustflags) = std::env::var("CARGO_ENCODED_RUSTFLAGS") {
         for flag in rustflags.split('\x1f') {
@@ -209,9 +186,7 @@ pub fn main() -> BuildResult<()> {
 
     run_command(&mut bindgen, "run bindgen")?;
 
-    if cfg!(feature = "async") {
-        sdk::build(&manifest_dir, &repo_root)?;
-    }
+    sdk::build(&manifest_dir, &repo_root)?;
 
     Ok(())
 }

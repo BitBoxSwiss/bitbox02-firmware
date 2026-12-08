@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::asynch::{Error, Model, PasswordStretchAlgo, SecureChipError};
+use crate::{Error, Model, PasswordStretchAlgo, SecureChipError};
 use alloc::boxed::Box;
 use bitbox_hal::{Memory, Random};
 use util::sha2::{hmac_sha256, hmac_sha256_overwrite, sha256};

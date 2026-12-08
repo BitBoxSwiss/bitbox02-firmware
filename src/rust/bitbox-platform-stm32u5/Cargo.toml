@@ -35,4 +35,8 @@ cortex-m-rt = { version = "0.7", features = ["set-sp", "set-vtor", "device"]}
 
 [target.'cfg(all(target_arch = "arm", target_os = "none"))'.dependencies]
 embassy-stm32 = { version = "0.6.0", default-features = false, features = ["rt", "time-driver-tim3"] }
+bitbox-securechip = { path = "../bitbox-securechip" }
+embedded-hal-async = { version = "1.0" }
+embassy-embedded-hal = { version = "0.6.0", default-features = false }
+embassy-sync = { version = "0.8.0", default-features = false }
 embassy-time = { version = "0.5.1", default-features = false, features = ["generic-queue-32", "tick-hz-1_000_000"] }

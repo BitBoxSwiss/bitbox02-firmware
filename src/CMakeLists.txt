@@ -19,7 +19,6 @@ set(DBB-FIRMWARE-SOURCES
   ${CMAKE_SOURCE_DIR}/src/memory/memory_spi.c
   ${CMAKE_SOURCE_DIR}/src/memory/smarteeprom.c
   ${CMAKE_SOURCE_DIR}/src/platform/async_i2c.c
-  ${CMAKE_SOURCE_DIR}/src/i2c_ecc.c
   ${CMAKE_SOURCE_DIR}/src/touch/gestures.c
   ${CMAKE_SOURCE_DIR}/src/reset.c
   ${CMAKE_SOURCE_DIR}/src/usb/usb_processing.c
@@ -141,23 +140,6 @@ set(PLATFORM-BITBOX02-SOURCES
 )
 set(PLATFORM-BITBOX02-SOURCES ${PLATFORM-BITBOX02-SOURCES} PARENT_SCOPE)
 
-set(SECURECHIP-SOURCES
-  ${CMAKE_SOURCE_DIR}/src/atecc/atecc.c
-  ${CMAKE_SOURCE_DIR}/src/optiga/pal/pal.c
-  ${CMAKE_SOURCE_DIR}/src/optiga/pal/pal_gpio.c
-  ${CMAKE_SOURCE_DIR}/src/optiga/pal/pal_i2c.c
-  ${CMAKE_SOURCE_DIR}/src/optiga/pal/pal_ifx_i2c_config.c
-  ${CMAKE_SOURCE_DIR}/src/optiga/pal/pal_logger.c
-  ${CMAKE_SOURCE_DIR}/src/optiga/pal/pal_os_datastore.c
-  ${CMAKE_SOURCE_DIR}/src/optiga/pal/pal_os_event.c
-  ${CMAKE_SOURCE_DIR}/src/optiga/pal/pal_os_lock.c
-  ${CMAKE_SOURCE_DIR}/src/optiga/pal/pal_os_timer.c
-  ${CMAKE_SOURCE_DIR}/src/optiga/pal/pal_os_memory.c
-  ${CMAKE_SOURCE_DIR}/src/optiga/optiga_ops.c
-  ${CMAKE_SOURCE_DIR}/src/optiga/optiga.c
-)
-set(SECURECHIP-SOURCES ${SECURECHIP-SOURCES} PARENT_SCOPE)
-
 set(FIRMWARE-U2F-DRIVER-SOURCES
   ${CMAKE_SOURCE_DIR}/src/usb/class/hid/u2f/hid_u2f.c
 )
@@ -200,7 +182,6 @@ set(FIRMWARE-SOURCES
   ${DBB-FIRMWARE-UI-SOURCES}
   ${DRIVER-SOURCES}
   ${QTOUCH-SOURCES}
-  ${SECURECHIP-SOURCES}
   ${PLATFORM-BITBOX02-PLUS-SOURCES}
   ${CMAKE_SOURCE_DIR}/src/common_main.c
 )
@@ -431,9 +412,7 @@ if(CMAKE_CROSSCOMPILING)
     # Must manually link against C so that malloc can find _sbrk
     target_link_libraries(${elf}
       PRIVATE
-        optiga
         embedded-swd
-        cryptoauthlib
         c
         ${firmware}_rust_c
         samd51a-ds
@@ -457,11 +436,6 @@ if(CMAKE_CROSSCOMPILING)
     target_compile_options(${elf} PRIVATE --specs=nosys.specs)
     target_link_libraries(${elf} PRIVATE --specs=nosys.specs)
 
-    # Optiga config must be defined both when compiling the optiga lib, and also when compiling our
-    # sources. We can verify this include is indeed used by our sources - when you point it to a
-    # non-existing file, compilation fails.
-    # This definition is also added in external/CMakeLists.txt for the optiga lib.
-    target_compile_definitions(${elf} PRIVATE OPTIGA_LIB_EXTERNAL="optiga_config.h")
   endforeach(firmware)
 
   target_sources(firmware.elf PRIVATE firmware.c)

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::asynch::{Bus, TransportError as Error};
+use crate::{Bus, TransportError as Error};
 use alloc::boxed::Box;
 use bitbox_securechip_sys as ffi;
 use embedded_hal::i2c::{Error as _, ErrorKind, NoAcknowledgeSource};
@@ -222,7 +222,7 @@ impl<I: Bus, D: DelayNs> Atecc<I, D> {
         self.serial = None;
         self.model = None;
         let config = self.read_config().await?;
-        use crate::asynch::SecureChipError;
+        use crate::SecureChipError;
         for (unlocked, error) in [
             (config[87] != 0, SecureChipError::AteccZoneUnlockedConfig),
             (config[86] != 0, SecureChipError::AteccZoneUnlockedData),
@@ -352,7 +352,7 @@ impl<I: Bus, D: DelayNs> Atecc<I, D> {
             password.as_bytes(),
             "keystore_seed_access_in",
         )
-        .map_err(|_| Error::SecureChip(crate::asynch::SecureChipError::Salt))?;
+        .map_err(|_| Error::SecureChip(crate::SecureChipError::Salt))?;
         // First KDF on rollkey increments the monotonic counter. Call only once!
         let mut stretched = self.kdf_slot(3, &input).await?;
         for _ in 0..2 {
@@ -363,7 +363,7 @@ impl<I: Bus, D: DelayNs> Atecc<I, D> {
             password.as_bytes(),
             "keystore_seed_access_out",
         )
-        .map_err(|_| Error::SecureChip(crate::asynch::SecureChipError::Salt))?;
+        .map_err(|_| Error::SecureChip(crate::SecureChipError::Salt))?;
         util::sha2::hmac_sha256_overwrite(salted.as_slice(), &mut stretched);
         Ok(stretched)
     }
@@ -506,7 +506,7 @@ impl<I: Bus, D: DelayNs> Atecc<I, D> {
         }
         self.reset_keys(random)
             .await
-            .map_err(|_| Error::SecureChip(crate::asynch::SecureChipError::AteccResetKeys))?;
+            .map_err(|_| Error::SecureChip(crate::SecureChipError::AteccResetKeys))?;
         self.stretch_password(memory, password, algo).await
     }
 
@@ -664,7 +664,7 @@ mod tests {
         Read(alloc::vec::Vec<u8>, Result<(), ErrorKind>),
     }
     struct Bus(VecDeque<Step>);
-    impl crate::asynch::Bus for Bus {
+    impl crate::Bus for Bus {
         async fn wake(&mut self) -> Result<(), Self::Error> {
             self.write(0, &[0]).await
         }

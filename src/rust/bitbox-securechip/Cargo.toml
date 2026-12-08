@@ -23,7 +23,6 @@ embedded-hal-async = { version = "1.0" }
 embassy-futures = { version = "0.1.1" }
 
 [features]
-async = ["bitbox-securechip-sys/async"]
 app-u2f = ["bitbox-hal/app-u2f"]
 factory-setup = []
 

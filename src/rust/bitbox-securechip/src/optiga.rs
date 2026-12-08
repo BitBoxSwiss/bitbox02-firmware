@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::asynch::Bus;
-use crate::asynch::{Error, SecureChipError};
+use crate::Bus;
+use crate::{Error, SecureChipError};
 use alloc::{boxed::Box, rc::Rc};
 use bitbox_securechip_sys as sdk;
 use bitbox_time::Clock;
@@ -45,7 +45,7 @@ impl<I: Bus, D: Clock> Optiga<I, D> {
         let binding_secret = Box::leak(binding_secret);
         let status = unsafe { sdk::bb_async_optiga_create(binding_secret.as_ptr()) };
         if status != 0 {
-            return Err(crate::asynch::error_from_status(status as i32));
+            return Err(crate::error_from_status(status as i32));
         }
         Ok(Self {
             i2c,
@@ -284,10 +284,7 @@ impl<I: Bus, D: Clock> Optiga<I, D> {
     }
     pub fn model(&self) -> Result<bitbox_hal::securechip::Model, Error> {
         self.ready()?;
-        assert_eq!(
-            commands::model().unwrap(),
-            crate::asynch::Model::OptigaTrustM3
-        );
+        assert_eq!(commands::model().unwrap(), crate::Model::OptigaTrustM3);
         Ok(bitbox_hal::securechip::Model::OptigaTrustM3)
     }
     #[cfg(any(feature = "app-u2f", feature = "factory-setup"))]

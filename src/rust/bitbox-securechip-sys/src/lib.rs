@@ -9,10 +9,8 @@
 
 include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
 
-#[cfg(feature = "async")]
 #[allow(clippy::all)]
 mod sdk {
     include!(concat!(env!("OUT_DIR"), "/sdk_bindings.rs"));
 }
-#[cfg(feature = "async")]
 pub use sdk::*;

@@ -171,7 +171,7 @@ impl I2c for Emulator {
         Ok(())
     }
 }
-impl crate::asynch::Bus for Emulator {
+impl crate::Bus for Emulator {
     async fn wake(&mut self) -> Result<(), ErrorKind> {
         self.response = hex!("04113343").to_vec();
         Ok(())
@@ -204,10 +204,10 @@ async fn test_stretch_password() {
     let mut memory = bitbox_platform_host::memory::FakeMemory::new();
     memory.set_salt_root(&[0x42; 32]);
     driver.setup().await.unwrap();
-    assert_eq!(driver.model().unwrap(), crate::asynch::Model::Atecc608B);
+    assert_eq!(driver.model().unwrap(), crate::Model::Atecc608B);
     let remaining = driver.monotonic_increments_remaining().await.unwrap();
     let result = driver
-        .stretch_password(&mut memory, "pw", crate::asynch::PasswordStretchAlgo::V0)
+        .stretch_password(&mut memory, "pw", crate::PasswordStretchAlgo::V0)
         .await
         .unwrap();
     assert_eq!(
@@ -243,19 +243,11 @@ async fn test_authorize_wrong_key() {
 #[async_test::test]
 async fn test_setup_lock_checks() {
     for (offset, mask, error) in [
-        (
-            87,
-            0x55,
-            crate::asynch::SecureChipError::AteccZoneUnlockedConfig,
-        ),
-        (
-            86,
-            0x55,
-            crate::asynch::SecureChipError::AteccZoneUnlockedData,
-        ),
-        (88, 1, crate::asynch::SecureChipError::AteccSlotUnlockedIo),
-        (88, 2, crate::asynch::SecureChipError::AteccSlotUnlockedAuth),
-        (88, 4, crate::asynch::SecureChipError::AteccSlotUnlockedEnc),
+        (87, 0x55, crate::SecureChipError::AteccZoneUnlockedConfig),
+        (86, 0x55, crate::SecureChipError::AteccZoneUnlockedData),
+        (88, 1, crate::SecureChipError::AteccSlotUnlockedIo),
+        (88, 2, crate::SecureChipError::AteccSlotUnlockedAuth),
+        (88, 4, crate::SecureChipError::AteccSlotUnlockedEnc),
     ] {
         let mut driver = driver();
         driver.i2c.config[offset] |= mask;
@@ -304,7 +296,7 @@ async fn test_stretch_password_ambiguous_write_not_replayed() {
     driver.i2c.fail_kdf = true;
     assert!(
         driver
-            .stretch_password(&mut memory, "pw", crate::asynch::PasswordStretchAlgo::V0)
+            .stretch_password(&mut memory, "pw", crate::PasswordStretchAlgo::V0)
             .await
             .is_err()
     );

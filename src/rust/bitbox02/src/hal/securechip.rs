@@ -4,81 +4,15 @@ use alloc::boxed::Box;
 
 use bitbox_hal::SecureChip;
 use bitbox_hal::memory::PasswordStretchAlgo;
-use bitbox_hal::securechip::{Error, Model, SecureChipError};
+#[cfg(test)]
+use bitbox_hal::securechip::SecureChipError;
+use bitbox_hal::securechip::{Error, Model};
 
 pub struct BitBox02SecureChip;
 
-fn to_hal_model(model: bitbox_securechip::Model) -> Model {
-    match model {
-        bitbox_securechip::Model::ATECC_ATECC608A => Model::Atecc608A,
-        bitbox_securechip::Model::ATECC_ATECC608B => Model::Atecc608B,
-        bitbox_securechip::Model::OPTIGA_TRUST_M_V3 => Model::OptigaTrustM3,
-    }
-}
-
-fn to_hal_error(error: bitbox_securechip::Error) -> Error {
-    match error {
-        bitbox_securechip::Error::SecureChip(sc_err) => Error::SecureChip(match sc_err {
-            bitbox_securechip::SecureChipError::SC_ERR_IFS => SecureChipError::Ifs,
-            bitbox_securechip::SecureChipError::SC_ERR_INVALID_ARGS => SecureChipError::InvalidArgs,
-            bitbox_securechip::SecureChipError::SC_ERR_CONFIG_MISMATCH => {
-                SecureChipError::ConfigMismatch
-            }
-            bitbox_securechip::SecureChipError::SC_ERR_SALT => SecureChipError::Salt,
-            bitbox_securechip::SecureChipError::SC_ERR_INCORRECT_PASSWORD => {
-                SecureChipError::IncorrectPassword
-            }
-            bitbox_securechip::SecureChipError::SC_ERR_INVALID_PASSWORD_STRETCH_ALGO => {
-                SecureChipError::InvalidPasswordStretchAlgo
-            }
-            bitbox_securechip::SecureChipError::SC_ERR_MEMORY => SecureChipError::Memory,
-            bitbox_securechip::SecureChipError::SC_ATECC_ERR_ZONE_UNLOCKED_CONFIG => {
-                SecureChipError::AteccZoneUnlockedConfig
-            }
-            bitbox_securechip::SecureChipError::SC_ATECC_ERR_ZONE_UNLOCKED_DATA => {
-                SecureChipError::AteccZoneUnlockedData
-            }
-            bitbox_securechip::SecureChipError::SC_ATECC_ERR_SLOT_UNLOCKED_IO => {
-                SecureChipError::AteccSlotUnlockedIo
-            }
-            bitbox_securechip::SecureChipError::SC_ATECC_ERR_SLOT_UNLOCKED_AUTH => {
-                SecureChipError::AteccSlotUnlockedAuth
-            }
-            bitbox_securechip::SecureChipError::SC_ATECC_ERR_SLOT_UNLOCKED_ENC => {
-                SecureChipError::AteccSlotUnlockedEnc
-            }
-            bitbox_securechip::SecureChipError::SC_ATECC_ERR_RESET_KEYS => {
-                SecureChipError::AteccResetKeys
-            }
-            bitbox_securechip::SecureChipError::SC_OPTIGA_ERR_CREATE => {
-                SecureChipError::OptigaCreate
-            }
-            bitbox_securechip::SecureChipError::SC_OPTIGA_ERR_UNEXPECTED_METADATA => {
-                SecureChipError::OptigaUnexpectedMetadata
-            }
-            bitbox_securechip::SecureChipError::SC_OPTIGA_ERR_PAL => SecureChipError::OptigaPal,
-            bitbox_securechip::SecureChipError::SC_OPTIGA_ERR_UNEXPECTED_LEN => {
-                SecureChipError::OptigaUnexpectedLen
-            }
-        }),
-        bitbox_securechip::Error::Status(status) => Error::Status(status),
-    }
-}
-
-fn to_c_password_stretch_algo(algo: PasswordStretchAlgo) -> bitbox_securechip::PasswordStretchAlgo {
-    match algo {
-        PasswordStretchAlgo::V0 => {
-            bitbox_securechip::PasswordStretchAlgo::SECURECHIP_PASSWORD_STRETCH_ALGO_V0
-        }
-        PasswordStretchAlgo::V1 => {
-            bitbox_securechip::PasswordStretchAlgo::SECURECHIP_PASSWORD_STRETCH_ALGO_V1
-        }
-    }
-}
-
 impl SecureChip for BitBox02SecureChip {
     async fn random(&mut self) -> Result<Box<zeroize::Zeroizing<[u8; 32]>>, Error> {
-        crate::securechip::random().await.map_err(to_hal_error)
+        crate::securechip::random().await
     }
 
     async fn init_new_password(
@@ -88,14 +22,7 @@ impl SecureChip for BitBox02SecureChip {
         password: &str,
         password_stretch_algo: PasswordStretchAlgo,
     ) -> Result<Box<zeroize::Zeroizing<[u8; 32]>>, Error> {
-        crate::securechip::init_new_password(
-            random,
-            memory,
-            password,
-            to_c_password_stretch_algo(password_stretch_algo),
-        )
-        .await
-        .map_err(to_hal_error)
+        crate::securechip::init_new_password(random, memory, password, password_stretch_algo).await
     }
 
     async fn stretch_password(
@@ -104,17 +31,11 @@ impl SecureChip for BitBox02SecureChip {
         password: &str,
         password_stretch_algo: PasswordStretchAlgo,
     ) -> Result<Box<zeroize::Zeroizing<[u8; 32]>>, Error> {
-        crate::securechip::stretch_password(
-            memory,
-            password,
-            to_c_password_stretch_algo(password_stretch_algo),
-        )
-        .await
-        .map_err(to_hal_error)
+        crate::securechip::stretch_password(memory, password, password_stretch_algo).await
     }
 
     async fn kdf(&mut self, msg: &[u8; 32]) -> Result<Box<zeroize::Zeroizing<[u8; 32]>>, Error> {
-        crate::securechip::kdf(msg).await.map_err(to_hal_error)
+        crate::securechip::kdf(msg).await
     }
 
     async fn attestation_sign(
@@ -130,7 +51,7 @@ impl SecureChip for BitBox02SecureChip {
     }
 
     fn model(&mut self) -> Result<Model, ()> {
-        crate::securechip::model().map(to_hal_model)
+        crate::securechip::model()
     }
 
     async fn reset_keys(
@@ -168,122 +89,6 @@ mod tests {
         fn mcu_32_bytes(&mut self, out: &mut [u8; 32]) {
             *out = [0; 32];
         }
-    }
-
-    #[test]
-    fn test_to_hal_model() {
-        assert_eq!(
-            to_hal_model(bitbox_securechip::Model::ATECC_ATECC608A),
-            Model::Atecc608A,
-        );
-        assert_eq!(
-            to_hal_model(bitbox_securechip::Model::ATECC_ATECC608B),
-            Model::Atecc608B,
-        );
-        assert_eq!(
-            to_hal_model(bitbox_securechip::Model::OPTIGA_TRUST_M_V3),
-            Model::OptigaTrustM3,
-        );
-    }
-
-    #[test]
-    fn test_to_hal_error_securechip() {
-        let cases = [
-            (
-                bitbox_securechip::SecureChipError::SC_ERR_IFS,
-                SecureChipError::Ifs,
-            ),
-            (
-                bitbox_securechip::SecureChipError::SC_ERR_INVALID_ARGS,
-                SecureChipError::InvalidArgs,
-            ),
-            (
-                bitbox_securechip::SecureChipError::SC_ERR_CONFIG_MISMATCH,
-                SecureChipError::ConfigMismatch,
-            ),
-            (
-                bitbox_securechip::SecureChipError::SC_ERR_SALT,
-                SecureChipError::Salt,
-            ),
-            (
-                bitbox_securechip::SecureChipError::SC_ERR_INCORRECT_PASSWORD,
-                SecureChipError::IncorrectPassword,
-            ),
-            (
-                bitbox_securechip::SecureChipError::SC_ERR_INVALID_PASSWORD_STRETCH_ALGO,
-                SecureChipError::InvalidPasswordStretchAlgo,
-            ),
-            (
-                bitbox_securechip::SecureChipError::SC_ERR_MEMORY,
-                SecureChipError::Memory,
-            ),
-            (
-                bitbox_securechip::SecureChipError::SC_ATECC_ERR_ZONE_UNLOCKED_CONFIG,
-                SecureChipError::AteccZoneUnlockedConfig,
-            ),
-            (
-                bitbox_securechip::SecureChipError::SC_ATECC_ERR_ZONE_UNLOCKED_DATA,
-                SecureChipError::AteccZoneUnlockedData,
-            ),
-            (
-                bitbox_securechip::SecureChipError::SC_ATECC_ERR_SLOT_UNLOCKED_IO,
-                SecureChipError::AteccSlotUnlockedIo,
-            ),
-            (
-                bitbox_securechip::SecureChipError::SC_ATECC_ERR_SLOT_UNLOCKED_AUTH,
-                SecureChipError::AteccSlotUnlockedAuth,
-            ),
-            (
-                bitbox_securechip::SecureChipError::SC_ATECC_ERR_SLOT_UNLOCKED_ENC,
-                SecureChipError::AteccSlotUnlockedEnc,
-            ),
-            (
-                bitbox_securechip::SecureChipError::SC_ATECC_ERR_RESET_KEYS,
-                SecureChipError::AteccResetKeys,
-            ),
-            (
-                bitbox_securechip::SecureChipError::SC_OPTIGA_ERR_CREATE,
-                SecureChipError::OptigaCreate,
-            ),
-            (
-                bitbox_securechip::SecureChipError::SC_OPTIGA_ERR_UNEXPECTED_METADATA,
-                SecureChipError::OptigaUnexpectedMetadata,
-            ),
-            (
-                bitbox_securechip::SecureChipError::SC_OPTIGA_ERR_PAL,
-                SecureChipError::OptigaPal,
-            ),
-            (
-                bitbox_securechip::SecureChipError::SC_OPTIGA_ERR_UNEXPECTED_LEN,
-                SecureChipError::OptigaUnexpectedLen,
-            ),
-        ];
-        for (input, expected) in cases {
-            assert_eq!(
-                to_hal_error(bitbox_securechip::Error::SecureChip(input)),
-                Error::SecureChip(expected),
-            );
-        }
-    }
-
-    #[test]
-    fn test_to_hal_error_status() {
-        assert_eq!(
-            to_hal_error(bitbox_securechip::Error::Status(7)),
-            Error::Status(7)
-        );
-    }
-
-    #[test]
-    fn test_to_c_password_stretch_algo() {
-        assert_eq!(
-            to_c_password_stretch_algo(PasswordStretchAlgo::V0),
-            bitbox_securechip::PasswordStretchAlgo::SECURECHIP_PASSWORD_STRETCH_ALGO_V0,
-        );
-        assert_eq!(
-            to_c_password_stretch_algo(PasswordStretchAlgo::V1),
-            bitbox_securechip::PasswordStretchAlgo::SECURECHIP_PASSWORD_STRETCH_ALGO_V1,
-        );
     }
 
     #[async_test::test]

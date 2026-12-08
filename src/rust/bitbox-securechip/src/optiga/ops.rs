@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
+use super::ffi;
 use crate::{Error, SecureChipError};
 use alloc::{boxed::Box, vec::Vec};
 use core::cell::UnsafeCell;
@@ -10,7 +11,7 @@ use util::cell::SyncCell;
 use zeroize::{Zeroize, Zeroizing};
 
 const ARBITRARY_DATA_OBJECT_TYPE_3_MAX_SIZE: usize =
-    bitbox_securechip_sys::ARBITRARY_DATA_OBJECT_TYPE_3_MAX_SIZE as usize;
+    ffi::ARBITRARY_DATA_OBJECT_TYPE_3_MAX_SIZE as usize;
 
 // This is the biggest buffer we want to move through the async data-object helpers.
 const ASYNC_BUF_MAX_SIZE: usize = ARBITRARY_DATA_OBJECT_TYPE_3_MAX_SIZE;
@@ -33,6 +34,14 @@ enum AsyncOpState {
 // the shared static buffers.
 static STATE: SyncCell<AsyncOpState> = SyncCell::new(AsyncOpState::Idle);
 static WAKER: WakerCell = WakerCell::new();
+static DETACHED_CLEANUP: SyncCell<Option<fn()>> = SyncCell::new(None);
+
+fn cleanup_detached() {
+    if let Some(cleanup) = DETACHED_CLEANUP.read() {
+        cleanup();
+        DETACHED_CLEANUP.write(None);
+    }
+}
 
 struct WakerCell {
     waker: UnsafeCell<Option<Waker>>,
@@ -84,12 +93,15 @@ impl<const N: usize> StaticBytes<N> {
     }
 
     fn copy_from_slice(&self, data: &[u8]) {
+        assert!(data.len() <= N);
+        self.clear();
         unsafe {
             core::ptr::copy_nonoverlapping(data.as_ptr(), self.as_mut_ptr(), data.len());
         }
     }
 
     fn copy_to_slice(&self, out: &mut [u8]) {
+        assert!(out.len() <= N);
         unsafe {
             core::ptr::copy_nonoverlapping(self.as_mut_ptr(), out.as_mut_ptr(), out.len());
         }
@@ -103,8 +115,13 @@ impl<const N: usize> StaticBytes<N> {
     }
 }
 
-#[unsafe(no_mangle)]
-pub extern "C" fn rust_optiga_callback_wake() {
+pub(crate) fn callback_wake() {
+    if STATE.read() == AsyncOpState::Detached
+        && unsafe { ffi::optiga_ops_get_status() } != ffi::OPTIGA_LIB_BUSY as _
+    {
+        cleanup_detached();
+        STATE.write(AsyncOpState::Idle);
+    }
     if let Some(waker) = WAKER.take() {
         waker.wake();
     }
@@ -112,11 +129,15 @@ pub extern "C" fn rust_optiga_callback_wake() {
 
 struct AsyncOpGuard {
     armed: bool,
+    cleanup: Option<fn()>,
 }
 
 impl AsyncOpGuard {
     fn new() -> Self {
-        Self { armed: true }
+        Self {
+            armed: true,
+            cleanup: None,
+        }
     }
 
     fn disarm(&mut self) {
@@ -131,10 +152,17 @@ impl Drop for AsyncOpGuard {
         }
 
         WAKER.clear();
-        let status = unsafe { bitbox_securechip_sys::optiga_ops_get_status() };
-        if status == bitbox_securechip_sys::OPTIGA_LIB_BUSY as _ {
+        let status = unsafe { ffi::optiga_ops_get_status() };
+        if status == ffi::OPTIGA_LIB_BUSY as _ {
+            if self.cleanup.is_some() {
+                DETACHED_CLEANUP.write(self.cleanup);
+            }
             STATE.write(AsyncOpState::Detached);
         } else {
+            if let Some(cleanup) = self.cleanup {
+                cleanup();
+            }
+            cleanup_detached();
             STATE.write(AsyncOpState::Idle);
         }
     }
@@ -163,6 +191,7 @@ async fn reclaim_detached_op() {
     let mut guard = AsyncOpGuard::new();
     let _ = wait_until_not_busy().await;
     guard.disarm();
+    cleanup_detached();
     WAKER.clear();
     STATE.write(AsyncOpState::Idle);
 }
@@ -176,7 +205,7 @@ async fn begin_async_op() -> AsyncOpGuard {
                 STATE.write(AsyncOpState::Running);
                 WAKER.clear();
                 unsafe {
-                    bitbox_securechip_sys::optiga_ops_set_status_busy();
+                    ffi::optiga_ops_set_status_busy();
                 }
                 return AsyncOpGuard::new();
             }
@@ -202,23 +231,23 @@ fn end_async_op() {
 
 async fn wait_with_cleanup(
     mut guard: AsyncOpGuard,
-    initial_status: bitbox_securechip_sys::optiga_lib_status_t,
-) -> Result<(), bitbox_securechip_sys::optiga_lib_status_t> {
+    initial_status: ffi::optiga_lib_status_t,
+) -> Result<(), ffi::optiga_lib_status_t> {
     let result = wait(initial_status).await;
     guard.disarm();
     end_async_op();
     result
 }
 
-async fn wait_until_not_busy() -> bitbox_securechip_sys::optiga_lib_status_t {
+async fn wait_until_not_busy() -> ffi::optiga_lib_status_t {
     poll_fn(|cx| {
-        let status = unsafe { bitbox_securechip_sys::optiga_ops_get_status() };
-        if status == bitbox_securechip_sys::OPTIGA_LIB_BUSY as _ {
+        let status = unsafe { ffi::optiga_ops_get_status() };
+        if status == ffi::OPTIGA_LIB_BUSY as _ {
             // Register first, then re-check status to avoid missing a callback that fires between
             // the initial busy check and storing the waker.
             WAKER.register(cx.waker());
-            let status = unsafe { bitbox_securechip_sys::optiga_ops_get_status() };
-            if status == bitbox_securechip_sys::OPTIGA_LIB_BUSY as _ {
+            let status = unsafe { ffi::optiga_ops_get_status() };
+            if status == ffi::OPTIGA_LIB_BUSY as _ {
                 Poll::Pending
             } else {
                 WAKER.clear();
@@ -232,20 +261,18 @@ async fn wait_until_not_busy() -> bitbox_securechip_sys::optiga_lib_status_t {
     .await
 }
 
-async fn wait(
-    initial_status: bitbox_securechip_sys::optiga_lib_status_t,
-) -> Result<(), bitbox_securechip_sys::optiga_lib_status_t> {
-    if initial_status != bitbox_securechip_sys::OPTIGA_LIB_SUCCESS as _ {
+async fn wait(initial_status: ffi::optiga_lib_status_t) -> Result<(), ffi::optiga_lib_status_t> {
+    if initial_status != ffi::OPTIGA_LIB_SUCCESS as _ {
         return Err(initial_status);
     }
 
     match wait_until_not_busy().await {
-        status if status == bitbox_securechip_sys::OPTIGA_LIB_SUCCESS as _ => Ok(()),
+        status if status == ffi::OPTIGA_LIB_SUCCESS as _ => Ok(()),
         status => Err(status),
     }
 }
 
-pub(super) async fn util_read_data(oid: u16, offset: u16, out: &mut [u8]) -> Result<(), Error> {
+pub(crate) async fn util_read_data(oid: u16, offset: u16, out: &mut [u8]) -> Result<(), Error> {
     // Static because the Optiga library keeps raw pointers to this buffer and length until the
     // async callback completes, and the Rust future may be dropped before that happens.
     static BUF: StaticBytes<ASYNC_BUF_MAX_SIZE> = StaticBytes::const_init();
@@ -255,18 +282,21 @@ pub(super) async fn util_read_data(oid: u16, offset: u16, out: &mut [u8]) -> Res
     }
     let requested_len: u16 = out.len().try_into().unwrap();
 
-    let util = unsafe { bitbox_securechip_sys::optiga_util_instance() };
+    let util = unsafe { ffi::optiga_util_instance() };
 
-    let guard = begin_async_op().await;
+    let mut guard = begin_async_op().await;
+    guard.cleanup = Some(|| {
+        BUF.zeroize();
+    });
     BUF.clear();
     unsafe {
         LEN.get().write(requested_len);
     }
     let result = wait_with_cleanup(guard, unsafe {
-        bitbox_securechip_sys::optiga_util_read_data(util, oid, offset, BUF.as_mut_ptr(), LEN.get())
+        ffi::optiga_util_read_data(util, oid, offset, BUF.as_mut_ptr(), LEN.get())
     })
     .await
-    .map_err(|status| Error::from_status(status as i32));
+    .map_err(|status| crate::error_from_status(status as i32));
     if let Err(err) = result {
         BUF.zeroize();
         return Err(err);
@@ -274,17 +304,15 @@ pub(super) async fn util_read_data(oid: u16, offset: u16, out: &mut [u8]) -> Res
 
     if unsafe { LEN.get().read() } != requested_len {
         BUF.zeroize();
-        return Err(Error::SecureChip(
-            SecureChipError::SC_OPTIGA_ERR_UNEXPECTED_LEN,
-        ));
+        return Err(Error::SecureChip(SecureChipError::OptigaUnexpectedLen));
     }
     BUF.copy_to_slice(out);
     BUF.zeroize();
     Ok(())
 }
 
-pub(super) async fn crypt_hmac(
-    hmac_type: bitbox_securechip_sys::optiga_hmac_type_t,
+pub(crate) async fn crypt_hmac(
+    hmac_type: ffi::optiga_hmac_type_t,
     secret: u16,
     msg: &[u8; super::KDF_LEN],
     mac_out: &mut [u8; super::KDF_LEN],
@@ -295,16 +323,20 @@ pub(super) async fn crypt_hmac(
     static MAC: StaticBytes<{ super::KDF_LEN }> = StaticBytes::const_init();
     static MAC_LEN: GroundedCell<u32> = GroundedCell::const_init();
 
-    let crypt = unsafe { bitbox_securechip_sys::optiga_crypt_instance() };
+    let crypt = unsafe { ffi::optiga_crypt_instance() };
 
-    let guard = begin_async_op().await;
+    let mut guard = begin_async_op().await;
+    guard.cleanup = Some(|| {
+        INPUT.zeroize();
+        MAC.zeroize();
+    });
     INPUT.copy_from_slice(msg);
     MAC.clear();
     unsafe {
         MAC_LEN.get().write(super::KDF_LEN as u32);
     }
     let result = wait_with_cleanup(guard, unsafe {
-        bitbox_securechip_sys::optiga_crypt_hmac(
+        ffi::optiga_crypt_hmac(
             crypt,
             hmac_type,
             secret,
@@ -315,7 +347,7 @@ pub(super) async fn crypt_hmac(
         )
     })
     .await
-    .map_err(|status| Error::from_status(status as i32));
+    .map_err(|status| crate::error_from_status(status as i32));
     if let Err(err) = result {
         INPUT.zeroize();
         MAC.zeroize();
@@ -325,9 +357,7 @@ pub(super) async fn crypt_hmac(
     if unsafe { MAC_LEN.get().read() as usize } != super::KDF_LEN {
         INPUT.zeroize();
         MAC.zeroize();
-        return Err(Error::SecureChip(
-            SecureChipError::SC_OPTIGA_ERR_UNEXPECTED_LEN,
-        ));
+        return Err(Error::SecureChip(SecureChipError::OptigaUnexpectedLen));
     }
     MAC.copy_to_slice(mac_out);
     INPUT.zeroize();
@@ -335,7 +365,7 @@ pub(super) async fn crypt_hmac(
     Ok(())
 }
 
-pub(super) async fn util_write_data(
+pub(crate) async fn util_write_data(
     oid: u16,
     write_type: u8,
     offset: u16,
@@ -349,29 +379,25 @@ pub(super) async fn util_write_data(
         panic!("optiga async write larger than max supported size");
     }
     let input_len: u16 = buffer.len().try_into().unwrap();
-    let util = unsafe { bitbox_securechip_sys::optiga_util_instance() };
+    let util = unsafe { ffi::optiga_util_instance() };
 
-    let guard = begin_async_op().await;
+    let mut guard = begin_async_op().await;
+    guard.cleanup = Some(|| {
+        INPUT.zeroize();
+    });
     INPUT.copy_from_slice(buffer);
     let result = wait_with_cleanup(guard, unsafe {
-        bitbox_securechip_sys::optiga_util_write_data(
-            util,
-            oid,
-            write_type,
-            offset,
-            INPUT.as_mut_ptr(),
-            input_len,
-        )
+        ffi::optiga_util_write_data(util, oid, write_type, offset, INPUT.as_mut_ptr(), input_len)
     })
     .await
-    .map_err(|status| Error::from_status(status as i32));
+    .map_err(|status| crate::error_from_status(status as i32));
     INPUT.zeroize();
     result
 }
 
-pub(super) async fn crypt_symmetric_encrypt(
-    encryption_mode: bitbox_securechip_sys::optiga_symmetric_encryption_mode_t,
-    symmetric_key_oid: bitbox_securechip_sys::optiga_key_id_t,
+pub(crate) async fn crypt_symmetric_encrypt(
+    encryption_mode: ffi::optiga_symmetric_encryption_mode_t,
+    symmetric_key_oid: ffi::optiga_key_id_t,
     plain_data: &[u8; super::KDF_LEN],
     encrypted_data: &mut [u8; 16],
 ) -> Result<(), Error> {
@@ -381,17 +407,21 @@ pub(super) async fn crypt_symmetric_encrypt(
     static OUTPUT: StaticBytes<16> = StaticBytes::const_init();
     static OUTPUT_LEN: GroundedCell<u32> = GroundedCell::const_init();
 
-    let crypt = unsafe { bitbox_securechip_sys::optiga_crypt_instance() };
+    let crypt = unsafe { ffi::optiga_crypt_instance() };
     let input_len = super::KDF_LEN as u32;
 
-    let guard = begin_async_op().await;
+    let mut guard = begin_async_op().await;
+    guard.cleanup = Some(|| {
+        INPUT.zeroize();
+        OUTPUT.zeroize();
+    });
     INPUT.copy_from_slice(plain_data);
     OUTPUT.clear();
     unsafe {
         OUTPUT_LEN.get().write(16);
     }
     let result = wait_with_cleanup(guard, unsafe {
-        bitbox_securechip_sys::optiga_crypt_symmetric_encrypt(
+        ffi::optiga_crypt_symmetric_encrypt(
             crypt,
             encryption_mode,
             symmetric_key_oid,
@@ -406,7 +436,7 @@ pub(super) async fn crypt_symmetric_encrypt(
         )
     })
     .await
-    .map_err(|status| Error::from_status(status as i32));
+    .map_err(|status| crate::error_from_status(status as i32));
     if let Err(err) = result {
         INPUT.zeroize();
         OUTPUT.zeroize();
@@ -416,9 +446,7 @@ pub(super) async fn crypt_symmetric_encrypt(
     if unsafe { OUTPUT_LEN.get().read() } != 16 {
         INPUT.zeroize();
         OUTPUT.zeroize();
-        return Err(Error::SecureChip(
-            SecureChipError::SC_OPTIGA_ERR_UNEXPECTED_LEN,
-        ));
+        return Err(Error::SecureChip(SecureChipError::OptigaUnexpectedLen));
     }
     OUTPUT.copy_to_slice(encrypted_data);
     INPUT.zeroize();
@@ -426,20 +454,23 @@ pub(super) async fn crypt_symmetric_encrypt(
     Ok(())
 }
 
-pub(super) async fn crypt_generate_auth_code(
-    rng_type: bitbox_securechip_sys::optiga_rng_type_t,
+pub(crate) async fn crypt_generate_auth_code(
+    rng_type: ffi::optiga_rng_type_t,
     random_data: &mut [u8; 32],
 ) -> Result<(), Error> {
     // Static because the Optiga library keeps a raw pointer to the output buffer until the async
     // callback completes, and the Rust future may be dropped before that happens.
     static RANDOM: StaticBytes<32> = StaticBytes::const_init();
 
-    let crypt = unsafe { bitbox_securechip_sys::optiga_crypt_instance() };
+    let crypt = unsafe { ffi::optiga_crypt_instance() };
 
-    let guard = begin_async_op().await;
+    let mut guard = begin_async_op().await;
+    guard.cleanup = Some(|| {
+        RANDOM.zeroize();
+    });
     RANDOM.clear();
     let result = wait_with_cleanup(guard, unsafe {
-        bitbox_securechip_sys::optiga_crypt_generate_auth_code(
+        ffi::optiga_crypt_generate_auth_code(
             crypt,
             rng_type,
             core::ptr::null(),
@@ -449,7 +480,7 @@ pub(super) async fn crypt_generate_auth_code(
         )
     })
     .await
-    .map_err(|status| Error::from_status(status as i32));
+    .map_err(|status| crate::error_from_status(status as i32));
     if let Err(err) = result {
         RANDOM.zeroize();
         return Err(err);
@@ -460,9 +491,9 @@ pub(super) async fn crypt_generate_auth_code(
     Ok(())
 }
 
-pub(super) async fn crypt_ecdsa_sign(
+pub(crate) async fn crypt_ecdsa_sign(
     digest: &[u8; super::KDF_LEN],
-    private_key: bitbox_securechip_sys::optiga_key_id_t,
+    private_key: ffi::optiga_key_id_t,
 ) -> Result<Vec<u8>, Error> {
     const ECDSA_SIGNATURE_MAX_LEN: usize = 70;
 
@@ -472,16 +503,20 @@ pub(super) async fn crypt_ecdsa_sign(
     static SIGNATURE: StaticBytes<ECDSA_SIGNATURE_MAX_LEN> = StaticBytes::const_init();
     static SIGNATURE_LEN: GroundedCell<u16> = GroundedCell::const_init();
 
-    let crypt = unsafe { bitbox_securechip_sys::optiga_crypt_instance() };
+    let crypt = unsafe { ffi::optiga_crypt_instance() };
 
-    let guard = begin_async_op().await;
+    let mut guard = begin_async_op().await;
+    guard.cleanup = Some(|| {
+        DIGEST.zeroize();
+        SIGNATURE.zeroize();
+    });
     DIGEST.copy_from_slice(digest);
     SIGNATURE.clear();
     unsafe {
         SIGNATURE_LEN.get().write(ECDSA_SIGNATURE_MAX_LEN as u16);
     }
     let result = wait_with_cleanup(guard, unsafe {
-        bitbox_securechip_sys::optiga_crypt_ecdsa_sign(
+        ffi::optiga_crypt_ecdsa_sign(
             crypt,
             DIGEST.as_mut_ptr(),
             super::KDF_LEN as u8,
@@ -491,7 +526,7 @@ pub(super) async fn crypt_ecdsa_sign(
         )
     })
     .await
-    .map_err(|status| Error::from_status(status as i32));
+    .map_err(|status| crate::error_from_status(status as i32));
     if let Err(err) = result {
         DIGEST.zeroize();
         SIGNATURE.zeroize();
@@ -502,9 +537,7 @@ pub(super) async fn crypt_ecdsa_sign(
     if signature_len > ECDSA_SIGNATURE_MAX_LEN {
         DIGEST.zeroize();
         SIGNATURE.zeroize();
-        return Err(Error::SecureChip(
-            SecureChipError::SC_OPTIGA_ERR_UNEXPECTED_LEN,
-        ));
+        return Err(Error::SecureChip(SecureChipError::OptigaUnexpectedLen));
     }
 
     let mut signature = alloc::vec![0; signature_len];
@@ -514,8 +547,8 @@ pub(super) async fn crypt_ecdsa_sign(
     Ok(signature)
 }
 
-pub(super) async fn crypt_hmac_verify(
-    hmac_type: bitbox_securechip_sys::optiga_hmac_type_t,
+pub(crate) async fn crypt_hmac_verify(
+    hmac_type: ffi::optiga_hmac_type_t,
     secret: u16,
     input_data: &[u8; super::KDF_LEN],
     hmac: &[u8; super::KDF_LEN],
@@ -525,13 +558,17 @@ pub(super) async fn crypt_hmac_verify(
     static INPUT: StaticBytes<{ super::KDF_LEN }> = StaticBytes::const_init();
     static HMAC: StaticBytes<{ super::KDF_LEN }> = StaticBytes::const_init();
 
-    let crypt = unsafe { bitbox_securechip_sys::optiga_crypt_instance() };
+    let crypt = unsafe { ffi::optiga_crypt_instance() };
 
-    let guard = begin_async_op().await;
+    let mut guard = begin_async_op().await;
+    guard.cleanup = Some(|| {
+        INPUT.zeroize();
+        HMAC.zeroize();
+    });
     INPUT.copy_from_slice(input_data);
     HMAC.copy_from_slice(hmac);
     let result = wait_with_cleanup(guard, unsafe {
-        bitbox_securechip_sys::optiga_crypt_hmac_verify(
+        ffi::optiga_crypt_hmac_verify(
             crypt,
             hmac_type,
             secret,
@@ -542,21 +579,21 @@ pub(super) async fn crypt_hmac_verify(
         )
     })
     .await
-    .map_err(|status| Error::from_status(status as i32));
+    .map_err(|status| crate::error_from_status(status as i32));
     INPUT.zeroize();
     HMAC.zeroize();
     result
 }
 
-pub(super) async fn crypt_symmetric_generate_key(
-    key_type: bitbox_securechip_sys::optiga_symmetric_key_type_t,
-    key_usage: bitbox_securechip_sys::optiga_key_usage_t,
+pub(crate) async fn crypt_symmetric_generate_key(
+    key_type: ffi::optiga_symmetric_key_type_t,
+    key_usage: ffi::optiga_key_usage_t,
 ) -> Result<(), Error> {
     // Static because the Optiga library keeps a raw pointer to the key id output until the async
     // callback completes, and the Rust future may be dropped before that happens.
-    static KEYID: GroundedCell<bitbox_securechip_sys::optiga_key_id_t> = GroundedCell::uninit();
+    static KEYID: GroundedCell<ffi::optiga_key_id_t> = GroundedCell::uninit();
 
-    let crypt = unsafe { bitbox_securechip_sys::optiga_crypt_instance() };
+    let crypt = unsafe { ffi::optiga_crypt_instance() };
 
     let guard = begin_async_op().await;
     unsafe {
@@ -565,7 +602,7 @@ pub(super) async fn crypt_symmetric_generate_key(
             .write(super::key_id_from_oid(super::OID_AES_SYMKEY));
     }
     wait_with_cleanup(guard, unsafe {
-        bitbox_securechip_sys::optiga_crypt_symmetric_generate_key(
+        ffi::optiga_crypt_symmetric_generate_key(
             crypt,
             key_type,
             key_usage as u8,
@@ -574,36 +611,39 @@ pub(super) async fn crypt_symmetric_generate_key(
         )
     })
     .await
-    .map_err(|status| Error::from_status(status as i32))
+    .map_err(|status| crate::error_from_status(status as i32))
 }
 
-pub(super) async fn crypt_clear_auto_state(secret: u16) -> Result<(), Error> {
-    let crypt = unsafe { bitbox_securechip_sys::optiga_crypt_instance() };
+pub(crate) async fn crypt_clear_auto_state(secret: u16) -> Result<(), Error> {
+    let crypt = unsafe { ffi::optiga_crypt_instance() };
     let guard = begin_async_op().await;
     wait_with_cleanup(guard, unsafe {
-        bitbox_securechip_sys::optiga_crypt_clear_auto_state(crypt, secret)
+        ffi::optiga_crypt_clear_auto_state(crypt, secret)
     })
     .await
-    .map_err(|status| Error::from_status(status as i32))
+    .map_err(|status| crate::error_from_status(status as i32))
 }
 
-pub(super) async fn crypt_random(
-    rng_type: bitbox_securechip_sys::optiga_rng_type_t,
+pub(crate) async fn crypt_random(
+    rng_type: ffi::optiga_rng_type_t,
     out: &mut [u8; 32],
 ) -> Result<(), Error> {
     // Static because the Optiga library keeps a raw pointer to this buffer until the async
     // callback completes, and the Rust future may be dropped before that happens.
     static BUF: StaticBytes<32> = StaticBytes::const_init();
 
-    let crypt = unsafe { bitbox_securechip_sys::optiga_crypt_instance() };
+    let crypt = unsafe { ffi::optiga_crypt_instance() };
 
-    let guard = begin_async_op().await;
+    let mut guard = begin_async_op().await;
+    guard.cleanup = Some(|| {
+        BUF.zeroize();
+    });
     BUF.clear();
     let result = wait_with_cleanup(guard, unsafe {
-        bitbox_securechip_sys::optiga_crypt_random(crypt, rng_type, BUF.as_mut_ptr(), 32)
+        ffi::optiga_crypt_random(crypt, rng_type, BUF.as_mut_ptr(), 32)
     })
     .await
-    .map_err(|status| Error::from_status(status as i32));
+    .map_err(|status| crate::error_from_status(status as i32));
     if let Err(err) = result {
         BUF.zeroize();
         return Err(err);
@@ -614,11 +654,106 @@ pub(super) async fn crypt_random(
     Ok(())
 }
 
-pub(super) fn random_32_bytes(
+pub(crate) fn random_32_bytes(
     random: &mut impl bitbox_hal::Random,
     mixin: &[u8; super::KDF_LEN],
 ) -> Result<Box<Zeroizing<[u8; super::KDF_LEN]>>, Error> {
     Ok(bitbox_core_utils::random::random_32_bytes_with_mixin(
         random, mixin,
     ))
+}
+
+pub(crate) async fn application(open: bool, protected: bool) -> Result<(), Error> {
+    let guard = begin_async_op().await;
+    let status = unsafe {
+        if open {
+            ffi::bb_async_optiga_open(protected)
+        } else {
+            ffi::bb_async_optiga_close()
+        }
+    };
+    wait_with_cleanup(guard, status)
+        .await
+        .map_err(|status| crate::error_from_status(status as i32))
+}
+
+pub(crate) async fn read_metadata(oid: u16, protected: bool) -> Result<Vec<u8>, Error> {
+    static BUF: StaticBytes<46> = StaticBytes::const_init();
+    static LEN: GroundedCell<u16> = GroundedCell::const_init();
+    let mut guard = begin_async_op().await;
+    guard.cleanup = Some(|| {
+        BUF.zeroize();
+    });
+    BUF.clear();
+    unsafe {
+        LEN.get().write(46);
+    }
+    wait_with_cleanup(guard, unsafe {
+        ffi::bb_async_optiga_read_metadata(oid, protected, BUF.as_mut_ptr(), LEN.get())
+    })
+    .await
+    .map_err(|status| crate::error_from_status(status as i32))?;
+    let len = unsafe { LEN.get().read() } as usize;
+    if len > 46 {
+        return Err(Error::SecureChip(SecureChipError::OptigaUnexpectedLen));
+    }
+    let mut result = alloc::vec![0; len];
+    BUF.copy_to_slice(&mut result);
+    Ok(result)
+}
+
+pub(crate) async fn write_metadata(oid: u16, protected: bool, data: &[u8]) -> Result<(), Error> {
+    static BUF: StaticBytes<46> = StaticBytes::const_init();
+    assert!(data.len() <= 46);
+    let mut guard = begin_async_op().await;
+    guard.cleanup = Some(|| {
+        BUF.zeroize();
+    });
+    BUF.copy_from_slice(data);
+    wait_with_cleanup(guard, unsafe {
+        ffi::bb_async_optiga_write_metadata(oid, protected, BUF.as_mut_ptr(), data.len() as u8)
+    })
+    .await
+    .map_err(|status| crate::error_from_status(status as i32))
+}
+
+#[cfg(feature = "factory-setup")]
+pub(crate) async fn write_binding(secret: &[u8; 32]) -> Result<(), Error> {
+    static BUF: StaticBytes<32> = StaticBytes::const_init();
+    let mut guard = begin_async_op().await;
+    guard.cleanup = Some(|| {
+        BUF.zeroize();
+    });
+    BUF.copy_from_slice(secret);
+    let result = wait_with_cleanup(guard, unsafe {
+        ffi::bb_async_optiga_write_binding(BUF.as_mut_ptr())
+    })
+    .await
+    .map_err(|status| crate::error_from_status(status as i32));
+    BUF.zeroize();
+    result
+}
+
+pub(crate) async fn genkey() -> Result<[u8; 64], Error> {
+    static BUF: StaticBytes<68> = StaticBytes::const_init();
+    static LEN: GroundedCell<u16> = GroundedCell::const_init();
+    let mut guard = begin_async_op().await;
+    guard.cleanup = Some(|| {
+        BUF.zeroize();
+    });
+    BUF.clear();
+    unsafe {
+        LEN.get().write(68);
+    }
+    wait_with_cleanup(guard, unsafe {
+        ffi::bb_async_optiga_genkey(BUF.as_mut_ptr(), LEN.get())
+    })
+    .await
+    .map_err(|status| crate::error_from_status(status as i32))?;
+    let mut result = [0; 68];
+    BUF.copy_to_slice(&mut result);
+    if unsafe { LEN.get().read() } != 68 || result[..4] != [3, 0x42, 0, 4] {
+        return Err(Error::SecureChip(SecureChipError::OptigaUnexpectedLen));
+    }
+    Ok(result[4..].try_into().unwrap())
 }

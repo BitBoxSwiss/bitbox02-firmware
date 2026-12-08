@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 
-#include <atecc/atecc.h>
 #include <optiga/optiga.h>
-#include <optiga/optiga_ops.h>
+#include <optiga_crypt.h>
+#include <optiga_util.h>

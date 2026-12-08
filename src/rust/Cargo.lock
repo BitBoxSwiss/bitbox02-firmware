@@ -178,6 +178,7 @@ name = "bitbox-board-testboard"
 version = "0.1.0"
 dependencies = [
  "bitbox-platform-stm32u5",
+ "embassy-stm32",
 ]
 
 [[package]]
@@ -315,10 +316,14 @@ version = "0.1.0"
 dependencies = [
  "bitbox-mcu-stm32u5",
  "bitbox-platform-stm32u5-sys",
+ "bitbox-securechip",
  "bitbox-time",
  "cortex-m-rt",
+ "embassy-embedded-hal",
  "embassy-stm32",
+ "embassy-sync",
  "embassy-time",
+ "embedded-hal-async",
 ]
 
 [[package]]
@@ -429,7 +434,6 @@ dependencies = [
  "bitbox-i18n",
  "bitbox-noise",
  "bitbox-securechip",
- "bitbox-securechip-sys",
  "bitbox-time",
  "bitbox-usb-report-queue",
  "bitbox02-sys",

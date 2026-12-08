@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::asynch::{Bus, Clock, Error, Model, PasswordStretchAlgo, atecc::Atecc, optiga::Optiga};
+use crate::{Bus, Clock, Error, Model, PasswordStretchAlgo, atecc::Atecc, optiga::Optiga};
 use alloc::boxed::Box;
 use zeroize::Zeroizing;
 

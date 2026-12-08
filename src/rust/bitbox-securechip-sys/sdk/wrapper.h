@@ -20,3 +20,5 @@ ATCA_STATUS bb_async_at_write(ATCACommand command, ATCAPacket* packet);
 ATCA_STATUS bb_async_at_write_enc(ATCACommand command, ATCAPacket* packet);
 ATCA_STATUS bb_async_at_gendig(ATCACommand command, ATCAPacket* packet);
 ATCA_STATUS bb_async_at_derivekey(ATCACommand command, ATCAPacket* packet);
+#include "optiga.h"
+#include <pal_i2c.h>

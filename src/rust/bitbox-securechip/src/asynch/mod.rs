@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
+mod driver;
+pub use driver::Driver;
 pub mod atecc;
+pub mod optiga;
 
 pub use bitbox_hal::memory::PasswordStretchAlgo;
 pub use bitbox_hal::securechip::{Error, Model, SecureChipError};

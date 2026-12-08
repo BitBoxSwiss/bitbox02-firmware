@@ -10,6 +10,7 @@ use bitbox_securechip_sys as ffi;
 
 #[path = "legacy/atecc.rs"]
 pub mod atecc;
+#[path = "legacy/optiga.rs"]
 pub mod optiga;
 
 pub use ffi::securechip_error_t as SecureChipError;

@@ -49,9 +49,9 @@ pub async fn init_new_password(
     password: &str,
     password_stretch_algo: PasswordStretchAlgo,
 ) -> Result<Box<Zeroizing<[u8; 32]>>, Error> {
-    if password_stretch_algo != PasswordStretchAlgo::SECURECHIP_PASSWORD_STRETCH_ALGO_V1 {
+    if password_stretch_algo != PasswordStretchAlgo::V1 {
         return Err(Error::SecureChip(
-            SecureChipError::SC_ERR_INVALID_PASSWORD_STRETCH_ALGO,
+            SecureChipError::InvalidPasswordStretchAlgo,
         ));
     }
     Ok(Box::new(Zeroizing::new(hmac_sha256(
@@ -91,7 +91,7 @@ pub async fn u2f_counter_inc() -> Result<u32, ()> {
 }
 
 pub fn model() -> Result<Model, ()> {
-    Ok(Model::ATECC_ATECC608B)
+    Ok(Model::Atecc608B)
 }
 
 #[cfg(feature = "app-u2f")]

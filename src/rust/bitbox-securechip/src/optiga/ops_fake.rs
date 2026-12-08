@@ -131,36 +131,42 @@ pub(super) fn test_get_threshold(oid: u16) -> u32 {
 
 pub(super) async fn util_read_data(oid: u16, offset: u16, out: &mut [u8]) -> Result<(), Error> {
     if offset != 0 {
-        return Err(Error::from_status(OPTIGA_UTIL_ERROR_INVALID_INPUT));
+        return Err(crate::error_from_status(OPTIGA_UTIL_ERROR_INVALID_INPUT));
     }
 
     let state = lock_state();
     match oid {
         super::OID_PASSWORD_SECRET => {
             if !state.authorized_password {
-                return Err(Error::from_status(OPTIGA_UTIL_ERROR));
+                return Err(crate::error_from_status(OPTIGA_UTIL_ERROR));
             }
             if out.len() != super::KDF_LEN {
-                return Err(Error::from_status(OPTIGA_UTIL_ERROR_MEMORY_INSUFFICIENT));
+                return Err(crate::error_from_status(
+                    OPTIGA_UTIL_ERROR_MEMORY_INSUFFICIENT,
+                ));
             }
             out.copy_from_slice(&PASSWORD_SECRET_FIXED);
             Ok(())
         }
         super::OID_COUNTER => {
             if out.len() != 4 {
-                return Err(Error::from_status(OPTIGA_UTIL_ERROR_MEMORY_INSUFFICIENT));
+                return Err(crate::error_from_status(
+                    OPTIGA_UTIL_ERROR_MEMORY_INSUFFICIENT,
+                ));
             }
             out.fill(0);
             Ok(())
         }
         super::OID_ARBITRARY_DATA => {
             if out.len() != super::ARBITRARY_DATA_LEN {
-                return Err(Error::from_status(OPTIGA_UTIL_ERROR_MEMORY_INSUFFICIENT));
+                return Err(crate::error_from_status(
+                    OPTIGA_UTIL_ERROR_MEMORY_INSUFFICIENT,
+                ));
             }
             out.copy_from_slice(&state.oid_arbitrary_data);
             Ok(())
         }
-        _ => Err(Error::from_status(OPTIGA_UTIL_ERROR_INVALID_INPUT)),
+        _ => Err(crate::error_from_status(OPTIGA_UTIL_ERROR_INVALID_INPUT)),
     }
 }
 
@@ -261,18 +267,20 @@ pub(super) fn util_write_data_sync(
     buffer: &[u8],
 ) -> Result<(), Error> {
     if offset != 0 {
-        return Err(Error::from_status(OPTIGA_UTIL_ERROR_INVALID_INPUT));
+        return Err(crate::error_from_status(OPTIGA_UTIL_ERROR_INVALID_INPUT));
     }
 
     let mut state = lock_state();
     match oid {
         super::OID_PASSWORD => {
             if !state.authorized_password_secret || buffer.len() != super::KDF_LEN {
-                return Err(Error::from_status(if !state.authorized_password_secret {
-                    OPTIGA_UTIL_ERROR
-                } else {
-                    OPTIGA_UTIL_ERROR_INVALID_INPUT
-                }));
+                return Err(crate::error_from_status(
+                    if !state.authorized_password_secret {
+                        OPTIGA_UTIL_ERROR
+                    } else {
+                        OPTIGA_UTIL_ERROR_INVALID_INPUT
+                    },
+                ));
             }
             state.oid_password.copy_from_slice(buffer);
             state.oid_password_set = true;
@@ -280,24 +288,24 @@ pub(super) fn util_write_data_sync(
         }
         super::OID_COUNTER_PASSWORD | super::OID_COUNTER_HMAC_WRITEPROTECTED => {
             if oid == super::OID_COUNTER_HMAC_WRITEPROTECTED && !state.authorized_password {
-                return Err(Error::from_status(OPTIGA_UTIL_ERROR));
+                return Err(crate::error_from_status(OPTIGA_UTIL_ERROR));
             }
             if buffer.len() != 8 {
-                return Err(Error::from_status(OPTIGA_UTIL_ERROR_INVALID_INPUT));
+                return Err(crate::error_from_status(OPTIGA_UTIL_ERROR_INVALID_INPUT));
             }
             counter_buf_mut(&mut state, oid).copy_from_slice(buffer);
             Ok(())
         }
         super::OID_HMAC => {
             if buffer.len() != super::KDF_LEN {
-                return Err(Error::from_status(OPTIGA_UTIL_ERROR_INVALID_INPUT));
+                return Err(crate::error_from_status(OPTIGA_UTIL_ERROR_INVALID_INPUT));
             }
             assert_eq!(buffer, KDF_HMAC_KEY_FIXED.as_slice());
             Ok(())
         }
         super::OID_HMAC_WRITEPROTECTED => {
             if !state.authorized_password || buffer.len() != super::KDF_LEN {
-                return Err(Error::from_status(if !state.authorized_password {
+                return Err(crate::error_from_status(if !state.authorized_password {
                     OPTIGA_UTIL_ERROR
                 } else {
                     OPTIGA_UTIL_ERROR_INVALID_INPUT
@@ -312,7 +320,7 @@ pub(super) fn util_write_data_sync(
         }
         super::OID_ARBITRARY_DATA => {
             if buffer.len() != super::ARBITRARY_DATA_LEN {
-                return Err(Error::from_status(OPTIGA_UTIL_ERROR_INVALID_INPUT));
+                return Err(crate::error_from_status(OPTIGA_UTIL_ERROR_INVALID_INPUT));
             }
             state.oid_arbitrary_data.copy_from_slice(buffer);
             Ok(())
@@ -330,7 +338,7 @@ pub(super) fn crypt_hmac_sync(
 ) -> Result<(), Error> {
     // Use hmac_sha256 with a different fixed key and msg as the value.
     if hmac_type != super::OPTIGA_HMAC_SHA_256 {
-        return Err(Error::from_status(OPTIGA_CRYPT_ERROR_INVALID_INPUT));
+        return Err(crate::error_from_status(OPTIGA_CRYPT_ERROR_INVALID_INPUT));
     }
 
     let mut state = lock_state();
@@ -343,12 +351,12 @@ pub(super) fn crypt_hmac_sync(
             let counter = get_counter_from_buf(buf);
             let threshold = get_threshold_from_buf(buf);
             if counter >= threshold {
-                return Err(Error::from_status(super::OPTIGA_HMAC_VERIFY_FAIL));
+                return Err(crate::error_from_status(super::OPTIGA_HMAC_VERIFY_FAIL));
             }
             set_counter_in_buf(buf, counter + 1);
             &KDF_HMAC_WRITEPROTECTED_KEY_FIXED
         }
-        _ => return Err(Error::from_status(OPTIGA_CRYPT_ERROR)),
+        _ => return Err(crate::error_from_status(OPTIGA_CRYPT_ERROR)),
     };
 
     mac_out.copy_from_slice(&compute_hmac(key, input_data));
@@ -365,7 +373,7 @@ pub(super) fn crypt_symmetric_encrypt_sync(
     if encryption_mode != super::OPTIGA_SYMMETRIC_CMAC
         || symmetric_key_oid != super::key_id_from_oid(super::OID_AES_SYMKEY)
     {
-        return Err(Error::from_status(OPTIGA_CRYPT_ERROR_INVALID_INPUT));
+        return Err(crate::error_from_status(OPTIGA_CRYPT_ERROR_INVALID_INPUT));
     }
     let out = compute_hmac(&KDF_CMAC_KEY_FIXED, plain_data);
     encrypted_data.copy_from_slice(&out[..16]);
@@ -379,7 +387,7 @@ pub(super) fn crypt_symmetric_generate_key_sync(
     if key_type != super::OPTIGA_SYMMETRIC_AES_256
         || key_usage != super::OPTIGA_KEY_USAGE_ENCRYPTION
     {
-        return Err(Error::from_status(OPTIGA_CRYPT_ERROR_INVALID_INPUT));
+        return Err(crate::error_from_status(OPTIGA_CRYPT_ERROR_INVALID_INPUT));
     }
     // We keep using the fixed cmac key in the tests.
     Ok(())
@@ -390,7 +398,7 @@ pub(super) fn crypt_generate_auth_code_sync(
     random_data: &mut [u8; 32],
 ) -> Result<(), Error> {
     if rng_type != super::OPTIGA_RNG_TYPE_TRNG {
-        return Err(Error::from_status(OPTIGA_CRYPT_ERROR_INVALID_INPUT));
+        return Err(crate::error_from_status(OPTIGA_CRYPT_ERROR_INVALID_INPUT));
     }
     random_data.copy_from_slice(&AUTH_CODE_RANDOM_FIXED);
     Ok(())
@@ -403,7 +411,7 @@ pub(super) fn crypt_hmac_verify_sync(
     hmac: &[u8; super::KDF_LEN],
 ) -> Result<(), Error> {
     if hmac_type != super::OPTIGA_HMAC_SHA_256 {
-        return Err(Error::from_status(OPTIGA_CRYPT_ERROR_INVALID_INPUT));
+        return Err(crate::error_from_status(OPTIGA_CRYPT_ERROR_INVALID_INPUT));
     }
 
     let mut state = lock_state();
@@ -416,21 +424,21 @@ pub(super) fn crypt_hmac_verify_sync(
             let counter = get_counter_from_buf(buf);
             let threshold = get_threshold_from_buf(buf);
             if counter >= threshold {
-                return Err(Error::from_status(super::OPTIGA_HMAC_VERIFY_FAIL));
+                return Err(crate::error_from_status(super::OPTIGA_HMAC_VERIFY_FAIL));
             }
             set_counter_in_buf(buf, counter + 1);
 
             if !state.oid_password_set {
-                return Err(Error::from_status(OPTIGA_CRYPT_ERROR));
+                return Err(crate::error_from_status(OPTIGA_CRYPT_ERROR));
             }
             &state.oid_password
         }
-        _ => return Err(Error::from_status(OPTIGA_CRYPT_ERROR_INVALID_INPUT)),
+        _ => return Err(crate::error_from_status(OPTIGA_CRYPT_ERROR_INVALID_INPUT)),
     };
 
     let computed = compute_hmac(key, input_data);
     if computed.as_slice() != hmac.as_slice() {
-        return Err(Error::from_status(super::OPTIGA_HMAC_VERIFY_FAIL));
+        return Err(crate::error_from_status(super::OPTIGA_HMAC_VERIFY_FAIL));
     }
 
     match secret {

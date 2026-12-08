@@ -3,16 +3,13 @@
 #ifndef _OPTIGA_H_
 #define _OPTIGA_H_
 
-/* Optiga Trust M implementation of the secure chip functions. */
+/* Persistent Optiga Trust M object layout. */
 
 #include "compiler_util.h"
 #include "securechip/securechip.h"
 #include <platform/platform_config.h>
 #include <stdbool.h>
 #include <stdint.h>
-
-typedef struct optiga_util optiga_util_t;
-typedef struct optiga_crypt optiga_crypt_t;
 
 // Keep in sync with MAX_UNLOCK_ATTEMPTS in keystore.rs.
 #ifndef MAX_UNLOCK_ATTEMPTS
@@ -89,10 +86,5 @@ typedef struct optiga_crypt optiga_crypt_t;
 // https://github.com/Infineon/optiga-trust-m-overview/blob/98b2b9c178f0391b1ab26b52082899704dab688a/docs/OPTIGA%E2%84%A2%20Trust%20M%20Solution%20Reference%20Manual.md#linka946a953_def2_41cf_850a_74fb7899fe11
 // Two extra bytes for the `0x20 <len>` header bytes.
 #define METADATA_MAX_SIZE (44 + 2)
-
-USE_RESULT int optiga_setup(void);
-USE_RESULT bool optiga_gen_attestation_key(uint8_t* pubkey_out);
-USE_RESULT optiga_util_t* optiga_util_instance(void);
-USE_RESULT optiga_crypt_t* optiga_crypt_instance(void);
 
 #endif // _OPTIGA_H_

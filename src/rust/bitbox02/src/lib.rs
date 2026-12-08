@@ -29,6 +29,15 @@ pub mod hid_hww;
 pub mod hid_u2f;
 pub mod hww;
 pub mod i18n;
+#[cfg(any(
+    test,
+    not(any(
+        feature = "testing",
+        feature = "c-unit-testing",
+        feature = "simulator-graphical"
+    ))
+))]
+mod i2c;
 pub mod memory;
 pub mod platform;
 pub mod random;
@@ -37,6 +46,8 @@ pub mod screen_saver;
 pub mod sd;
 pub mod securechip;
 pub mod spi_mem;
+#[cfg(all(target_arch = "arm", target_os = "none"))]
+mod time;
 #[cfg(feature = "app-u2f")]
 pub mod u2f;
 #[cfg(feature = "app-u2f")]

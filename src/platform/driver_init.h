@@ -37,7 +37,6 @@
 
 #ifndef TESTING
 extern struct timer_descriptor TIMER_0;
-extern struct i2c_m_sync_desc I2C_0;
 extern struct mci_sync_desc MCI_0;
 extern struct aes_sync_descriptor CRYPTOGRAPHY_0;
 extern struct sha_sync_descriptor HASH_ALGORITHM_0;

@@ -6,43 +6,74 @@ extern crate alloc;
 #[cfg(test)]
 extern crate std;
 
-use bitbox_securechip_sys as ffi;
-
+mod driver;
+pub use driver::Driver;
 pub mod atecc;
 pub mod optiga;
 
-pub use ffi::securechip_error_t as SecureChipError;
-pub use ffi::securechip_model_t as Model;
-pub use ffi::securechip_password_stretch_algo_t as PasswordStretchAlgo;
+pub use bitbox_hal::memory::PasswordStretchAlgo;
+pub use bitbox_hal::securechip::{Error, Model, SecureChipError};
+pub use bitbox_time::Clock;
+
+#[allow(async_fn_in_trait)]
+pub trait Bus: embedded_hal_async::i2c::I2c {
+    async fn wake(&mut self) -> Result<(), Self::Error>;
+    fn set_bitrate(&mut self, khz: u16);
+}
 
 #[derive(Debug, PartialEq, Eq)]
-pub enum Error {
+pub enum TransportError<E> {
     SecureChip(SecureChipError),
-    Status(i32),
+    I2c(E),
+    Sdk(u32),
+    InvalidResponse,
+    Timeout,
+    NotInitialized,
+    ConfigMismatch,
+    Memory,
+    InvalidPasswordStretchAlgo,
+}
+
+impl<E> From<TransportError<E>> for Error {
+    fn from(error: TransportError<E>) -> Self {
+        match error {
+            TransportError::SecureChip(error) => Self::SecureChip(error),
+            TransportError::Sdk(status) => error_from_status(status as i32),
+            TransportError::ConfigMismatch => Self::SecureChip(SecureChipError::ConfigMismatch),
+            TransportError::Memory => Self::SecureChip(SecureChipError::Memory),
+            TransportError::InvalidPasswordStretchAlgo => {
+                Self::SecureChip(SecureChipError::InvalidPasswordStretchAlgo)
+            }
+            TransportError::NotInitialized => Self::SecureChip(SecureChipError::Ifs),
+            TransportError::I2c(_) | TransportError::InvalidResponse | TransportError::Timeout => {
+                Self::Status(0xf0)
+            }
+        }
+    }
 }
 
 // Keep in sync with securechip.h's securechip_error_t.
 const SECURECHIP_ERRORS: [SecureChipError; 17] = [
     // Errors common to any securechip implementation
-    SecureChipError::SC_ERR_IFS,
-    SecureChipError::SC_ERR_INVALID_ARGS,
-    SecureChipError::SC_ERR_CONFIG_MISMATCH,
-    SecureChipError::SC_ERR_SALT,
-    SecureChipError::SC_ERR_INCORRECT_PASSWORD,
-    SecureChipError::SC_ERR_INVALID_PASSWORD_STRETCH_ALGO,
-    SecureChipError::SC_ERR_MEMORY,
+    SecureChipError::Ifs,
+    SecureChipError::InvalidArgs,
+    SecureChipError::ConfigMismatch,
+    SecureChipError::Salt,
+    SecureChipError::IncorrectPassword,
+    SecureChipError::InvalidPasswordStretchAlgo,
+    SecureChipError::Memory,
     // Errors specific to the ATECC
-    SecureChipError::SC_ATECC_ERR_ZONE_UNLOCKED_CONFIG,
-    SecureChipError::SC_ATECC_ERR_ZONE_UNLOCKED_DATA,
-    SecureChipError::SC_ATECC_ERR_SLOT_UNLOCKED_IO,
-    SecureChipError::SC_ATECC_ERR_SLOT_UNLOCKED_AUTH,
-    SecureChipError::SC_ATECC_ERR_SLOT_UNLOCKED_ENC,
-    SecureChipError::SC_ATECC_ERR_RESET_KEYS,
+    SecureChipError::AteccZoneUnlockedConfig,
+    SecureChipError::AteccZoneUnlockedData,
+    SecureChipError::AteccSlotUnlockedIo,
+    SecureChipError::AteccSlotUnlockedAuth,
+    SecureChipError::AteccSlotUnlockedEnc,
+    SecureChipError::AteccResetKeys,
     // Errors specific to the Optiga
-    SecureChipError::SC_OPTIGA_ERR_CREATE,
-    SecureChipError::SC_OPTIGA_ERR_UNEXPECTED_METADATA,
-    SecureChipError::SC_OPTIGA_ERR_PAL,
-    SecureChipError::SC_OPTIGA_ERR_UNEXPECTED_LEN,
+    SecureChipError::OptigaCreate,
+    SecureChipError::OptigaUnexpectedMetadata,
+    SecureChipError::OptigaPal,
+    SecureChipError::OptigaUnexpectedLen,
 ];
 
 fn securechip_error_from_status(status: i32) -> Option<SecureChipError> {
@@ -52,17 +83,10 @@ fn securechip_error_from_status(status: i32) -> Option<SecureChipError> {
         .find(|err| *err as i32 == status)
 }
 
-impl Error {
-    fn from_status(status: i32) -> Self {
-        if status < 0 {
-            match securechip_error_from_status(status) {
-                Some(err) => Error::SecureChip(err),
-                None => Error::Status(status),
-            }
-        } else {
-            Error::Status(status)
-        }
-    }
+pub(crate) fn error_from_status(status: i32) -> Error {
+    securechip_error_from_status(status)
+        .map(Error::SecureChip)
+        .unwrap_or(Error::Status(status))
 }
 
 #[cfg(test)]
@@ -72,30 +96,47 @@ mod tests {
     #[test]
     fn test_error_from_status() {
         let cases = [
-            SecureChipError::SC_ERR_IFS,
-            SecureChipError::SC_ERR_INVALID_ARGS,
-            SecureChipError::SC_ERR_CONFIG_MISMATCH,
-            SecureChipError::SC_ERR_SALT,
-            SecureChipError::SC_ERR_INCORRECT_PASSWORD,
-            SecureChipError::SC_ERR_INVALID_PASSWORD_STRETCH_ALGO,
-            SecureChipError::SC_ERR_MEMORY,
-            SecureChipError::SC_ATECC_ERR_ZONE_UNLOCKED_CONFIG,
-            SecureChipError::SC_ATECC_ERR_ZONE_UNLOCKED_DATA,
-            SecureChipError::SC_ATECC_ERR_SLOT_UNLOCKED_IO,
-            SecureChipError::SC_ATECC_ERR_SLOT_UNLOCKED_AUTH,
-            SecureChipError::SC_ATECC_ERR_SLOT_UNLOCKED_ENC,
-            SecureChipError::SC_ATECC_ERR_RESET_KEYS,
-            SecureChipError::SC_OPTIGA_ERR_CREATE,
-            SecureChipError::SC_OPTIGA_ERR_UNEXPECTED_METADATA,
-            SecureChipError::SC_OPTIGA_ERR_PAL,
-            SecureChipError::SC_OPTIGA_ERR_UNEXPECTED_LEN,
+            SecureChipError::Ifs,
+            SecureChipError::InvalidArgs,
+            SecureChipError::ConfigMismatch,
+            SecureChipError::Salt,
+            SecureChipError::IncorrectPassword,
+            SecureChipError::InvalidPasswordStretchAlgo,
+            SecureChipError::Memory,
+            SecureChipError::AteccZoneUnlockedConfig,
+            SecureChipError::AteccZoneUnlockedData,
+            SecureChipError::AteccSlotUnlockedIo,
+            SecureChipError::AteccSlotUnlockedAuth,
+            SecureChipError::AteccSlotUnlockedEnc,
+            SecureChipError::AteccResetKeys,
+            SecureChipError::OptigaCreate,
+            SecureChipError::OptigaUnexpectedMetadata,
+            SecureChipError::OptigaPal,
+            SecureChipError::OptigaUnexpectedLen,
         ];
 
         for error in cases {
-            assert_eq!(Error::from_status(error as i32), Error::SecureChip(error),);
+            assert_eq!(
+                crate::error_from_status(error as i32),
+                Error::SecureChip(error),
+            );
         }
 
-        assert_eq!(Error::from_status(7), Error::Status(7));
-        assert_eq!(Error::from_status(-9999), Error::Status(-9999));
+        assert_eq!(crate::error_from_status(7), Error::Status(7));
+        assert_eq!(crate::error_from_status(-9999), Error::Status(-9999));
     }
+}
+
+#[cfg(test)]
+impl<I: embedded_hal_async::i2c::I2c> Bus
+    for embassy_embedded_hal::shared_bus::asynch::i2c::I2cDevice<
+        '_,
+        embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex,
+        I,
+    >
+{
+    async fn wake(&mut self) -> Result<(), Self::Error> {
+        embedded_hal_async::i2c::I2c::write(self, 0, &[0]).await
+    }
+    fn set_bitrate(&mut self, _: u16) {}
 }

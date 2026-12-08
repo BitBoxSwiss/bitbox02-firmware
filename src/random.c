@@ -60,7 +60,7 @@ static void random_32_bytes_sec(uint8_t* buf)
         random[i] = rand();
     }
 #else
-    if (!rust_securechip_random(random)) {
+    if (!rust_securechip_random(rust_util_bytes_mut(random, sizeof(random)))) {
         Abort("Abort: rust_securechip_random");
     }
 #endif

@@ -389,13 +389,27 @@ pub(crate) fn get_io_protection_key(out: &mut [u8; 32]) {
     unsafe { bitbox02_sys::memory_get_io_protection_key(out.as_mut_ptr()) }
 }
 
-#[cfg(test)]
-fn get_authorization_key(out: &mut [u8; 32]) {
+#[cfg(any(
+    test,
+    not(any(
+        feature = "testing",
+        feature = "c-unit-testing",
+        feature = "simulator-graphical"
+    ))
+))]
+pub(crate) fn get_authorization_key(out: &mut [u8; 32]) {
     unsafe { bitbox02_sys::memory_get_authorization_key(out.as_mut_ptr()) }
 }
 
-#[cfg(test)]
-fn get_encryption_key(out: &mut [u8; 32]) {
+#[cfg(any(
+    test,
+    not(any(
+        feature = "testing",
+        feature = "c-unit-testing",
+        feature = "simulator-graphical"
+    ))
+))]
+pub(crate) fn get_encryption_key(out: &mut [u8; 32]) {
     unsafe { bitbox02_sys::memory_get_encryption_key(out.as_mut_ptr()) }
 }
 

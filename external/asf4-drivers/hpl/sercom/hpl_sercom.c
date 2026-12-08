@@ -1074,6 +1074,28 @@ static inline int32_t _sercom_i2c_sync_analyse_flags(void *const hw, uint32_t fl
 	return I2C_OK;
 }
 
+void _i2c_m_async_irq_handler(struct _i2c_m_async_device *device)
+{
+	struct _i2c_m_msg *msg = &device->service.msg;
+	void *hw = device->hw;
+	uint32_t flags = hri_sercomi2cm_read_INTFLAG_reg(hw);
+	if (!(msg->flags & I2C_M_BUSY)) {
+		return;
+	}
+	int32_t result = (flags & ERROR_FLAG) ? I2C_ERR_BUS : _sercom_i2c_sync_analyse_flags(hw, flags, msg);
+	if (result != I2C_OK || !(msg->flags & I2C_M_BUSY)) {
+		hri_sercomi2cm_write_INTEN_reg(hw, 0);
+		msg->flags &= ~I2C_M_BUSY;
+		if (result != I2C_OK) {
+			device->cb.error(device, result);
+		} else if (msg->flags & I2C_M_RD) {
+			device->cb.rx_complete(device);
+		} else {
+			device->cb.tx_complete(device);
+		}
+	}
+}
+
 /**
  * \brief Enable the i2c master module
  *

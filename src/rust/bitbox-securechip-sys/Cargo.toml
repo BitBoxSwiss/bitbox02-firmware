@@ -7,3 +7,8 @@ authors = ["Shift Crypto AG <support@bitbox.swiss>"]
 edition = "2024"
 description = "Rust bindings for securechip C code BitBox firmware"
 license = "Apache-2.0"
+
+[features]
+
+[build-dependencies]
+cc = "1.2"

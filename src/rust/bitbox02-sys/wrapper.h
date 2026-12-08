@@ -5,7 +5,6 @@
 #include <da14531/da14531.h>
 #include <da14531/da14531_handler.h>
 #include <da14531/da14531_protocol.h>
-#include <delay.h>
 #include <flags.h>
 #include <hww.h>
 #include <memory/bitbox02_smarteeprom.h>
@@ -14,6 +13,8 @@
 #include <memory/memory_spi.h>
 #include <memory/smarteeprom.h>
 #include <memory/spi_mem.h>
+#include <platform/async_i2c.h>
+#include <platform/async_timer.h>
 #include <platform/driver_init.h>
 #include <platform/platform_init.h>
 #include <random.h>

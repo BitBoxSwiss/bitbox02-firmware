@@ -8,3 +8,9 @@
 #![allow(deref_nullptr)]
 
 include!(concat!(env!("OUT_DIR"), "/bindings.rs"));
+
+#[allow(clippy::all)]
+mod sdk {
+    include!(concat!(env!("OUT_DIR"), "/sdk_bindings.rs"));
+}
+pub use sdk::*;

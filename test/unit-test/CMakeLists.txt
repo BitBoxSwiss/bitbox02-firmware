@@ -35,8 +35,8 @@ else()
      "-Wl,--wrap=pukcc_sha256_compute,--wrap=nvmctrl_read,--wrap=nvmctrl_read_block_checked,--wrap=nvmctrl_write_block"
      nvmctrl
      ""
-     atecc
-     "-Wl,--gc-sections"
+     async_timer
+     ""
      bootloader_format
      ""
      cleanup
@@ -114,13 +114,7 @@ else()
     target_include_directories(${EXE} PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
     )
-    if(TEST_NAME STREQUAL "atecc")
-      target_compile_options(${EXE} PRIVATE -ffunction-sections -fdata-sections)
-      target_include_directories(${EXE} PRIVATE
-          ${CMAKE_SOURCE_DIR}/external
-          ${CMAKE_SOURCE_DIR}/external/cryptoauthlib/lib
-      )
-    endif()
+
     if(TEST_NAME STREQUAL "bootloader_format")
       target_sources(${EXE} PRIVATE ${CMAKE_SOURCE_DIR}/src/bootloader/bootloader_format.c)
       target_include_directories(${EXE} PRIVATE

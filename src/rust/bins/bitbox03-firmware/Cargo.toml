@@ -22,6 +22,7 @@ rtt = ["bitbox-debug/rtt"]
 bitbox-board-testboard = { path = "../../bitbox-board-testboard", optional = true }
 bitbox-board-stm32u5a9j-dk = { path = "../../bitbox-board-stm32u5a9j-dk", optional = true }
 bitbox-mcu-stm32u5 = { path = "../../bitbox-mcu-stm32u5" }
+bitbox03 = { path = "../../bitbox03" }
 bitbox-platform-stm32u5 = { path = "../../bitbox-platform-stm32u5" }
 bitbox-debug = { path = "../../bitbox-debug" }
 cortex-m-rt = "0.7"

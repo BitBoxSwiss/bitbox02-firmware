@@ -157,6 +157,7 @@ dependencies = [
  "bitbox-board-stm32u5a9j-dk-sys",
  "bitbox-platform-stm32u5",
  "bitbox-platform-stm32u5-sys",
+ "embassy-stm32",
 ]
 
 [[package]]
@@ -178,6 +179,7 @@ name = "bitbox-board-testboard"
 version = "0.1.0"
 dependencies = [
  "bitbox-platform-stm32u5",
+ "embassy-stm32",
 ]
 
 [[package]]
@@ -295,6 +297,13 @@ dependencies = [
  "sha2",
  "x25519-dalek",
  "zeroize",
+]
+
+[[package]]
+name = "bitbox-npm1300"
+version = "0.1.0"
+dependencies = [
+ "embedded-hal 1.0.0",
 ]
 
 [[package]]
@@ -509,6 +518,8 @@ dependencies = [
  "bip39",
  "bitbox-hal",
  "bitbox-lvgl",
+ "bitbox-npm1300",
+ "embedded-hal 1.0.0",
  "png-decoder",
  "tracing",
  "util",
@@ -567,6 +578,7 @@ dependencies = [
  "bitbox-debug",
  "bitbox-mcu-stm32u5",
  "bitbox-platform-stm32u5",
+ "bitbox03",
  "cortex-m",
  "cortex-m-rt",
  "embedded-alloc",

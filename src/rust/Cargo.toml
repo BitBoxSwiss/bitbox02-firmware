@@ -26,6 +26,7 @@ members = [
     "bitbox-lvgl-sys",
     "bitbox-mcu-stm32u5",
     "bitbox-noise",
+    "bitbox-npm1300",
     "bitbox-platform-host",
     "bitbox-platform-stm32u5",
     "bitbox-platform-stm32u5-sys",
@@ -50,6 +51,7 @@ members = [
 resolver = "2"
 
 [workspace.dependencies]
+embedded-hal = "1.0.0"
 bitcoin = { version = "0.32.7", default-features = false, features = ["secp-recovery"] }
 cortex-m = { version = "0.7.7", features = ["critical-section-single-core"] }
 

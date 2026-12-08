@@ -74,6 +74,8 @@ struct _i2c_m_async_device {
 	struct _irq_descriptor       irq;
 };
 
+void _i2c_m_async_irq_handler(struct _i2c_m_async_device *device);
+
 /**
  * \name HPL functions
  */

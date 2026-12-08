@@ -9,6 +9,11 @@ description = "Idiomatic rust bindings for C code in bitbox02-firmware"
 license = "Apache-2.0"
 
 [dependencies]
+embedded-hal = "1.0"
+embedded-hal-async = "1.0"
+embassy-futures = "0.1.1"
+embassy-sync = { version = "0.8.0", default-features = false }
+
 bitbox-time = { path = "../bitbox-time" }
 critical-section = { workspace = true }
 embassy-time-driver = { version = "0.2.1", features = ["tick-hz-1_000_000"] }

@@ -9,6 +9,7 @@ description = "Safe Rust bindings for securechip code in BitBox firmware"
 license = "Apache-2.0"
 
 [dependencies]
+embedded-hal-async = "1.0"
 bitbox-hal = { path = "../bitbox-hal" }
 bitbox-core-utils = { path = "../bitbox-core-utils" }
 bitbox-securechip-sys = { path = "../bitbox-securechip-sys" }

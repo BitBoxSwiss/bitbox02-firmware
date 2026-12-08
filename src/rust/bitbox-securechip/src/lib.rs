@@ -99,3 +99,9 @@ mod tests {
         assert_eq!(Error::from_status(-9999), Error::Status(-9999));
     }
 }
+
+#[allow(async_fn_in_trait)]
+pub trait Bus: embedded_hal_async::i2c::I2c {
+    async fn wake(&mut self) -> Result<(), Self::Error>;
+    fn set_bitrate(&mut self, khz: u16);
+}

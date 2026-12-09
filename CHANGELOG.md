@@ -7,6 +7,8 @@ recorded separately.
 ## Firmware
 
 ### Unreleased
+
+### v9.30.0
 - Reject Bitcoin outputs that combine Silent Payments with payment requests
 - Reject master xpub exports at `m/` through the Bitcoin API
 - Allow Bitcoin message signing with external service keypaths starting with unhardened `m/49`

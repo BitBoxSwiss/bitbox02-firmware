@@ -7,7 +7,7 @@ compile_error!(
 
 mod address;
 mod amount;
-mod keypath;
+pub(super) mod keypath;
 pub mod params;
 mod pubrequest;
 mod sighash;

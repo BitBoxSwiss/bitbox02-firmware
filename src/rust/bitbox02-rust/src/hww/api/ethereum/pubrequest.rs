@@ -99,6 +99,7 @@ mod tests {
     #[async_test::test]
     pub async fn test_process_xpub() {
         const EXPECTED_XPUB: &str = "xpub6FNKHYBc1HTwuwZcj4dz7xiG1kN7Hs3v7efYmgtzu1Gv6wJXxaCnFdQDRodbQpJKwdeVBf1RRNHARa6FsUMTCuRe2gKR7xCkSDdnppUp9oW";
+        const XPUB_M45: &str = "xpub67uTYzYstMMVao9Z7sseYh5m9N51ft82f6Wo3Lp773Qxe1JxFFDyP71C3xvo3jZ3p1Cg3xZQ8eqsFBHYEVFZt9iqoTBEcCigcmxF1xgqBPm";
         let request = pb::EthPubRequest {
             output_type: OutputType::Xpub as _,
             keypath: [44 + HARDENED, 60 + HARDENED, 0 + HARDENED, 0].to_vec(),
@@ -110,12 +111,34 @@ mod tests {
 
         // All good.
         mock_unlocked();
-        assert_eq!(
-            process(&mut TestingHal::new(), &request).await,
-            Ok(Response::Pub(pb::PubResponse {
-                r#pub: EXPECTED_XPUB.into()
-            }))
-        );
+        for (keypath, expected_xpub) in [
+            (request.keypath.as_slice(), EXPECTED_XPUB),
+            (&[45 + HARDENED], XPUB_M45),
+        ] {
+            let mut hal = TestingHal::new();
+            let request = pb::EthPubRequest {
+                keypath: keypath.to_vec(),
+                ..request.clone()
+            };
+            assert_eq!(
+                process(&mut hal, &request).await,
+                Ok(Response::Pub(pb::PubResponse {
+                    r#pub: expected_xpub.into()
+                }))
+            );
+            assert!(hal.ui.screens.is_empty());
+            assert_eq!(
+                process(
+                    &mut hal,
+                    &pb::EthPubRequest {
+                        display: true,
+                        ..request
+                    },
+                )
+                .await,
+                Err(Error::InvalidInput)
+            );
+        }
 
         // Wrong keypath (wrong expected coin)
         let mut invalid_request = request.clone();
@@ -147,43 +170,65 @@ mod tests {
             chain_id: 0,
         };
 
-        // All good.
-        mock_unlocked();
-        assert_eq!(
-            process(&mut TestingHal::new(), &request).await,
-            Ok(Response::Pub(pb::PubResponse {
-                r#pub: ADDRESS.into()
-            }))
-        );
+        for (keypath, chain_id, name, expected_address, expected_display_address) in [
+            (
+                request.keypath.as_slice(),
+                request.chain_id,
+                "Ethereum",
+                ADDRESS,
+                DISPLAY_ADDRESS,
+            ),
+            (
+                &[45 + HARDENED, 60, 0, 0, 0],
+                1,
+                "Ethereum",
+                "0xB51950d0370e862c128c9A1cdF264a4e985Db203",
+                "0x B519 50d0 370e 862c 128c 9A1c dF26 4a4e 985D b203",
+            ),
+            (
+                &[45 + HARDENED, 1, 0, 0, 0],
+                11155111,
+                "Sepolia",
+                "0x0B7Da1c495b03BF966596c6a1c3E7929bacFEB87",
+                "0x 0B7D a1c4 95b0 3BF9 6659 6c6a 1c3E 7929 bacF EB87",
+            ),
+        ] {
+            let mut request = pb::EthPubRequest {
+                keypath: keypath.to_vec(),
+                chain_id,
+                ..request.clone()
+            };
 
-        // All good, with display.
-        mock_unlocked();
-        let mut mock_hal = TestingHal::new();
-        assert_eq!(
-            process(
-                &mut mock_hal,
-                &pb::EthPubRequest {
-                    output_type: OutputType::Address as _,
-                    keypath: [44 + HARDENED, 60 + HARDENED, 0 + HARDENED, 0, 0].to_vec(),
-                    coin: pb::EthCoin::Eth as _,
-                    display: true,
-                    contract_address: b"".to_vec(),
-                    chain_id: 0,
-                }
-            )
-            .await,
-            Ok(Response::Pub(pb::PubResponse {
-                r#pub: ADDRESS.into()
-            }))
-        );
-        assert_eq!(
-            mock_hal.ui.screens,
-            vec![Screen::Confirm {
-                title: "Ethereum".into(),
-                body: DISPLAY_ADDRESS.into(),
-                longtouch: false,
-            }]
-        );
+            // All good.
+            mock_unlocked();
+            let mut mock_hal = TestingHal::new();
+            assert_eq!(
+                process(&mut mock_hal, &request).await,
+                Ok(Response::Pub(pb::PubResponse {
+                    r#pub: expected_address.into()
+                }))
+            );
+            assert!(mock_hal.ui.screens.is_empty());
+
+            // All good, with display.
+            mock_unlocked();
+            let mut mock_hal = TestingHal::new();
+            request.display = true;
+            assert_eq!(
+                process(&mut mock_hal, &request).await,
+                Ok(Response::Pub(pb::PubResponse {
+                    r#pub: expected_address.into()
+                }))
+            );
+            assert_eq!(
+                mock_hal.ui.screens,
+                vec![Screen::Confirm {
+                    title: name.into(),
+                    body: expected_display_address.into(),
+                    longtouch: false,
+                }]
+            );
+        }
 
         // All good, with display, unusual keypath.
         mock_unlocked();

@@ -426,8 +426,10 @@ pub async fn validate_eth(
         else {
             return Err(ValidationError::Other);
         };
-        if derivation.keypath.get(1) != Some(&coin_params.bip44_coin)
-            || derivation.keypath != source_keypath
+        if !super::ethereum::keypath::is_valid_keypath_coin(
+            &derivation.keypath,
+            coin_params.slip44(),
+        ) || derivation.keypath != source_keypath
         {
             return Err(ValidationError::Other);
         }
@@ -520,11 +522,10 @@ async fn validate_common(
                         ) {
                             return Err(ValidationError::Other);
                         }
-                        let expected_bip44 = coin_purchase_memo
-                            .coin_type
-                            .checked_add(util::bip32::HARDENED)
-                            .ok_or(ValidationError::Other)?;
-                        if _eth.keypath.get(1) != Some(&expected_bip44) {
+                        if !super::ethereum::keypath::is_valid_keypath_coin(
+                            &_eth.keypath,
+                            coin_purchase_memo.coin_type,
+                        ) {
                             return Err(ValidationError::Other);
                         }
                         let derived_address = super::ethereum::derive_address(
@@ -1071,6 +1072,30 @@ mod tests {
         let mut hal = TestingHal::new();
         user_verify(&mut hal, &request, "0.1 ETH").await.unwrap();
         assert_eq!(hal.ui.screens.len(), 2);
+
+        for (chain_id, coin, address) in [
+            (1, 60, "0xB51950d0370e862c128c9A1cdF264a4e985Db203"),
+            (11155111, 1, "0x0B7Da1c495b03BF966596c6a1c3E7929bacFEB87"),
+        ] {
+            let coin_params = eth_params::get_and_warn_unknown(&mut hal, None, chain_id)
+                .await
+                .unwrap();
+            let keypath = [45 + HARDENED, coin, 0, 0, 0];
+            request.memos[1].memo = Some(memo::Memo::RefundMemo(memo::RefundMemo {
+                address: address.into(),
+                address_derivation: Some(memo::refund_memo::AddressDerivation::Eth(
+                    memo::coin_purchase_memo::EthAddressDerivation {
+                        keypath: keypath.to_vec(),
+                    },
+                )),
+            }));
+            tst_sign_payment_request_eth(coin, &mut request, &value_bytes, deposit);
+            assert!(
+                validate_eth(&mut hal, &coin_params, &keypath, &request, &value, deposit)
+                    .await
+                    .is_ok()
+            );
+        }
     }
 
     #[test]
@@ -2385,6 +2410,35 @@ mod tests {
             .await,
             Err(ValidationError::InvalidSignature)
         ));
+
+        payment_request.memos[0] = make_coin_purchase_memo(
+            60,
+            "0.25 ETH",
+            "0xB51950d0370e862c128c9A1cdF264a4e985Db203",
+            Some(memo::coin_purchase_memo::AddressDerivation::Eth(
+                memo::coin_purchase_memo::EthAddressDerivation {
+                    keypath: vec![45 + util::bip32::HARDENED, 60, 0, 0, 0],
+                },
+            )),
+        );
+        tst_sign_payment_request_eth(
+            params.slip44(),
+            &mut payment_request,
+            &output_value,
+            output_address,
+        );
+        assert!(
+            validate_eth(
+                &mut mock_hal,
+                &params,
+                &source_keypath,
+                &payment_request,
+                &BigUint::from_bytes_le(&output_value),
+                output_address,
+            )
+            .await
+            .is_ok()
+        );
     }
 
     #[cfg(all(feature = "app-litecoin", feature = "app-ethereum"))]

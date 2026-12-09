@@ -13,6 +13,8 @@ recorded separately.
 - Bitcoin: limit xpub exports, multisig account paths, and device-owned policy origins to 15
   keypath components
 - Bitcoin: allow external service message signing keypaths up to 15 components
+- Ethereum: support keypaths `m/45'/60/0/0/0` (mainnet) and `m/45'/1/0/0/0` (testnets)
+  for address display and message/transaction signing, and `m/45'` for xpub export
 
 ### v9.29.0
 - Require wallet-owned refund addresses for SwapKit

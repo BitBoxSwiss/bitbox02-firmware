@@ -1863,7 +1863,7 @@ mod tests {
 
     #[async_test::test]
     async fn test_process_displays_primary_type() {
-        async fn run(primary_type: &'static str) -> Vec<Screen> {
+        async fn run(primary_type: &'static str, keypath: &[u32], chain_id: u64) -> Vec<Screen> {
             mock_unlocked();
             let typed_msg = alloc::rc::Rc::new(TypedMessage::new(
                 vec![
@@ -1881,7 +1881,7 @@ mod tests {
                     },
                 ],
                 primary_type,
-                Object::Struct(vec![Object::BigUint(BigUint::from(1u32))]),
+                Object::Struct(vec![Object::BigUint(BigUint::from(chain_id))]),
                 Object::Struct(vec![Object::BigUint(BigUint::from(42u32))]),
             ));
             {
@@ -1895,8 +1895,8 @@ mod tests {
             let result = process(
                 &mut mock_hal,
                 &pb::EthSignTypedMessageRequest {
-                    chain_id: 1,
-                    keypath: vec![44 + HARDENED, 60 + HARDENED, 0 + HARDENED, 0, 0],
+                    chain_id,
+                    keypath: keypath.to_vec(),
                     types: typed_msg.types.clone(),
                     primary_type: primary_type.into(),
                     host_nonce_commitment: None,
@@ -1908,29 +1908,35 @@ mod tests {
             mock_hal.ui.screens
         }
 
-        let mut authorize_screens = run("Authorize").await;
-        let mut revoke_screens = run("Revoke").await;
+        for (keypath, chain_id) in [
+            ([44 + HARDENED, 60 + HARDENED, 0 + HARDENED, 0, 0], 1),
+            ([45 + HARDENED, 60, 0, 0, 0], 1),
+            ([45 + HARDENED, 1, 0, 0, 0], 11155111),
+        ] {
+            let mut authorize_screens = run("Authorize", &keypath, chain_id).await;
+            let mut revoke_screens = run("Revoke", &keypath, chain_id).await;
 
-        assert_eq!(
-            authorize_screens[1],
-            Screen::Confirm {
-                title: "Message type".into(),
-                body: "Authorize".into(),
-                longtouch: false,
-            }
-        );
-        assert_eq!(
-            revoke_screens[1],
-            Screen::Confirm {
-                title: "Message type".into(),
-                body: "Revoke".into(),
-                longtouch: false,
-            }
-        );
+            assert_eq!(
+                authorize_screens[1],
+                Screen::Confirm {
+                    title: "Message type".into(),
+                    body: "Authorize".into(),
+                    longtouch: false,
+                }
+            );
+            assert_eq!(
+                revoke_screens[1],
+                Screen::Confirm {
+                    title: "Message type".into(),
+                    body: "Revoke".into(),
+                    longtouch: false,
+                }
+            );
 
-        authorize_screens.remove(1);
-        revoke_screens.remove(1);
-        assert_eq!(authorize_screens, revoke_screens);
+            authorize_screens.remove(1);
+            revoke_screens.remove(1);
+            assert_eq!(authorize_screens, revoke_screens);
+        }
     }
 
     /// Test computation of the domain separator, which is `hashStruct(domain)`.

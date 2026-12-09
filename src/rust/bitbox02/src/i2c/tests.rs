@@ -16,7 +16,7 @@ struct State {
     buffer: Vec<u8>,
     transfers: Vec<(bool, bool, Vec<u8>)>,
     cancelled: bool,
-    low: bool,
+    wake_levels: Vec<bool>,
     pending: bool,
     source: usize,
 }
@@ -65,7 +65,7 @@ pub(super) mod ffi {
         });
     }
     pub unsafe fn async_i2c_wake(low: bool) {
-        STATE.with_borrow_mut(|state| state.low = low);
+        STATE.with_borrow_mut(|state| state.wake_levels.push(low));
     }
 }
 
@@ -149,16 +149,16 @@ async fn test_transaction_nack() {
 }
 
 #[async_test::test]
-async fn test_wake_cancel_restores_pin() {
+async fn test_wake_completes_without_yielding() {
     STATE.set(State::default());
     let mut driver = I2c::new();
     {
         let mut future = pin!(driver.wake());
         let mut cx = Context::from_waker(Waker::noop());
-        assert_eq!(future.as_mut().poll(&mut cx), Poll::Pending);
-        STATE.with_borrow(|state| assert!(state.low));
+        assert_eq!(future.as_mut().poll(&mut cx), Poll::Ready(Ok(())));
+        STATE.with_borrow(|state| assert_eq!(state.wake_levels, [true, false]));
     }
-    STATE.with_borrow(|state| assert!(!state.low));
+    STATE.with_borrow(|state| assert_eq!(state.wake_levels, [true, false]));
 }
 
 #[async_test::test]

@@ -126,7 +126,7 @@ impl bitbox_securechip::Bus for I2c {
         }
         let _guard = WakeGuard;
         unsafe { ffi::async_i2c_wake(true) };
-        bitbox_time::Timer.delay_us(100).await;
+        crate::delay(core::time::Duration::from_micros(70));
         Ok(())
     }
 

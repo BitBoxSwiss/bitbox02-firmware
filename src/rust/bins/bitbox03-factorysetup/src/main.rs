@@ -10,10 +10,11 @@ use bitbox_board_testboard as board;
 use bitbox_mcu_stm32u5 as _;
 use bitbox_platform_stm32u5::flash::{self, BootAddressConfig};
 use bitbox_platform_stm32u5_sys as ffi;
+use bitbox03_memory as memory;
 use core::panic::PanicInfo;
 use cortex_m_rt::entry;
 
-const BOOT0_ADDR: u32 = board::memory::BOOT0_ADDR as u32;
+const BOOT0_ADDR: u32 = memory::BOOT0_ADDR as u32;
 const API_REQUEST_LEN: usize = 512;
 const ECHO_PREFIX: &[u8] = b"echo: ";
 

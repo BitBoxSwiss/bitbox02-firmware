@@ -1,0 +1,8 @@
+By signing this file, the signer confirms that the BitBox02 Multi firmware binary built from:
+
+git tag firmware/v9.30.0
+git commit hash 943f863a5e29fbd23788676dc75a106100789406
+
+resulted, at the time of signing, in a firmware binary file with the following sha256sum:
+
+c9908014296631d01345891b7cbc40fcddb46e34ea1548710ddb8e99a2a0e7a0

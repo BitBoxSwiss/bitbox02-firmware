@@ -1,0 +1,8 @@
+By signing this file, the signer confirms that the BitBox02 Bitcoin-only firmware binary built from:
+
+git tag firmware/v9.29.0
+git commit hash 0e94aae3df49b0948d95cb20c39eaca365d4b653
+
+resulted, at the time of signing, in a firmware binary file with the following sha256sum:
+
+7c6df8c69badaf10892e15ff6803070fd3fc25946cf9c584d3c35843f08dabc1

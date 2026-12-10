@@ -33,6 +33,7 @@ fn truncate_body(body: &str) -> Zeroizing<String> {
 pub(super) fn body_font(kind: ConfirmKind) -> lvgl::LvFont {
     match kind {
         ConfirmKind::PairingCode => lvgl::fonts::JETBRAINS_MONO_BOLD_48,
+        ConfirmKind::Address => lvgl::fonts::JETBRAINS_MONO_REGULAR_32,
         ConfirmKind::Default | ConfirmKind::Passphrase => lvgl::fonts::INTER_REGULAR_32,
     }
 }
@@ -242,6 +243,25 @@ mod tests {
         assert_eq!(code_area.y2 - code_area.y1 + 1, 2 * font.line_height());
         assert!(is_text_centered(&code));
         assert_eq!(label_text(code), "LEUJX W53W2\n3I5DY SP5E2");
+    }
+
+    #[test]
+    fn test_build_confirm_screen_address() {
+        let _lock = lock_and_init();
+        let harness = Harness::new(&ConfirmParams {
+            title: "Bitcoin",
+            body: "bc1q w508 d6qe jxtd g4y5 r3za rvar y0c5 xw7k v8f3 t4",
+            kind: ConfirmKind::Address,
+            ..Default::default()
+        });
+
+        let address = harness.body_container().child(0).unwrap();
+        let font = lvgl::fonts::JETBRAINS_MONO_REGULAR_32;
+        assert_eq!(text_font(&address), font.as_ptr());
+        assert!(!is_text_centered(&address));
+        // Four 4-character groups fit per line, so the 11 groups take three lines.
+        let area = coords(&address);
+        assert_eq!(area.y2 - area.y1 + 1, 3 * font.line_height());
     }
 
     #[test]

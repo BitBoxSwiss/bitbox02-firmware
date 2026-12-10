@@ -41,6 +41,8 @@ pub enum ConfirmKind {
     Default,
     PairingCode,
     Passphrase,
+    /// A coin address. The BitBox03 renders it in a monospace font; the BitBox02 ignores it.
+    Address,
 }
 
 #[derive(Default)]

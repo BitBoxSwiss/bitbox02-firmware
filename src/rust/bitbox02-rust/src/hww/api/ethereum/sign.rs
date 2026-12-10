@@ -7,7 +7,7 @@ use super::params::Params;
 use super::pb;
 use super::sighash::DataProducer;
 use super::truncating_hex_preview_byte_cap;
-use crate::hal::ui::ConfirmParams;
+use crate::hal::ui::{ConfirmKind, ConfirmParams};
 
 use crate::hal::Ui;
 use crate::i18n::I18n as _;
@@ -371,6 +371,7 @@ async fn verify_erc20_transaction(
                 title: &title,
                 body: &contract_address_display,
                 scrollable: true,
+                kind: ConfirmKind::Address,
                 accept_is_nextarrow: true,
                 ..Default::default()
             })

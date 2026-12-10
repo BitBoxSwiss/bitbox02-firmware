@@ -66,7 +66,7 @@ def build_image(config: Config, image: str) -> None:
     run([str(ROOT / "scripts/bootstrap-cargo-config")])
     # Execute Cargo from src/rust so it loads the vendored dependency configuration.
     suffix = "-release" if profile == "release" else ""
-    board = "stm32u5g9j-tb" if config.board == "testboard" else "stm32u5a9j-dk"
+    board = "testboard" if config.board == "testboard" else "stm32u5a9j-dk"
     run(
         [
             "cargo",

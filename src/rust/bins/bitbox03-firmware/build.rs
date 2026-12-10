@@ -54,7 +54,7 @@ fn generate_header_object(manifest_dir: &Path, out_dir: &Path, repo_root: &Path)
 fn main() {
     let target = std::env::var("TARGET").expect("TARGET not set");
     if target.starts_with("thumb") {
-        if cfg!(feature = "board-stm32u5a9j-dk") == cfg!(feature = "board-stm32u5g9j-tb") {
+        if cfg!(feature = "board-stm32u5a9j-dk") == cfg!(feature = "board-testboard") {
             panic!("select exactly one BitBox03 board feature")
         }
 

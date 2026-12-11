@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: Apache-2.0
+
+use alloc::rc::Rc;
+use bitbox_hal::{Hal, Ui as _};
+use bitbox_lvgl::{
+    LvDisplay, LvDisplayRenderMode,
+    indev::touchscreen::{TouchScreen, TouchScreenEvent},
+};
+use bitbox_platform_stm32u5::{
+    display::{Buffer, Display, Error, HEIGHT, WIDTH},
+    touch::Touch,
+};
+use core::cell::RefCell;
+
+extern "C" fn lvgl_tick() -> u32 {
+    bitbox_platform_stm32u5::tick_ms()
+}
+
+pub(super) fn init() {
+    bitbox_lvgl::system::init();
+    bitbox_lvgl::tick::set_cb(Some(lvgl_tick));
+    bitbox_lvgl::log::register_print_cb(|level, message| {
+        log::info!(
+            "LVGL {level:?}: {}",
+            message
+                .to_str()
+                .unwrap_or("invalid UTF-8")
+                .trim_end_matches(['\r', '\n'])
+        );
+    });
+}
+
+pub(super) struct Ui {
+    driver: Rc<RefCell<Display>>,
+    lvgl: LvDisplay,
+    touch: Option<Touch>,
+    touchscreen: TouchScreen,
+    last_display_status: u32,
+}
+
+impl Ui {
+    pub(super) fn new(display: Result<Display, Error>, touch: Option<Touch>) -> Option<Self> {
+        let mut driver = match display {
+            Ok(driver) => driver,
+            Err(error) => {
+                log::error!("Display initialization failed: {error:?}; continuing without display");
+                return None;
+            }
+        };
+        let [back, front] = driver.take_framebuffers().unwrap();
+        let addresses = [back.as_ptr() as usize, front.as_ptr() as usize];
+        let lvgl = LvDisplay::new(WIDTH as i32, HEIGHT as i32).unwrap();
+        lvgl.delete_refresh_timer();
+        lvgl.set_buffers(
+            back,
+            Some(front),
+            LvDisplayRenderMode::LV_DISPLAY_RENDER_MODE_DIRECT,
+        )
+        .unwrap();
+        let driver = Rc::new(RefCell::new(driver));
+        let flush_driver = Rc::clone(&driver);
+        lvgl.set_flush_cb(move |display, _area, pixels| {
+            if display.flush_is_last() {
+                let buffer = if pixels as usize == addresses[0] {
+                    Buffer::First
+                } else {
+                    assert_eq!(pixels as usize, addresses[1]);
+                    Buffer::Second
+                };
+                if let Err(error) = flush_driver.borrow_mut().present(buffer) {
+                    log::error!("Display stopped: {error:?}");
+                }
+            }
+        });
+        let mut hal = bitbox03::BitBox03::new();
+        hal.init(lvgl);
+        hal.ui().switch_to_logo();
+        Some(Self {
+            driver,
+            lvgl: LvDisplay::get_default().unwrap(),
+            touch,
+            touchscreen: TouchScreen::new(),
+            last_display_status: bitbox_platform_stm32u5::tick_ms(),
+        })
+    }
+
+    pub(super) fn poll(&mut self) {
+        if let Some(touch) = &mut self.touch
+            && let Some(event) = touch.poll()
+        {
+            self.touchscreen.push(TouchScreenEvent {
+                x: i32::from(event.x),
+                y: i32::from(event.y),
+                pressed: event.pressed,
+            });
+        }
+        bitbox_lvgl::timer::handler();
+        let refresh = match self.driver.borrow_mut().poll_vsync() {
+            Ok(ready) => ready,
+            Err(error) => {
+                log::error!("Display stopped: {error:?}");
+                false
+            }
+        };
+        if refresh {
+            self.driver.borrow_mut().begin_frame();
+            self.lvgl.refresh_now();
+        }
+        let now = bitbox_platform_stm32u5::tick_ms();
+        if now.wrapping_sub(self.last_display_status) >= 5000 {
+            self.driver.borrow_mut().log_status();
+            self.last_display_status = now;
+        }
+    }
+}

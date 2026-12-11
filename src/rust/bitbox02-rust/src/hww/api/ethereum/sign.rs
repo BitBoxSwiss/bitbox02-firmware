@@ -672,7 +672,7 @@ pub async fn _process(
         // Engage in the anti-klepto protocol if the host sends a host nonce commitment.
         Some(pb::AntiKleptoHostNonceCommitment { commitment }) => {
             let signer_commitment = crate::secp256k1::secp256k1_nonce_commit(
-                &keystore::secp256k1_get_private_key(hal, request.keypath())
+                keystore::secp256k1_get_private_key(hal, request.keypath())
                     .await?
                     .as_slice()
                     .try_into()
@@ -694,7 +694,7 @@ pub async fn _process(
         None => [0; 32],
     };
     let sign_result = crate::secp256k1::secp256k1_sign(
-        &keystore::secp256k1_get_private_key(hal, request.keypath())
+        keystore::secp256k1_get_private_key(hal, request.keypath())
             .await?
             .as_slice()
             .try_into()

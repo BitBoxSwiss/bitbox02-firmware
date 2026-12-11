@@ -1,5 +1,21 @@
 // SPDX-License-Identifier: Apache-2.0
 
+use p256::ecdsa::signature::hazmat::{PrehashSigner, PrehashVerifier};
+use p256::ecdsa::{Signature, SigningKey, VerifyingKey};
+
+pub fn verify_prehash(
+    public_key: &[u8; 64],
+    digest: &[u8; 32],
+    signature: &[u8; 64],
+) -> Result<(), ()> {
+    let point = p256::Sec1Point::from_untagged_bytes(public_key.into());
+    let verifying_key = VerifyingKey::from_sec1_point(&point).map_err(|_| ())?;
+    let signature = Signature::from_slice(signature).map_err(|_| ())?;
+    verifying_key
+        .verify_prehash(digest, &signature)
+        .map_err(|_| ())
+}
+
 /// Derive the public key of a ECC NIST-P256 private key.
 /// private_key must be 32 bytes, public_key_out must be 64 bytes.
 #[unsafe(no_mangle)]
@@ -18,23 +34,37 @@ pub extern "C" fn rust_p256_pubkey(
 /// Signs a msg using ECC-DSA NIST-P256.
 /// private_key must be 32 bytes.
 /// msg must be 32 bytes digest and is signed directly without further hashing.
-/// sig_out must be 64 bytes.
+/// sig_out must be 64 bytes and is written only on success.
 #[unsafe(no_mangle)]
 pub extern "C" fn rust_p256_sign(
     private_key: crate::bytes::Bytes,
     msg: crate::bytes::Bytes,
     mut sig_out: crate::bytes::BytesMut,
-) {
-    use p256::ecdsa::{Signature, SigningKey, signature::hazmat::PrehashSigner};
-    let signing_key = SigningKey::from_slice(private_key.as_ref()).unwrap();
-    let signature: Signature = signing_key.sign_prehash(msg.as_ref()).unwrap();
+) -> bool {
+    let digest = msg.as_ref();
+    let (verifying_key, signature) = {
+        let Ok(signing_key) = SigningKey::from_slice(private_key.as_ref()) else {
+            return false;
+        };
+        (
+            *signing_key.verifying_key(),
+            signing_key.sign_prehash(digest),
+        )
+    };
+    let Ok(signature): Result<Signature, _> = signature else {
+        return false;
+    };
+    if verifying_key.verify_prehash(digest, &signature).is_err() {
+        return false;
+    }
     sig_out.as_mut().copy_from_slice(&signature.to_bytes());
+    true
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sha2::{Digest, Sha256};
+    use bitcoin::hashes::{Hash, sha256};
 
     #[test]
     fn test_rust_p256_pubkey() {
@@ -66,16 +96,29 @@ mod tests {
         // ecdsa.SigningKey.from_string(privkey, curve=ecdsa.curves.NIST256p).verifying_key.verify(sig, b"msg", hashfunc=hashlib.sha256)
 
         let privkey = b"\x50\x3e\x32\xee\xb9\xca\xb8\x67\x3f\x78\x47\xc0\x47\xfa\x57\xad\x2b\xe0\x48\x5d\x07\x59\x94\x84\x13\xcc\x8c\x00\x2b\x52\x9f\xe4";
-        let msg = Sha256::digest(b"msg");
+        let msg = sha256::Hash::hash(b"msg").to_byte_array();
         let mut sig = [0u8; 64];
-        rust_p256_sign(
+        assert!(rust_p256_sign(
             unsafe { crate::bytes::rust_util_bytes(privkey.as_ptr(), privkey.len()) },
             unsafe { crate::bytes::rust_util_bytes(msg.as_ptr(), msg.len()) },
             unsafe { crate::bytes::rust_util_bytes_mut(sig.as_mut_ptr(), sig.len()) },
-        );
+        ));
         assert_eq!(
             hex::encode(sig),
             "5a1f4c00a5104edd39fc8f55863b04a82c662c56448a10c3a35fd4d0decb9d8a8240cbcdd251c6d76d78981b14092c01466c90ad7e1c699f2c5e11523ec6df8c",
         );
+    }
+
+    #[test]
+    fn test_rust_p256_sign_invalid_key() {
+        let privkey = [0; 32];
+        let msg = [0x88; 32];
+        let mut sig = [0; 64];
+        assert!(!rust_p256_sign(
+            unsafe { crate::bytes::rust_util_bytes(privkey.as_ptr(), privkey.len()) },
+            unsafe { crate::bytes::rust_util_bytes(msg.as_ptr(), msg.len()) },
+            unsafe { crate::bytes::rust_util_bytes_mut(sig.as_mut_ptr(), sig.len()) },
+        ));
+        assert_eq!(sig, [0; 64]);
     }
 }

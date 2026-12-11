@@ -14,7 +14,7 @@ pub mod name;
 pub mod strings;
 
 #[cfg(feature = "p256")]
-mod p256;
+pub mod p256;
 #[cfg(feature = "sha2")]
 pub mod sha2;
 

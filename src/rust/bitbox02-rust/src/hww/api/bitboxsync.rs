@@ -406,9 +406,13 @@ async fn confirm_join_request(
     Ok(())
 }
 
-fn sign_payload(keys: &IdentityKeys, payload: &[u8]) -> [u8; SIGNATURE_LEN] {
+fn sign_payload(keys: &IdentityKeys, payload: &[u8]) -> Result<[u8; SIGNATURE_LEN], Error> {
     let expanded_secret_key = ed25519::expanded_secret_key_from_seed(&keys.auth_seed);
-    ed25519::sign_with_expanded_secret_key(&expanded_secret_key, payload).signature
+    let result = ed25519::sign_with_expanded_secret_key(&expanded_secret_key, payload)?;
+    if result.public_key.as_bytes() != &keys.auth_public_key {
+        return Err(Error::Generic);
+    }
+    Ok(result.signature)
 }
 
 fn signature_response(signature: [u8; SIGNATURE_LEN]) -> Response {
@@ -612,7 +616,7 @@ pub async fn process(
                     ..Default::default()
                 })
                 .await?;
-            Ok(signature_response(sign_payload(&keys, &payload)))
+            Ok(signature_response(sign_payload(&keys, &payload)?))
         }
         pb::bit_box_sync_request::Request::SignRefreshIntent(request) => {
             let payload = refresh_intent(&request.challenge, &keys)?;
@@ -624,7 +628,7 @@ pub async fn process(
                     ..Default::default()
                 })
                 .await?;
-            Ok(signature_response(sign_payload(&keys, &payload)))
+            Ok(signature_response(sign_payload(&keys, &payload)?))
         }
         pb::bit_box_sync_request::Request::SignRevokeAllTokensIntent(request) => {
             let payload = revoke_all_tokens_intent(&request.challenge, &keys)?;
@@ -636,7 +640,7 @@ pub async fn process(
                     ..Default::default()
                 })
                 .await?;
-            Ok(signature_response(sign_payload(&keys, &payload)))
+            Ok(signature_response(sign_payload(&keys, &payload)?))
         }
         pb::bit_box_sync_request::Request::SignCreateNamespaceInviteIntent(request) => {
             let payload = create_namespace_invite_intent(request, &keys)?;
@@ -650,7 +654,7 @@ pub async fn process(
                 request.max_accepted,
             )
             .await?;
-            Ok(signature_response(sign_payload(&keys, &payload)))
+            Ok(signature_response(sign_payload(&keys, &payload)?))
         }
         pb::bit_box_sync_request::Request::SignJoinRequestIntent(request) => {
             let payload = join_request_payload(request, &keys)?;
@@ -664,7 +668,7 @@ pub async fn process(
                 request.expires_at,
             )
             .await?;
-            Ok(signature_response(sign_payload(&keys, &payload)))
+            Ok(signature_response(sign_payload(&keys, &payload)?))
         }
         pb::bit_box_sync_request::Request::UnwrapNamespaceDek(request) => {
             // Deliberately no confirmation prompt: an unlocked BitBox being present is sufficient
@@ -711,6 +715,14 @@ mod tests {
             wrap_secret_key,
             wrap_public_key,
         }
+    }
+
+    #[test]
+    fn test_sign_payload_rejects_mismatched_identity() {
+        let mut keys = fixed_identity_keys();
+        keys.auth_public_key[0] ^= 1;
+        let payload = login_intent(&[42; CHALLENGE_LEN], &keys).unwrap();
+        assert_eq!(sign_payload(&keys, &payload), Err(Error::Generic));
     }
 
     #[test]

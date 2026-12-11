@@ -25,7 +25,7 @@ bitbox-u2fhid = { path = "../bitbox-u2fhid" }
 bitbox-bytequeue = { path = "../bitbox-bytequeue" }
 bitbox-usb-report-queue = { path = "../bitbox-usb-report-queue" }
 bitbox-secp256k1 = { path = "../bitbox-secp256k1" }
-util = { path = "../util" }
+util = { path = "../util", features = ["p256"] }
 erc20_params = { path = "../erc20_params", optional = true }
 bitbox-executor = { path = "../bitbox-executor" }
 binascii = { version = "0.1.4", default-features = false, features = ["encode"] }

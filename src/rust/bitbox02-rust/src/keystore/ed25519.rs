@@ -7,8 +7,8 @@ use bip32_ed25519::{ED25519_EXPANDED_SECRET_KEY_SIZE, Xprv, Xpub};
 
 use bitcoin::hashes::{Hash, HashEngine, Hmac, HmacEngine, sha256, sha512};
 use digest::Digest;
-use ed25519_dalek::VerifyingKey;
-use ed25519_dalek::hazmat::{ExpandedSecretKey, raw_sign};
+use ed25519_dalek::hazmat::{ExpandedSecretKey, raw_sign, raw_verify};
+use ed25519_dalek::{Signature, VerifyingKey};
 
 fn hmac_sha512(key: &[u8], msg: &[u8]) -> [u8; 64] {
     let mut engine = HmacEngine::<sha512::Hash>::new(key);
@@ -89,13 +89,31 @@ pub fn expanded_secret_key_from_seed(seed: &[u8; 32]) -> ExpandedSecretKey {
     ExpandedSecretKey::from_bytes(&hash)
 }
 
-/// Signs `msg` with an expanded Ed25519 secret key using the firmware's compact SHA-512 implementation.
-pub fn sign_with_expanded_secret_key(secret_key: &ExpandedSecretKey, msg: &[u8]) -> SignResult {
-    let public_key = VerifyingKey::from(secret_key);
-    SignResult {
-        signature: raw_sign::<Sha512>(secret_key, msg, &public_key).to_bytes(),
-        public_key,
+fn verify_signature(
+    public_key: &VerifyingKey,
+    msg: &[u8],
+    signature: &Signature,
+) -> Result<(), ()> {
+    // Apply Dalek's strict point checks while using the firmware's compact SHA-512.
+    let r = VerifyingKey::from_bytes(signature.r_bytes()).map_err(|_| ())?;
+    if r.is_weak() || public_key.is_weak() {
+        return Err(());
     }
+    raw_verify::<Sha512>(public_key, msg, signature).map_err(|_| ())
+}
+
+/// Signs `msg` with an expanded Ed25519 secret key using the firmware's compact SHA-512 implementation.
+pub fn sign_with_expanded_secret_key(
+    secret_key: &ExpandedSecretKey,
+    msg: &[u8],
+) -> Result<SignResult, ()> {
+    let public_key = VerifyingKey::from(secret_key);
+    let signature = raw_sign::<Sha512>(secret_key, msg, &public_key);
+    verify_signature(&public_key, msg, &signature)?;
+    Ok(SignResult {
+        signature: signature.to_bytes(),
+        public_key,
+    })
 }
 
 pub async fn sign(
@@ -105,7 +123,7 @@ pub async fn sign(
 ) -> Result<SignResult, ()> {
     let xprv = get_xprv(hal, keypath).await?;
     let secret_key = ExpandedSecretKey::from_bytes(&xprv.expanded_secret_key());
-    Ok(sign_with_expanded_secret_key(&secret_key, msg))
+    sign_with_expanded_secret_key(&secret_key, msg)
 }
 
 #[cfg(test)]
@@ -289,5 +307,30 @@ mod tests {
                 "6c9bc40e34e2a9b7885eec72c060ba769fe3a74c9b144bbf63f4d54ea666043134250eb27dd34228475d7c6b5432d73742f4b5a098f465ba101e90d100356801"
             )
         );
+    }
+
+    #[test]
+    fn test_verify_signature() {
+        let key = expanded_secret_key_from_seed(&[0x42; 32]);
+        let result = sign_with_expanded_secret_key(&key, b"message").unwrap();
+        let signature = Signature::from_bytes(&result.signature);
+        assert!(verify_signature(&result.public_key, b"different message", &signature).is_err());
+
+        let mut corrupted = result.signature;
+        corrupted[32] ^= 1;
+        assert!(
+            verify_signature(
+                &result.public_key,
+                b"message",
+                &Signature::from_bytes(&corrupted)
+            )
+            .is_err()
+        );
+
+        let mut identity = [0; 32];
+        identity[0] = 1;
+        let weak_key = VerifyingKey::from_bytes(&identity).unwrap();
+        let weak_signature = Signature::from_components(identity, [0; 32]);
+        assert!(verify_signature(&weak_key, b"message", &weak_signature).is_err());
     }
 }

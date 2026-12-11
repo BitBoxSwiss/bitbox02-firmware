@@ -894,11 +894,12 @@ pub async fn secp256k1_schnorr_sign(
     let aux_rand = bitbox_core_utils::random::random_32_bytes_from_hal(hal)
         .await
         .map_err(|_| ())?;
-    let sig = SECP256K1.sign_schnorr_with_aux_rand(
-        &bitcoin::secp256k1::Message::from_digest(*msg),
-        &keypair,
-        &aux_rand,
-    );
+    let message = bitcoin::secp256k1::Message::from_digest(*msg);
+    let public_key = keypair.x_only_public_key().0;
+    let sig = SECP256K1.sign_schnorr_with_aux_rand(&message, &keypair, &aux_rand);
+    SECP256K1
+        .verify_schnorr(&sig, &message, &public_key)
+        .map_err(|_| ())?;
     Ok(sig.serialize())
 }
 

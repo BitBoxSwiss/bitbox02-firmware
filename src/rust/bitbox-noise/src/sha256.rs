@@ -3,13 +3,13 @@
 // Adapter derived from noise-rust-crypto 0.6.2, originally licensed under the Unlicense.
 // https://github.com/sopium/noise-rust/blob/36bc85bd05db04b0d469843275ccafd848cddb99/noise-rust-crypto/src/lib.rs
 
+use digest::Digest;
 use noise_protocol::{Hash, U8Array};
-use sha2::Digest;
 
 use crate::sensitive::Sensitive;
 
 #[derive(Default, Clone)]
-pub struct Sha256(sha2::Sha256);
+pub struct Sha256(util::sha256::Sha256);
 
 impl Hash for Sha256 {
     fn name() -> &'static str {

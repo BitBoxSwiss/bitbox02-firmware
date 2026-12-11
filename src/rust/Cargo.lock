@@ -205,7 +205,6 @@ dependencies = [
  "bitbox-platform-host",
  "digest",
  "hex_lit",
- "sha2",
  "util",
  "zeroize",
 ]
@@ -292,9 +291,11 @@ dependencies = [
  "bitbox-hal",
  "chacha20poly1305",
  "cipher",
+ "digest",
  "hex_lit",
  "noise-protocol",
  "sha2",
+ "util",
  "x25519-dalek",
  "zeroize",
 ]
@@ -2154,6 +2155,8 @@ dependencies = [
  "bitcoin",
  "cortex-m",
  "critical-section",
+ "digest",
+ "ecdsa",
  "hex",
  "hex_lit",
  "hmac",

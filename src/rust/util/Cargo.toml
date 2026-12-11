@@ -12,9 +12,11 @@ num-bigint = { workspace = true, default-features = false }
 rtt-target = { version = "0.6.2", optional = true }
 cortex-m = { workspace = true }
 hex = {workspace = true}
-sha2 = { workspace = true, optional = true }
+digest = { workspace = true }
+sha2 = { workspace = true }
 hmac = { workspace = true }
 p256 = { version = "0.14.0", default-features = false, features = ["arithmetic", "ecdsa"], optional = true }
+ecdsa = { version = "0.17.0", default-features = false, features = ["algorithm"], optional = true }
 bitcoin = { workspace = true }
 critical-section = { workspace = true }
 zeroize = { workspace = true }
@@ -24,6 +26,10 @@ time = { version = "0.3.55", default-features = false }
 hex_lit = { workspace = true }
 
 [features]
+# Opt in only for images that already need Bitcoin's SHA-256 implementation.
+bitcoin-sha256 = []
+p256 = ["dep:p256", "dep:ecdsa"]
+sha2 = []
 rtt = ["dep:rtt-target"]
 testing = ["critical-section/std"]
 c-unit-testing = ["critical-section/std"]

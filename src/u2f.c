@@ -312,13 +312,14 @@ USE_RESULT static bool _keyhandle_gen(
     uint8_t* privkey,
     uint8_t* mac)
 {
-    uint8_t hmac_in[U2F_APPID_SIZE + U2F_NONCE_LENGTH];
     uint8_t seed[32] = {0};
     UTIL_CLEANUP_32(seed);
     if (!rust_keystore_get_u2f_seed(rust_util_bytes_mut(seed, sizeof(seed)))) {
         return false;
     }
 
+    uint8_t hmac_in[U2F_APPID_SIZE + U2F_NONCE_LENGTH];
+    UTIL_CLEANUP_64(hmac_in);
     // Concatenate AppId and Nonce as input for the first HMAC round
     memcpy(hmac_in, appId, U2F_APPID_SIZE);
     memcpy(hmac_in + U2F_APPID_SIZE, nonce, U2F_NONCE_LENGTH);
@@ -473,7 +474,6 @@ static void _register_wait_refresh(const USB_APDU* apdu, Packet* out_packet)
 
 static void _register_continue(const USB_APDU* apdu, Packet* out_packet)
 {
-    uint8_t privkey[U2F_EC_KEY_SIZE] = {0};
     uint8_t nonce[U2F_NONCE_LENGTH] = {0};
     uint8_t mac[HMAC_SHA256_LEN] = {0};
     uint8_t sig[64] = {0};
@@ -504,6 +504,8 @@ static void _register_continue(const USB_APDU* apdu, Packet* out_packet)
             return;
         }
         random_32_bytes(nonce);
+        uint8_t privkey[U2F_EC_KEY_SIZE] = {0};
+        UTIL_CLEANUP_32(privkey);
         if (!_keyhandle_gen(reg_request->appId, nonce, privkey, mac)) {
             continue;
         }
@@ -584,6 +586,7 @@ static uint16_t _authenticate_verify_key_valid(const USB_APDU* apdu)
     uint8_t nonce[U2F_NONCE_LENGTH];
     uint8_t mac[HMAC_SHA256_LEN];
     uint8_t privkey[U2F_EC_KEY_SIZE];
+    UTIL_CLEANUP_32(privkey);
     const U2F_AUTHENTICATE_REQ* auth_request = (const U2F_AUTHENTICATE_REQ*)apdu->data;
     memcpy(nonce, auth_request->keyHandle + sizeof(mac), sizeof(nonce));
     if (!_keyhandle_gen(auth_request->appId, nonce, privkey, mac)) {
@@ -664,7 +667,6 @@ static void _authenticate_wait_refresh(const USB_APDU* apdu, Packet* out_packet)
 
 static void _authenticate_continue(const USB_APDU* apdu, Packet* out_packet)
 {
-    uint8_t privkey[U2F_EC_KEY_SIZE];
     uint8_t nonce[U2F_NONCE_LENGTH];
     uint8_t mac[HMAC_SHA256_LEN];
     uint8_t sig[64] = {0};
@@ -699,6 +701,8 @@ static void _authenticate_continue(const USB_APDU* apdu, Packet* out_packet)
         return;
     }
 
+    uint8_t privkey[U2F_EC_KEY_SIZE];
+    UTIL_CLEANUP_32(privkey);
     memcpy(nonce, auth_request->keyHandle + sizeof(mac), sizeof(nonce));
     if (!_keyhandle_gen(auth_request->appId, nonce, privkey, mac)) {
         _error(U2F_SW_WRONG_DATA, out_packet);

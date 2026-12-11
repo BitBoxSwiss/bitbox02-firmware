@@ -532,10 +532,13 @@ static void _register_continue(const USB_APDU* apdu, Packet* out_packet)
     uint8_t hash[SHA256_LEN] = {0};
     rust_sha256((uint8_t*)&sig_base, sizeof(sig_base), hash);
 
-    rust_p256_sign(
-        rust_util_bytes(U2F_ATT_PRIV_KEY, sizeof(U2F_ATT_PRIV_KEY)),
-        rust_util_bytes(hash, sizeof(hash)),
-        rust_util_bytes_mut(sig, sizeof(sig)));
+    if (!rust_p256_sign(
+            rust_util_bytes(U2F_ATT_PRIV_KEY, sizeof(U2F_ATT_PRIV_KEY)),
+            rust_util_bytes(hash, sizeof(hash)),
+            rust_util_bytes_mut(sig, sizeof(sig)))) {
+        _error(U2F_SW_CONDITIONS_NOT_SATISFIED, out_packet);
+        return;
+    }
 
     uint8_t* resp_sig = response->keyHandleCertSig + response->keyHandleLen + sizeof(U2F_ATT_CERT);
     int der_len = _sig_to_der(sig, resp_sig);
@@ -740,10 +743,13 @@ static void _authenticate_continue(const USB_APDU* apdu, Packet* out_packet)
     uint8_t hash[SHA256_LEN] = {0};
     rust_sha256((uint8_t*)&sig_base, sizeof(sig_base), hash);
 
-    rust_p256_sign(
-        rust_util_bytes(privkey, sizeof(privkey)),
-        rust_util_bytes(hash, sizeof(hash)),
-        rust_util_bytes_mut(sig, sizeof(sig)));
+    if (!rust_p256_sign(
+            rust_util_bytes(privkey, sizeof(privkey)),
+            rust_util_bytes(hash, sizeof(hash)),
+            rust_util_bytes_mut(sig, sizeof(sig)))) {
+        _error(U2F_SW_CONDITIONS_NOT_SATISFIED, out_packet);
+        return;
+    }
     int der_len = _sig_to_der(sig, response->sig);
     size_t auth_packet_len = sizeof(U2F_AUTHENTICATE_RESP) - U2F_MAX_EC_SIG_SIZE + der_len;
 

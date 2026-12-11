@@ -5,8 +5,9 @@
 extern crate alloc;
 
 pub use bitcoin::secp256k1::constants::PUBLIC_KEY_SIZE;
-use bitcoin::secp256k1::ffi::CPtr;
-use bitcoin::secp256k1::{All, Secp256k1};
+use bitcoin::secp256k1::ecdsa::{RecoverableSignature, RecoveryId};
+use bitcoin::secp256k1::ffi::{self as secp_ffi, CPtr};
+use bitcoin::secp256k1::{All, Message, PublicKey, Secp256k1};
 
 use alloc::vec::Vec;
 use core::cell::OnceCell;
@@ -98,6 +99,22 @@ pub struct SignResult {
     pub recid: u8,
 }
 
+impl SignResult {
+    fn verify(&self, message: &Message, public_key: &PublicKey) -> Result<(), ()> {
+        let recid = RecoveryId::from_i32(self.recid.into()).map_err(|_| ())?;
+        let sig = RecoverableSignature::from_compact(&self.signature, recid).map_err(|_| ())?;
+        // Recovering the expected key checks the recovery ID. Recovery also accepts high S.
+        let mut normalized = sig.to_standard();
+        normalized.normalize_s();
+        if normalized.serialize_compact() != self.signature
+            || SECP256K1.recover_ecdsa(message, &sig).map_err(|_| ())? != *public_key
+        {
+            return Err(());
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug)]
 pub struct GlobalContext {
     context: OnceCell<Secp256k1<All>>,
@@ -173,17 +190,50 @@ pub fn secp256k1_sign(
     msg: &[u8; 32],
     host_nonce: Option<&[u8; 32]>,
 ) -> Result<SignResult, ()> {
-    let Some(host_nonce) = host_nonce else {
-        let message = bitcoin::secp256k1::Message::from_digest_slice(msg).map_err(|_| ())?;
-        let secret_key = bitcoin::secp256k1::SecretKey::from_slice(private_key).map_err(|_| ())?;
-        let recoverable_sig = SECP256K1.sign_ecdsa_recoverable(&message, &secret_key);
-        let (recid, signature) = recoverable_sig.serialize_compact();
-        return Ok(SignResult {
-            signature,
-            recid: recid.to_i32().try_into().unwrap(),
-        });
+    let message = Message::from_digest(*msg);
+    let ctx = SECP256K1.ctx().as_ptr();
+    // Borrow the keystore buffer directly to avoid unwiped Rust private-key copies.
+    let mut public_key = MaybeUninit::uninit();
+    if unsafe {
+        secp_ffi::secp256k1_ec_pubkey_create(ctx, public_key.as_mut_ptr(), private_key.as_ptr())
+    } != 1
+    {
+        return Err(());
+    }
+    let public_key = PublicKey::from(unsafe { public_key.assume_init() });
+    let (recid, signature) = if let Some(host_nonce) = host_nonce {
+        anti_exfil_sign(private_key, msg, host_nonce)?
+    } else {
+        let mut sig = secp_ffi::recovery::RecoverableSignature::new();
+        if unsafe {
+            secp_ffi::recovery::secp256k1_ecdsa_sign_recoverable(
+                ctx,
+                &mut sig,
+                msg.as_ptr(),
+                private_key.as_ptr(),
+                secp_ffi::secp256k1_nonce_function_rfc6979,
+                core::ptr::null(),
+            )
+        } != 1
+        {
+            return Err(());
+        }
+        let (recid, signature) = RecoverableSignature::from(sig).serialize_compact();
+        (recid.to_i32(), signature)
     };
+    let result = SignResult {
+        signature,
+        recid: recid.try_into().map_err(|_| ())?,
+    };
+    result.verify(&message, &public_key)?;
+    Ok(result)
+}
 
+fn anti_exfil_sign(
+    private_key: &[u8; 32],
+    msg: &[u8; 32],
+    host_nonce: &[u8; 32],
+) -> Result<(c_int, [u8; 64]), ()> {
     let mut sig = MaybeUninit::<bitcoin::secp256k1::ffi::Signature>::uninit();
     let mut recid: c_int = 0;
     if unsafe {
@@ -201,11 +251,7 @@ pub fn secp256k1_sign(
     }
 
     let sig = bitcoin::secp256k1::ecdsa::Signature::from(unsafe { sig.assume_init() });
-    let signature = sig.serialize_compact();
-    Ok(SignResult {
-        signature,
-        recid: recid.try_into().unwrap(),
-    })
+    Ok((recid, sig.serialize_compact()))
 }
 
 /// Get a commitment to the original nonce before tweaking it with the host nonce. This is part of
@@ -434,6 +480,49 @@ mod tests {
                 .verify_ecdsa(&msg, &recoverable_sig.to_standard(), &expected_pubkey)
                 .is_ok()
         );
+    }
+
+    #[test]
+    fn test_secp256k1_sign_invalid_private_key() {
+        for private_key in [[0; 32], secp256k1::constants::CURVE_ORDER] {
+            for host_nonce in [None, Some(&[0x56; 32])] {
+                assert!(secp256k1_sign(&private_key, &[0x88; 32], host_nonce).is_err());
+            }
+        }
+    }
+
+    #[test]
+    fn test_verify_rejects_invalid_signatures() {
+        let private_key = [0x23; 32];
+        let digest = [0x88; 32];
+        let message = Message::from_digest(digest);
+        let public_key = SecretKey::from_slice(&private_key)
+            .unwrap()
+            .public_key(SECP256K1);
+        let mut result = secp256k1_sign(&private_key, &digest, None).unwrap();
+        result.verify(&message, &public_key).unwrap();
+        assert!(
+            result
+                .verify(&Message::from_digest([0; 32]), &public_key)
+                .is_err()
+        );
+        let other_key = SecretKey::from_slice(&[0x24; 32])
+            .unwrap()
+            .public_key(SECP256K1);
+        assert!(result.verify(&message, &other_key).is_err());
+
+        result.signature[0] ^= 1;
+        assert!(result.verify(&message, &public_key).is_err());
+        result.signature[0] ^= 1;
+        result.recid ^= 1;
+        assert!(result.verify(&message, &public_key).is_err());
+
+        // The flipped recovery ID and high S still recover the original key.
+        let high_s = SecretKey::from_slice(&result.signature[32..])
+            .unwrap()
+            .negate();
+        result.signature[32..].copy_from_slice(high_s.as_ref());
+        assert!(result.verify(&message, &public_key).is_err());
     }
 
     #[test]

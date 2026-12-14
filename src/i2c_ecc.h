@@ -31,7 +31,6 @@ void i2c_ecc_cancel(void);
 
     // Settings
     #define I2C_ECC_ADDR 0xC0
-    #define I2C_ECC_TWLO 70u // tWLO min 60 us
     #define I2C_ECC_TWHI 1550u // tWHI min 1500 us
     #define I2C_ECC_RETRIES 25u
     #define I2C_ECC_RETRY_DELAY 2u

@@ -3,6 +3,7 @@
 #ifndef TESTING
 
     #include "i2c_ecc.h"
+    #include "atecc/wake.h"
     #include "driver_init.h"
     #include "util.h"
     #include <string.h>
@@ -62,21 +63,7 @@ uint8_t i2c_ecc_wake(void)
     uint8_t buf[] = {0x00, 0x00, 0x00, 0x00};
     uint8_t expected[] = {0x04, I2C_ECC_WAKE, 0x33, 0x43};
 
-    // Manually set SDA level
-    gpio_set_pin_direction(PIN_I2C_SDA, GPIO_DIRECTION_OUT);
-    gpio_set_pin_level(PIN_I2C_SDA, 1); // PIN_HIGH);
-    gpio_set_pin_function(PIN_I2C_SDA, GPIO_PIN_FUNCTION_OFF);
-
-    // Hold SDA low for tWLO
-    gpio_set_pin_level(PIN_I2C_SDA, 0);
-    delay_us(I2C_ECC_TWLO);
-
-    // Hold SDA high for tWHI
-    // Return SDA to I2C control
-    gpio_set_pin_level(PIN_I2C_SDA, 1);
-    gpio_set_pin_direction(PIN_I2C_SDA, GPIO_DIRECTION_OFF);
-    gpio_set_pin_pull_mode(PIN_I2C_SDA, GPIO_PULL_OFF);
-    gpio_set_pin_function(PIN_I2C_SDA, PINMUX_PA23D_SERCOM5_PAD0);
+    atecc_wake_pulse();
     delay_us(I2C_ECC_TWHI);
 
     // Read wake up reply

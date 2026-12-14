@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
+#include <atecc/wake.h>
 #include <driver_init.h>
 #include <i2c_ecc.h>
 #include <setjmp.h>
@@ -15,6 +16,14 @@ void __wrap_rust_i2c_ecc_wake(void)
     _wake_count++;
 }
 
+void fake_gpio_set(int pin, const char* attribute, int value)
+{
+    function_called();
+    assert_int_equal(pin, PIN_I2C_SDA);
+    check_expected(attribute);
+    check_expected(value);
+}
+
 void delay_us(uint16_t us)
 {
     function_called();
@@ -25,6 +34,27 @@ void delay_us(uint16_t us)
         fake_sercom.I2CM.INTFLAG.reg = mock_type(uint8_t);
         fake_sercom.I2CM.STATUS.reg = mock_type(uint16_t);
     }
+}
+
+static void _expect_sda(const char* attribute, int value)
+{
+    expect_function_call(fake_gpio_set);
+    expect_string(fake_gpio_set, attribute, attribute);
+    expect_value(fake_gpio_set, value, value);
+}
+
+static void test_atecc_wake_pulse(void** state)
+{
+    _expect_sda("level", 0);
+    _expect_sda("direction", GPIO_DIRECTION_OUT);
+    _expect_sda("function", GPIO_PIN_FUNCTION_OFF);
+    expect_function_call(delay_us);
+    expect_value(delay_us, us, 70);
+    _expect_sda("level", 1);
+    _expect_sda("direction", GPIO_DIRECTION_OFF);
+    _expect_sda("pull", GPIO_PULL_OFF);
+    _expect_sda("function", PINMUX_PA23D_SERCOM5_PAD0);
+    atecc_wake_pulse();
 }
 
 static void test_atecc_wake_read_stale_error(void** state)
@@ -112,6 +142,7 @@ static void test_atecc_transfer(void** state)
 int main(void)
 {
     const struct CMUnitTest tests[] = {
+        cmocka_unit_test(test_atecc_wake_pulse),
         cmocka_unit_test(test_atecc_wake_read_stale_error),
         cmocka_unit_test(test_atecc_cancel_write),
         cmocka_unit_test(test_atecc_cancel_write_stalled),

@@ -146,6 +146,7 @@ else()
     endif()
     if(TEST_NAME STREQUAL "i2c_ecc")
       target_sources(${EXE} PRIVATE
+          ${CMAKE_SOURCE_DIR}/src/atecc/wake.c
           ${CMAKE_SOURCE_DIR}/src/i2c_ecc_async.c
           ${CMAKE_SOURCE_DIR}/test/hardware-fakes/i2c/i2c.c
       )

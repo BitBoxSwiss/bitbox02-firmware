@@ -149,6 +149,7 @@ const SLOT_AUTH: u16 = 1;
 const SLOT_ENCRYPTION: u16 = 2;
 const SLOT_ROLLKEY: u16 = 3;
 const SLOT_KDF: u16 = 4;
+const SLOT_ATTESTATION: u16 = 5;
 
 type Builder = unsafe extern "C" fn(ffi::ATCACommand, *mut ffi::ATCAPacket) -> ffi::ATCA_STATUS;
 
@@ -535,6 +536,43 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
         .map_err(|_| Error::SecureChip(SecureChipError::SC_ERR_SALT))?;
         util::sha2::hmac_sha256_overwrite(salted.as_slice(), &mut stretched);
         Ok(stretched)
+    }
+
+    pub async fn attestation_sign(&mut self, challenge: &[u8; 32]) -> Result<[u8; 64], Error> {
+        self.authorize().await?;
+        self.random_once().await?;
+        self.command(
+            ffi::atNonce,
+            (ffi::BB_NONCE_MODE_PASSTHROUGH | ffi::BB_NONCE_MODE_TARGET_MSGDIGBUF) as u8,
+            0,
+            challenge,
+            1,
+        )
+        .await?;
+        let packet = self
+            .command(
+                ffi::atSign,
+                (ffi::BB_SIGN_MODE_EXTERNAL | ffi::BB_SIGN_MODE_SOURCE_MSGDIGBUF) as u8,
+                SLOT_ATTESTATION,
+                &[],
+                64,
+            )
+            .await?;
+        Ok(packet.0.data[1..65].try_into().unwrap())
+    }
+
+    pub async fn gen_attestation_key(&mut self) -> Result<[u8; 64], Error> {
+        self.authorize().await?;
+        let packet = self
+            .command(
+                ffi::atGenKey,
+                ffi::BB_GENKEY_MODE_PRIVATE as u8,
+                SLOT_ATTESTATION,
+                &[],
+                64,
+            )
+            .await?;
+        Ok(packet.0.data[1..65].try_into().unwrap())
     }
 
     pub async fn monotonic_increments_remaining(&mut self) -> Result<u32, Error> {

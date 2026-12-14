@@ -1,5 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
+const KEYS: bitbox_securechip::atecc::Keys = bitbox_securechip::atecc::Keys {
+    authentication: crate::memory::get_authorization_key,
+    io_protection: crate::memory::get_io_protection_key,
+    encryption: crate::memory::get_encryption_key,
+};
+
 #[cfg_attr(
     any(
         test,

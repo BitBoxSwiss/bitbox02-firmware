@@ -36,10 +36,13 @@ const COUNTER_USES: u32 = 730_500;
 const SLOT_IO_PROTECTION: u16 = 0;
 const SLOT_AUTH: u16 = 1;
 const SLOT_ENCRYPTION: u16 = 2;
-const SLOT_ROLLKEY: u16 = 3;
-const SLOT_KDF: u16 = 4;
 const SLOT_ATTESTATION: u16 = 5;
 const SLOT_U2F: u16 = 9;
+
+pub enum KdfSlot {
+    RollKey = 3,
+    Kdf = 4,
+}
 
 type Builder = unsafe extern "C" fn(ffi::ATCACommand, *mut ffi::ATCAPacket) -> ffi::ATCA_STATUS;
 
@@ -359,7 +362,7 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
 
     async fn kdf_slot(
         &mut self,
-        slot: u16,
+        slot: KdfSlot,
         msg: &[u8; 32],
     ) -> Result<Box<Zeroizing<[u8; 32]>>, Error> {
         self.authorize().await?;
@@ -378,7 +381,7 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
             | ffi::BB_KDF_MODE_TARGET_OUTPUT_ENC
             | ffi::BB_KDF_MODE_ALG_HKDF) as u8;
         let mut packet = self
-            .command(ffi::atKDF, mode, slot, input.as_slice(), 64)
+            .command(ffi::atKDF, mode, slot as u16, input.as_slice(), 64)
             .await?;
         let (encrypted, nonce) = packet.0.data[1..65].split_at_mut(32);
         sdk(unsafe {
@@ -396,7 +399,7 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
     }
 
     pub async fn kdf(&mut self, msg: &[u8; 32]) -> Result<Box<Zeroizing<[u8; 32]>>, Error> {
-        self.kdf_slot(SLOT_KDF, msg).await
+        self.kdf_slot(KdfSlot::Kdf, msg).await
     }
 
     pub async fn stretch_password(
@@ -406,26 +409,10 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
         algo: PasswordStretchAlgo,
     ) -> Result<Box<Zeroizing<[u8; 32]>>, Error> {
         validate_password(password, algo)?;
-        let input = bitbox_core_utils::salt::hash_data(
-            memory,
-            password.as_bytes(),
-            "keystore_seed_access_in",
-        )
-        .map_err(|_| Error::SecureChip(SecureChipError::SC_ERR_SALT))?;
-        // Only the first KDF call may use RollKey because it increments the monotonic counter.
-        let mut stretched = self.kdf_slot(SLOT_ROLLKEY, &input).await?;
-        // The next two calls use the KDF slot, which does not increment the counter.
-        for _ in 0..2 {
-            stretched = self.kdf(&stretched).await?;
-        }
-        let salted = bitbox_core_utils::salt::hash_data(
-            memory,
-            password.as_bytes(),
-            "keystore_seed_access_out",
-        )
-        .map_err(|_| Error::SecureChip(SecureChipError::SC_ERR_SALT))?;
-        util::sha2::hmac_sha256_overwrite(salted.as_slice(), &mut stretched);
-        Ok(stretched)
+        stretch_password(memory, password, async |slot, msg| {
+            self.kdf_slot(slot, msg).await
+        })
+        .await
     }
 
     pub async fn attestation_sign(&mut self, challenge: &[u8; 32]) -> Result<[u8; 64], Error> {
@@ -544,10 +531,11 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
     pub async fn reset_keys(&mut self, random: &mut impl bitbox_hal::Random) -> Result<(), Error> {
         self.authorize().await?;
         self.nonce(&[0; 20]).await?;
-        self.command(ffi::atecc_derivekey, 0, SLOT_ROLLKEY, &[], 1)
+        self.command(ffi::atecc_derivekey, 0, KdfSlot::RollKey as u16, &[], 1)
             .await?;
         let key = self.mixed_random(random).await?;
-        self.write_encrypted(random, SLOT_KDF, &key).await
+        self.write_encrypted(random, KdfSlot::Kdf as u16, &key)
+            .await
     }
 
     pub async fn init_new_password(
@@ -675,6 +663,27 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
         let counter = u32::from_le_bytes(packet.0.data[1..5].try_into().unwrap());
         COUNTER_MAX.checked_sub(counter).ok_or(INVALID_RESPONSE)
     }
+}
+
+pub async fn stretch_password(
+    memory: &mut impl bitbox_hal::Memory,
+    password: &str,
+    mut kdf: impl AsyncFnMut(KdfSlot, &[u8; 32]) -> Result<Box<Zeroizing<[u8; 32]>>, Error>,
+) -> Result<Box<Zeroizing<[u8; 32]>>, Error> {
+    let input =
+        bitbox_core_utils::salt::hash_data(memory, password.as_bytes(), "keystore_seed_access_in")
+            .map_err(|_| Error::SecureChip(SecureChipError::SC_ERR_SALT))?;
+    // Only the first KDF call may use RollKey because it increments the monotonic counter.
+    let mut stretched = kdf(KdfSlot::RollKey, &input).await?;
+    // The next two calls use the KDF slot, which does not increment the counter.
+    for _ in 0..2 {
+        stretched = kdf(KdfSlot::Kdf, &stretched).await?;
+    }
+    let salted =
+        bitbox_core_utils::salt::hash_data(memory, password.as_bytes(), "keystore_seed_access_out")
+            .map_err(|_| Error::SecureChip(SecureChipError::SC_ERR_SALT))?;
+    util::sha2::hmac_sha256_overwrite(salted.as_slice(), &mut stretched);
+    Ok(stretched)
 }
 
 fn validate_password(password: &str, algo: PasswordStretchAlgo) -> Result<(), Error> {

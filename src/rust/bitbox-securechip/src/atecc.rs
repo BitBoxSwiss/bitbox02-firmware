@@ -150,6 +150,7 @@ const SLOT_ENCRYPTION: u16 = 2;
 const SLOT_ROLLKEY: u16 = 3;
 const SLOT_KDF: u16 = 4;
 const SLOT_ATTESTATION: u16 = 5;
+const SLOT_U2F: u16 = 9;
 
 type Builder = unsafe extern "C" fn(ffi::ATCACommand, *mut ffi::ATCAPacket) -> ffi::ATCA_STATUS;
 
@@ -637,6 +638,20 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
         Ok(())
     }
 
+    async fn read_encrypted(
+        &mut self,
+        random: &mut impl bitbox_hal::Random,
+        slot: u16,
+    ) -> Result<Box<Zeroizing<[u8; 32]>>, Error> {
+        let temp = self.encryption_tempkey(random).await?;
+        let packet = self.command(ffi::atRead, 0x82, slot << 3, &[], 32).await?;
+        let mut result = Box::new(Zeroizing::new([0; 32]));
+        for (i, byte) in result.iter_mut().enumerate() {
+            *byte = packet.0.data[i + 1] ^ temp.0.value[i];
+        }
+        Ok(result)
+    }
+
     pub async fn reset_keys(&mut self, random: &mut impl bitbox_hal::Random) -> Result<(), Error> {
         self.authorize().await?;
         self.nonce(&[0; 20]).await?;
@@ -658,6 +673,39 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
             .await
             .map_err(|_| Error::SecureChip(SecureChipError::SC_ATECC_ERR_RESET_KEYS))?;
         self.stretch_password(memory, password, algo).await
+    }
+
+    pub async fn u2f_counter_set(
+        &mut self,
+        random: &mut impl bitbox_hal::Random,
+        counter: u32,
+    ) -> Result<(), Error> {
+        self.update_u2f_counter(random, Some(counter))
+            .await
+            .map(|_| ())
+    }
+
+    pub async fn u2f_counter_inc(
+        &mut self,
+        random: &mut impl bitbox_hal::Random,
+    ) -> Result<u32, Error> {
+        self.update_u2f_counter(random, None).await
+    }
+
+    async fn update_u2f_counter(
+        &mut self,
+        random: &mut impl bitbox_hal::Random,
+        value: Option<u32>,
+    ) -> Result<u32, Error> {
+        let mut block = self.read_encrypted(random, SLOT_U2F).await?;
+        let counter = value
+            .unwrap_or_else(|| u32::from_le_bytes(block[..4].try_into().unwrap()).wrapping_add(1));
+        block[..4].copy_from_slice(&counter.to_le_bytes());
+        self.write_encrypted(random, SLOT_U2F, &block).await?;
+        if self.read_encrypted(random, SLOT_U2F).await? != block {
+            return Err(INVALID_RESPONSE);
+        }
+        Ok(counter)
     }
 
     pub async fn monotonic_increments_remaining(&mut self) -> Result<u32, Error> {

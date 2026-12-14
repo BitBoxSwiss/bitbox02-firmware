@@ -14,6 +14,8 @@ struct Emulator {
     authorized: bool,
     counter: u32,
     fail_kdf: bool,
+    u2f_block: [u8; 32],
+    ignore_u2f_write: bool,
 }
 impl Emulator {
     fn new() -> Self {
@@ -28,6 +30,8 @@ impl Emulator {
             authorized: false,
             counter: 1_366_651,
             fail_kdf: false,
+            u2f_block: [0xab; 32],
+            ignore_u2f_write: false,
         }
     }
     fn reply(&mut self, data: &[u8]) {
@@ -43,6 +47,18 @@ impl Emulator {
         };
         self.response.extend(crc);
     }
+    fn slot_digest(&self, key: &[u8; 32], params: &[u8], data: &[u8; 32]) -> [u8; 32] {
+        let mut input = [0; 96];
+        input[..32].copy_from_slice(key);
+        input[32..36].copy_from_slice(params);
+        input[36] = self.config[12];
+        input[37..39].copy_from_slice(&self.config[..2]);
+        input[64..].copy_from_slice(data);
+        let mut digest = [0; 32];
+        util::sha2::sha256(&input, &mut digest);
+        digest
+    }
+
     fn command(&mut self, bytes: &[u8]) {
         assert_eq!(bytes[0], 3);
         assert_eq!(usize::from(bytes[1]), bytes.len() - 1);
@@ -56,6 +72,30 @@ impl Emulator {
         self.commands.push((opcode, mode, param));
         match opcode {
             0x1b => self.reply(&[0x55; 32]),
+            0x15 => {
+                assert!(self.authorized);
+                assert_eq!(data, hex!("15020200"));
+                self.temp = self.slot_digest(&self.keys[2], data, &self.temp);
+                self.reply(&[0]);
+            }
+            0x02 if mode == 0x82 => {
+                assert_eq!(param, 9 << 3);
+                let encrypted: [u8; 32] =
+                    core::array::from_fn(|i| self.u2f_block[i] ^ self.temp[i]);
+                self.reply(&encrypted);
+            }
+            0x12 if mode == 0xc2 => {
+                assert_eq!(param, 9 << 3);
+                let block = core::array::from_fn(|i| data[i] ^ self.temp[i]);
+                assert_eq!(
+                    data[32..],
+                    self.slot_digest(&self.temp, &bytes[2..6], &block)
+                );
+                if !self.ignore_u2f_write {
+                    self.u2f_block = block;
+                }
+                self.reply(&[0]);
+            }
             0x02 => {
                 assert_eq!(mode, 0x80);
                 let offset = usize::from(param) * 4;
@@ -156,6 +196,42 @@ fn driver() -> Atecc<Emulator, tests::TestTimer> {
             encryption: |out| out.fill(0xa2),
         },
     )
+}
+
+#[async_test::test]
+async fn test_update_u2f_counter() {
+    let mut driver = driver();
+    let mut random = bitbox_platform_host::random::TestingRandom::new();
+    driver.setup().await.unwrap();
+    driver
+        .u2f_counter_set(&mut random, 0x12345678)
+        .await
+        .unwrap();
+    assert_eq!(&driver.i2c.u2f_block[..4], &hex!("78563412"));
+    assert_eq!(
+        driver.u2f_counter_inc(&mut random).await.unwrap(),
+        0x12345679
+    );
+    assert_eq!(&driver.i2c.u2f_block[..4], &hex!("79563412"));
+    driver.u2f_counter_set(&mut random, u32::MAX).await.unwrap();
+    assert_eq!(driver.u2f_counter_inc(&mut random).await.unwrap(), 0);
+    assert_eq!(&driver.i2c.u2f_block[4..], &[0xab; 28]);
+}
+
+#[async_test::test]
+async fn test_update_u2f_counter_checks_readback() {
+    let mut driver = driver();
+    let mut random = bitbox_platform_host::random::TestingRandom::new();
+    driver.setup().await.unwrap();
+    driver.i2c.ignore_u2f_write = true;
+    assert_eq!(
+        driver.u2f_counter_set(&mut random, 42).await,
+        Err(INVALID_RESPONSE)
+    );
+    assert_eq!(
+        driver.u2f_counter_inc(&mut random).await,
+        Err(INVALID_RESPONSE)
+    );
 }
 
 #[async_test::test]

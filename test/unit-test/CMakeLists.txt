@@ -37,6 +37,8 @@ else()
      ""
      atecc
      "-Wl,--gc-sections"
+     i2c_ecc
+     ""
      bootloader_format
      ""
      cleanup
@@ -139,6 +141,18 @@ else()
       target_sources(${EXE} PRIVATE ${CMAKE_SOURCE_DIR}/src/memory/nvmctrl.c)
       target_include_directories(${EXE} BEFORE PRIVATE
           ${CMAKE_CURRENT_SOURCE_DIR}/fakes/nvmctrl
+          ${CMAKE_SOURCE_DIR}/external/asf4-drivers/hal/utils/include
+      )
+    endif()
+    if(TEST_NAME STREQUAL "i2c_ecc")
+      target_sources(${EXE} PRIVATE
+          ${CMAKE_SOURCE_DIR}/src/i2c_ecc_async.c
+          ${CMAKE_SOURCE_DIR}/test/hardware-fakes/i2c/i2c.c
+      )
+      target_compile_options(${EXE} PRIVATE -UTESTING)
+      target_include_directories(${EXE} BEFORE PRIVATE
+          ${CMAKE_SOURCE_DIR}/test/hardware-fakes/i2c
+          ${CMAKE_SOURCE_DIR}/external/asf4-drivers/hal/include
           ${CMAKE_SOURCE_DIR}/external/asf4-drivers/hal/utils/include
       )
     endif()

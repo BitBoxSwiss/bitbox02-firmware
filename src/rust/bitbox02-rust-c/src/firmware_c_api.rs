@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-use core::ffi::c_char;
-use util::bytes::{Bytes, BytesMut};
+use util::bytes::BytesMut;
 
 use bitbox_hal::{
     Hal, Memory,
@@ -28,29 +27,6 @@ pub extern "C" fn rust_main_loop() -> ! {
 #[unsafe(no_mangle)]
 pub extern "C" fn rust_hww_reset_session() {
     bitbox02_rust::hww::reset_session(&mut crate::HalImpl::new());
-}
-
-/// # Safety
-///
-/// `purpose` must be a valid, null-terminated UTF-8 string pointer.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn rust_salt_hash_data(
-    data: Bytes,
-    purpose: *const c_char,
-    mut hash_out: BytesMut,
-) -> bool {
-    let purpose_str = match unsafe { util::strings::str_from_null_terminated_ptr(purpose) } {
-        Ok(purpose) => purpose,
-        Err(()) => return false,
-    };
-    let mut hal = crate::HalImpl::new();
-    match bitbox_core_utils::salt::hash_data(hal.memory(), data.as_ref(), purpose_str) {
-        Ok(hash) => {
-            hash_out.as_mut()[..32].copy_from_slice(hash.as_slice());
-            true
-        }
-        Err(()) => false,
-    }
 }
 
 /// # Safety

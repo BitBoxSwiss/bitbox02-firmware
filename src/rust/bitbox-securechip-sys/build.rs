@@ -133,7 +133,7 @@ pub fn main() -> BuildResult<()> {
         build.file(cryptoauthlib.join(file));
     }
     build
-        .file(src_dir.join("atecc/sdk.c"))
+        .file(src_dir.join("atecc/atecc.c"))
         .compile("bitbox_cryptoauthlib");
 
     let optiga_include_dir = external_dir.join("optiga-trust-m/include");

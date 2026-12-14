@@ -2,9 +2,9 @@
 
 #ifndef TESTING
 
+    #include "i2c_ecc.h"
     #include "driver_init.h"
     #include "hardfault.h"
-    #include "i2c_ecc.h"
     #include "util.h"
     #include <hal_i2c_m_async.h>
     #include <rust/rust.h>

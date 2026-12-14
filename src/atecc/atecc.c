@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-#include "sdk.h"
+#include "atecc.h"
 #include <crypto/atca_crypto_sw_sha2.h>
 #include <string.h>
 

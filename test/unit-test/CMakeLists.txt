@@ -35,8 +35,6 @@ else()
      "-Wl,--wrap=pukcc_sha256_compute,--wrap=nvmctrl_read,--wrap=nvmctrl_read_block_checked,--wrap=nvmctrl_write_block"
      nvmctrl
      ""
-     atecc
-     "-Wl,--gc-sections"
      i2c_ecc
      "-Wl,--wrap=rust_i2c_ecc_wake"
      bootloader_format
@@ -116,13 +114,6 @@ else()
     target_include_directories(${EXE} PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
     )
-    if(TEST_NAME STREQUAL "atecc")
-      target_compile_options(${EXE} PRIVATE -ffunction-sections -fdata-sections)
-      target_include_directories(${EXE} PRIVATE
-          ${CMAKE_SOURCE_DIR}/external
-          ${CMAKE_SOURCE_DIR}/external/cryptoauthlib/lib
-      )
-    endif()
     if(TEST_NAME STREQUAL "bootloader_format")
       target_sources(${EXE} PRIVATE ${CMAKE_SOURCE_DIR}/src/bootloader/bootloader_format.c)
       target_include_directories(${EXE} PRIVATE
@@ -147,7 +138,7 @@ else()
     if(TEST_NAME STREQUAL "i2c_ecc")
       target_sources(${EXE} PRIVATE
           ${CMAKE_SOURCE_DIR}/src/atecc/wake.c
-          ${CMAKE_SOURCE_DIR}/src/i2c_ecc_async.c
+          ${CMAKE_SOURCE_DIR}/src/i2c_ecc.c
           ${CMAKE_SOURCE_DIR}/test/hardware-fakes/i2c/i2c.c
       )
       target_compile_options(${EXE} PRIVATE -UTESTING)

@@ -363,6 +363,8 @@ dependencies = [
  "bitbox-securechip-sys",
  "critical-section",
  "der",
+ "embassy-futures",
+ "embedded-hal-async",
  "grounded",
  "hex_lit",
  "util",

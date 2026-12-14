@@ -2,8 +2,12 @@
 
 use crate::{Error, Model, PasswordStretchAlgo, SecureChipError};
 use alloc::boxed::Box;
-use bitbox_hal::Memory;
-use zeroize::Zeroizing;
+use bitbox_hal::{Memory, Timer};
+use bitbox_securechip_sys as ffi;
+use core::{marker::PhantomData, time::Duration};
+use embassy_futures::select::{Either, select};
+use embedded_hal_async::i2c::{Error as _, ErrorKind, I2c, Operation};
+use zeroize::{Zeroize, Zeroizing};
 
 pub async fn attestation_sign(challenge: &[u8; 32], signature: &mut [u8; 64]) -> Result<(), ()> {
     match unsafe {
@@ -115,5 +119,447 @@ pub fn model() -> Result<Model, ()> {
     match unsafe { bitbox_securechip_sys::atecc_model(model.as_mut_ptr()) } {
         true => Ok(unsafe { model.assume_init() }),
         false => Err(()),
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum BusError {
+    Nack,
+    Bus,
+    Timeout,
+}
+
+impl From<BusError> for Error {
+    fn from(error: BusError) -> Self {
+        match error {
+            BusError::Timeout => TIMEOUT,
+            BusError::Nack | BusError::Bus => Self::Status(ffi::ATCA_STATUS_ATCA_COMM_FAIL as i32),
+        }
+    }
+}
+
+const ADDRESS: u8 = 0x60;
+const TIMEOUT: Error = Error::Status(ffi::ATCA_STATUS_ATCA_RX_TIMEOUT as i32);
+const INVALID_RESPONSE: Error = Error::Status(ffi::ATCA_STATUS_ATCA_RX_FAIL as i32);
+
+type Builder = unsafe extern "C" fn(ffi::ATCACommand, *mut ffi::ATCAPacket) -> ffi::ATCA_STATUS;
+
+struct Packet(Box<ffi::ATCAPacket>);
+
+impl Packet {
+    fn new(mode: u8, param: u16, data: &[u8]) -> Self {
+        let mut packet = Box::<ffi::ATCAPacket>::default();
+        assert!(data.len() <= packet.data.len() - 2);
+        packet.param1 = mode;
+        packet.param2 = param;
+        packet.data[..data.len()].copy_from_slice(data);
+        Self(packet)
+    }
+}
+
+impl Drop for Packet {
+    fn drop(&mut self) {
+        self.0.data.zeroize();
+    }
+}
+
+pub struct Atecc<I, T> {
+    i2c: I,
+    wake_pulse: fn(&mut I),
+    timer: PhantomData<T>,
+    interrupted: bool,
+}
+
+// ATCA_STATUS is an 8-bit enum on ARM and a 32-bit enum on the host.
+#[allow(clippy::unnecessary_cast)]
+fn sdk(status: ffi::ATCA_STATUS) -> Result<(), Error> {
+    if status == ffi::ATCA_STATUS_ATCA_SUCCESS {
+        Ok(())
+    } else {
+        Err(Error::Status(status as i32))
+    }
+}
+
+impl<I: I2c, T: Timer> Atecc<I, T> {
+    pub const fn new(i2c: I, wake_pulse: fn(&mut I)) -> Self {
+        Self {
+            i2c,
+            wake_pulse,
+            timer: PhantomData,
+            interrupted: false,
+        }
+    }
+
+    async fn transfer(&mut self, operation: Operation<'_>) -> Result<(), BusError> {
+        let mut operations = [operation];
+        let transfer = self.i2c.transaction(ADDRESS, &mut operations);
+        let timeout = T::delay_for(Duration::from_millis(100));
+        match select(transfer, timeout).await {
+            Either::First(Ok(())) => Ok(()),
+            Either::First(Err(err)) => match err.kind() {
+                ErrorKind::NoAcknowledge(_) => Err(BusError::Nack),
+                _ => Err(BusError::Bus),
+            },
+            Either::Second(()) => Err(BusError::Timeout),
+        }
+    }
+
+    async fn delay_ms(ms: u32) {
+        T::delay_for(Duration::from_millis(ms.into())).await;
+    }
+
+    async fn wake_and_read(&mut self, response: &mut [u8]) -> Result<(), Error> {
+        (self.wake_pulse)(&mut self.i2c);
+        // tWHI is at least 1500 us. Allow for a partial first millisecond tick.
+        Self::delay_ms(3).await;
+        match self.transfer(Operation::Read(response)).await {
+            Ok(()) => (),
+            Err(BusError::Nack) => {
+                Self::delay_ms(25).await;
+                self.transfer(Operation::Read(response)).await?;
+            }
+            Err(err) => return Err(err.into()),
+        }
+        Ok(())
+    }
+
+    async fn execute(&mut self, packet: &mut Packet, response_len: usize) -> Result<(), Error> {
+        assert!(response_len <= packet.0.data.len() - 3);
+        if self.interrupted {
+            // A cancelled command may have consumed a counter. Never replay it; discard TempKey.
+            match self.transfer(Operation::Write(&[1])).await {
+                Ok(()) => (),
+                Err(BusError::Nack) => {
+                    // Sleep can NACK while busy or asleep. Allow the longest 608-M0
+                    // execution time (250 ms) plus margin, then wake either way.
+                    Self::delay_ms(260).await;
+                    // Probe only the count byte: it may belong to the interrupted command.
+                    self.wake_and_read(&mut [0]).await?;
+                    self.transfer(Operation::Write(&[1])).await?;
+                }
+                Err(err) => return Err(err.into()),
+            }
+            Self::delay_ms(3).await;
+        }
+        self.interrupted = true;
+        let mut response = [0; 4];
+        self.wake_and_read(&mut response).await?;
+        if response != [4, 0x11, 0x33, 0x43] {
+            return Err(INVALID_RESPONSE);
+        }
+        // CryptoAuthLib reserves the byte before the packet count for the I2C word address.
+        packet.0._reserved = 3;
+        let len = usize::from(packet.0.txsize) + 1;
+        assert!((8..=core::mem::size_of::<ffi::ATCAPacket>()).contains(&len));
+        let request = unsafe {
+            core::slice::from_raw_parts((&*packet.0 as *const ffi::ATCAPacket).cast(), len)
+        };
+        // A failed write is ambiguous: retrying could repeat a counter-consuming operation.
+        self.transfer(Operation::Write(request)).await?;
+        let len = (response_len + 3).max(4);
+        Self::delay_ms(ffi::ATCA_POLLING_INIT_TIME_MSEC).await;
+        let mut retries = ffi::ATCA_POLLING_MAX_TIME_MSEC / ffi::ATCA_POLLING_FREQUENCY_TIME_MSEC;
+        loop {
+            packet.0.data.zeroize();
+            match self
+                .transfer(Operation::Read(&mut packet.0.data[..len]))
+                .await
+            {
+                Ok(()) => break,
+                Err(BusError::Nack) if retries > 0 => {
+                    retries -= 1;
+                    Self::delay_ms(ffi::ATCA_POLLING_FREQUENCY_TIME_MSEC).await;
+                }
+                Err(BusError::Nack) => return Err(TIMEOUT),
+                Err(err) => return Err(err.into()),
+            }
+        }
+        let count = usize::from(packet.0.data[0]);
+        let result = if count < 4 || count > len {
+            Err(INVALID_RESPONSE)
+        } else {
+            sdk(unsafe { ffi::atCheckCrc(packet.0.data.as_ptr()) })
+                .and_then(|()| sdk(unsafe { ffi::isATCAError(packet.0.data.as_mut_ptr()) }))
+                .and(if count == len {
+                    Ok(())
+                } else {
+                    Err(INVALID_RESPONSE)
+                })
+        };
+        self.transfer(Operation::Write(&[2])).await?;
+        self.interrupted = false;
+        result
+    }
+
+    async fn command(
+        &mut self,
+        builder: Builder,
+        mode: u8,
+        param: u16,
+        data: &[u8],
+        len: usize,
+    ) -> Result<Packet, Error> {
+        let mut packet = Packet::new(mode, param, data);
+        let mut command = ffi::atca_command {
+            dt: ffi::ATCADeviceType_ATECC608,
+            ..Default::default()
+        };
+        sdk(unsafe { builder(&mut command, &mut *packet.0) })?;
+        self.execute(&mut packet, len).await?;
+        Ok(packet)
+    }
+
+    pub async fn random(&mut self) -> Result<Box<Zeroizing<[u8; 32]>>, Error> {
+        // Only a standalone Random is safe to retry after losing the chip's volatile state.
+        for _ in 0..4 {
+            if let Ok(bytes) = self.random_once().await {
+                return Ok(bytes);
+            }
+        }
+        self.random_once().await
+    }
+
+    async fn random_once(&mut self) -> Result<Box<Zeroizing<[u8; 32]>>, Error> {
+        let packet = self.command(ffi::atRandom, 0, 0, &[], 32).await?;
+        let mut result = Box::new(Zeroizing::new([0; 32]));
+        result.copy_from_slice(&packet.0.data[1..33]);
+        Ok(result)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use alloc::collections::VecDeque;
+    use core::{
+        future::Future,
+        pin::pin,
+        task::{Context, Poll, Waker},
+    };
+    use embedded_hal_async::i2c::{ErrorType, NoAcknowledgeSource};
+    use hex_lit::hex;
+
+    const NACK: ErrorKind = ErrorKind::NoAcknowledge(NoAcknowledgeSource::Unknown);
+
+    pub(super) struct TestTimer;
+    impl Timer for TestTimer {
+        async fn delay_for(duration: Duration) {
+            for _ in 0..duration.as_millis() {
+                embassy_futures::yield_now().await;
+            }
+        }
+    }
+
+    enum Step {
+        Wake,
+        Stalled,
+        Write(alloc::vec::Vec<u8>, Result<(), ErrorKind>),
+        Read(alloc::vec::Vec<u8>, Result<(), ErrorKind>),
+    }
+    struct MockBus(VecDeque<Step>);
+    impl ErrorType for MockBus {
+        type Error = ErrorKind;
+    }
+
+    impl I2c for MockBus {
+        async fn transaction(
+            &mut self,
+            address: u8,
+            operations: &mut [Operation<'_>],
+        ) -> Result<(), ErrorKind> {
+            assert_eq!(address, 0x60);
+            match (operations, self.0.pop_front()) {
+                ([Operation::Write(data)], Some(Step::Write(expected, result))) => {
+                    assert_eq!(*data, expected);
+                    result
+                }
+                ([Operation::Read(data)], Some(Step::Read(expected, result))) => {
+                    data.copy_from_slice(&expected);
+                    result
+                }
+                (_, Some(Step::Stalled)) => core::future::pending().await,
+                _ => panic!("unexpected transaction"),
+            }
+        }
+    }
+
+    fn driver(steps: VecDeque<Step>) -> Atecc<MockBus, TestTimer> {
+        Atecc::new(MockBus(steps), |bus| {
+            assert!(matches!(bus.0.pop_front(), Some(Step::Wake)))
+        })
+    }
+    fn wake(steps: &mut VecDeque<Step>) {
+        steps.push_back(Step::Wake);
+        steps.push_back(Step::Read(hex!("04113343").to_vec(), Ok(())));
+    }
+    fn response() -> alloc::vec::Vec<u8> {
+        let mut bytes = alloc::vec![35];
+        bytes.extend(0..32);
+        let mut crc = [0; 2];
+        unsafe {
+            ffi::atCRC(bytes.len(), bytes.as_ptr(), crc.as_mut_ptr());
+        }
+        bytes.extend(crc);
+        bytes
+    }
+    fn command(steps: &mut VecDeque<Step>) {
+        steps.push_back(Step::Write(hex!("03071b00000024cd").to_vec(), Ok(())));
+    }
+    fn idle(steps: &mut VecDeque<Step>) {
+        steps.push_back(Step::Write(alloc::vec![2], Ok(())));
+    }
+
+    #[async_test::test]
+    async fn test_random_retries_after_bus_error() {
+        let mut steps = VecDeque::new();
+        for _ in 0..4 {
+            steps.push_back(Step::Wake);
+            steps.push_back(Step::Read(alloc::vec![0; 4], Err(ErrorKind::Bus)));
+            steps.push_back(Step::Write(alloc::vec![1], Ok(())));
+        }
+        wake(&mut steps);
+        command(&mut steps);
+        steps.push_back(Step::Read(response(), Ok(())));
+        idle(&mut steps);
+        let mut driver = driver(steps);
+        driver.random().await.unwrap();
+        assert!(driver.i2c.0.is_empty());
+    }
+
+    #[async_test::test]
+    async fn test_random_busy() {
+        let mut steps = VecDeque::new();
+        wake(&mut steps);
+        command(&mut steps);
+        steps.push_back(Step::Read(alloc::vec![0; 35], Err(NACK)));
+        steps.push_back(Step::Read(response(), Ok(())));
+        idle(&mut steps);
+        let mut driver = driver(steps);
+        assert_eq!(
+            driver.random().await.unwrap().as_slice(),
+            &(0..32).collect::<alloc::vec::Vec<u8>>()
+        );
+        assert!(driver.i2c.0.is_empty());
+    }
+
+    #[async_test::test]
+    async fn test_random_once_rejects_bad_response() {
+        for count in 0..=255 {
+            let mut steps = VecDeque::new();
+            wake(&mut steps);
+            command(&mut steps);
+            let mut bytes = response();
+            bytes[0] = count;
+            bytes[34] ^= 1;
+            steps.push_back(Step::Read(bytes, Ok(())));
+            idle(&mut steps);
+            let mut driver = driver(steps);
+            assert!(driver.random_once().await.is_err());
+            assert!(driver.i2c.0.is_empty());
+        }
+    }
+
+    #[async_test::test]
+    async fn test_random_once_write_failure() {
+        let mut steps = VecDeque::new();
+        wake(&mut steps);
+        steps.push_back(Step::Write(
+            hex!("03071b00000024cd").to_vec(),
+            Err(ErrorKind::Bus),
+        ));
+        let mut driver = driver(steps);
+        assert_eq!(driver.random_once().await, Err(Error::from(BusError::Bus)));
+        assert!(driver.interrupted);
+        assert!(driver.i2c.0.is_empty());
+    }
+
+    #[async_test::test]
+    async fn test_random_cancel_recovers_with_sleep() {
+        for count in [None, Some(4), Some(67)] {
+            let mut steps = VecDeque::new();
+            wake(&mut steps);
+            command(&mut steps);
+            if let Some(count) = count {
+                steps.push_back(Step::Write(alloc::vec![1], Err(NACK)));
+                steps.push_back(Step::Wake);
+                steps.push_back(Step::Read(alloc::vec![count], Ok(())));
+            }
+            steps.push_back(Step::Write(alloc::vec![1], Ok(())));
+            wake(&mut steps);
+            command(&mut steps);
+            steps.push_back(Step::Read(response(), Ok(())));
+            idle(&mut steps);
+            let mut driver = driver(steps);
+            {
+                let mut pending = pin!(driver.random());
+                let mut cx = Context::from_waker(Waker::noop());
+                // Finish the 3 ms wake delay and submit the command.
+                for _ in 0..4 {
+                    assert_eq!(pending.as_mut().poll(&mut cx), Poll::Pending);
+                }
+            }
+            driver.random_once().await.unwrap();
+            assert!(!driver.interrupted);
+            assert!(driver.i2c.0.is_empty());
+        }
+    }
+
+    #[async_test::test]
+    async fn test_random_once_cancel_during_recovery() {
+        let mut driver = driver(VecDeque::from([Step::Write(alloc::vec![1], Err(NACK))]));
+        driver.interrupted = true;
+        {
+            let mut pending = pin!(driver.random_once());
+            let mut cx = Context::from_waker(Waker::noop());
+            // No wake pulse while the previous command may still be executing.
+            for _ in 0..250 {
+                assert_eq!(pending.as_mut().poll(&mut cx), Poll::Pending);
+            }
+        }
+        assert!(driver.interrupted);
+        assert!(driver.i2c.0.is_empty());
+    }
+
+    #[async_test::test]
+    async fn test_random_once_recovery_requires_sleep_and_fresh_wake() {
+        for sleep in [Err(NACK), Ok(())] {
+            let mut steps = VecDeque::from([
+                Step::Write(alloc::vec![1], Err(NACK)),
+                Step::Wake,
+                Step::Read(alloc::vec![67], Ok(())),
+                Step::Write(alloc::vec![1], sleep),
+            ]);
+            if sleep.is_ok() {
+                steps.push_back(Step::Wake);
+                steps.push_back(Step::Read(hex!("43010203").to_vec(), Ok(())));
+            }
+            let mut driver = driver(steps);
+            driver.interrupted = true;
+            assert!(driver.random_once().await.is_err());
+            assert!(driver.interrupted);
+            assert!(driver.i2c.0.is_empty());
+        }
+    }
+
+    #[async_test::test]
+    async fn test_random_once_transfer_timeout() {
+        let mut driver = driver(VecDeque::from([Step::Wake, Step::Stalled]));
+        assert_eq!(driver.random_once().await, Err(TIMEOUT));
+        assert!(driver.interrupted);
+        assert!(driver.i2c.0.is_empty());
+    }
+
+    #[async_test::test]
+    async fn test_random_once_timeout() {
+        let mut steps = VecDeque::new();
+        wake(&mut steps);
+        command(&mut steps);
+        for _ in 0..=ffi::ATCA_POLLING_MAX_TIME_MSEC / ffi::ATCA_POLLING_FREQUENCY_TIME_MSEC {
+            steps.push_back(Step::Read(alloc::vec![0; 35], Err(NACK)));
+        }
+        let mut driver = driver(steps);
+        assert_eq!(driver.random_once().await, Err(TIMEOUT));
+        assert!(driver.i2c.0.is_empty());
+        assert!(driver.interrupted);
     }
 }

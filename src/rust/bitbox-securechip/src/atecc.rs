@@ -575,6 +575,91 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
         Ok(packet.0.data[1..65].try_into().unwrap())
     }
 
+    async fn mixed_random(
+        &mut self,
+        random: &mut impl bitbox_hal::Random,
+    ) -> Result<Box<Zeroizing<[u8; 32]>>, Error> {
+        let mixin = self.random().await?;
+        Ok(bitbox_core_utils::random::random_32_bytes_with_mixin(
+            random, &mixin,
+        ))
+    }
+
+    async fn encryption_tempkey(
+        &mut self,
+        random: &mut impl bitbox_hal::Random,
+    ) -> Result<TempKey, Error> {
+        let contribution = self.mixed_random(random).await?;
+        self.authorize().await?;
+        let mut temp = self.nonce(contribution[..20].try_into().unwrap()).await?;
+        let other = [0x15, 2, SLOT_ENCRYPTION as u8, 0];
+        self.command(ffi::atecc_gendig, 2, SLOT_ENCRYPTION, &other, 1)
+            .await?;
+        let serial = self.serial.ok_or(NOT_INITIALIZED)?;
+        sdk(unsafe {
+            let key = load_key(self.keys.encryption);
+            ffi::atcah_gen_dig(&mut ffi::atca_gen_dig_in_out {
+                zone: 2,
+                key_id: SLOT_ENCRYPTION,
+                sn: serial.as_ptr(),
+                stored_value: key.as_ptr(),
+                other_data: other.as_ptr(),
+                temp_key: &mut *temp.0,
+                ..Default::default()
+            })
+        })?;
+        Ok(temp)
+    }
+
+    async fn write_encrypted(
+        &mut self,
+        random: &mut impl bitbox_hal::Random,
+        slot: u16,
+        data: &[u8; 32],
+    ) -> Result<(), Error> {
+        let mut temp = self.encryption_tempkey(random).await?;
+        let serial = self.serial.ok_or(NOT_INITIALIZED)?;
+        let mut input = Box::new(Zeroizing::new([0; 64]));
+        let (encrypted, mac) = input.split_at_mut(32);
+        sdk(unsafe {
+            ffi::atcah_write_auth_mac(&mut ffi::atca_write_mac_in_out {
+                zone: 0xc2,
+                key_id: slot << 3,
+                sn: serial.as_ptr(),
+                input_data: data.as_ptr(),
+                encrypted_data: encrypted.as_mut_ptr(),
+                auth_mac: mac.as_mut_ptr(),
+                temp_key: &mut *temp.0,
+            })
+        })?;
+        self.command(ffi::atecc_write_enc, 0xc2, slot << 3, input.as_slice(), 1)
+            .await?;
+        Ok(())
+    }
+
+    pub async fn reset_keys(&mut self, random: &mut impl bitbox_hal::Random) -> Result<(), Error> {
+        self.authorize().await?;
+        self.nonce(&[0; 20]).await?;
+        self.command(ffi::atecc_derivekey, 0, SLOT_ROLLKEY, &[], 1)
+            .await?;
+        let key = self.mixed_random(random).await?;
+        self.write_encrypted(random, SLOT_KDF, &key).await
+    }
+
+    pub async fn init_new_password(
+        &mut self,
+        random: &mut impl bitbox_hal::Random,
+        memory: &mut impl bitbox_hal::Memory,
+        password: &str,
+        algo: PasswordStretchAlgo,
+    ) -> Result<Box<Zeroizing<[u8; 32]>>, Error> {
+        validate_password(password, algo)?;
+        self.reset_keys(random)
+            .await
+            .map_err(|_| Error::SecureChip(SecureChipError::SC_ATECC_ERR_RESET_KEYS))?;
+        self.stretch_password(memory, password, algo).await
+    }
+
     pub async fn monotonic_increments_remaining(&mut self) -> Result<u32, Error> {
         let packet = self.command(ffi::atCounter, 0, 0, &[], 4).await?;
         let counter = u32::from_le_bytes(packet.0.data[1..5].try_into().unwrap());
@@ -687,6 +772,29 @@ mod tests {
     }
     fn idle(steps: &mut VecDeque<Step>) {
         steps.push_back(Step::Write(alloc::vec![2], Ok(())));
+    }
+
+    #[async_test::test]
+    async fn test_init_new_password_rejects_nul_before_reset() {
+        let mut driver = driver(VecDeque::new());
+        let mut memory = bitbox_platform_host::memory::FakeMemory::new();
+        let mut random = bitbox_platform_host::random::TestingRandom::new();
+        let algo = PasswordStretchAlgo::SECURECHIP_PASSWORD_STRETCH_ALGO_V0;
+        let error = Error::SecureChip(SecureChipError::SC_ERR_INVALID_ARGS);
+        assert_eq!(
+            driver
+                .init_new_password(&mut random, &mut memory, "a\0b", algo)
+                .await
+                .unwrap_err(),
+            error
+        );
+        assert_eq!(
+            driver
+                .stretch_password(&mut memory, "a\0b", algo)
+                .await
+                .unwrap_err(),
+            error
+        );
     }
 
     #[async_test::test]

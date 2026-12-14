@@ -7,6 +7,7 @@
     #include "i2c_ecc.h"
     #include "util.h"
     #include <hal_i2c_m_async.h>
+    #include <rust/rust.h>
     #include <string.h>
 
 static struct i2c_m_async_desc _device;
@@ -28,6 +29,7 @@ static void _finish(struct i2c_m_async_desc* desc, i2c_ecc_result_t status)
     _disable_interrupts();
     desc->device.service.msg.buffer = NULL;
     _status = status;
+    rust_i2c_ecc_wake();
 }
 
 static void _done(struct i2c_m_async_desc* desc)

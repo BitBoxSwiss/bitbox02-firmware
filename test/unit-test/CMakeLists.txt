@@ -38,7 +38,7 @@ else()
      atecc
      "-Wl,--gc-sections"
      i2c_ecc
-     ""
+     "-Wl,--wrap=rust_i2c_ecc_wake"
      bootloader_format
      ""
      cleanup

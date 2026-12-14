@@ -416,6 +416,7 @@ dependencies = [
  "bitbox-securechip-sys",
  "bitbox-usb-report-queue",
  "bitbox02-sys",
+ "embedded-hal-async",
  "futures-core",
  "futures-lite",
  "grounded",

@@ -8,6 +8,13 @@
 
 #include <cmocka.h>
 
+static int _wake_count;
+
+void __wrap_rust_i2c_ecc_wake(void)
+{
+    _wake_count++;
+}
+
 void delay_us(uint16_t us)
 {
     function_called();
@@ -40,6 +47,7 @@ static void test_atecc_wake_read_stale_error(void** state)
 static void test_atecc_cancel_write(void** state)
 {
     i2c_ecc_init();
+    _wake_count = 0;
     uint8_t data = 3;
     assert_true(i2c_ecc_start(0x60, &data, 1));
     fake_sercom.I2CM.STATUS.reg = SERCOM_I2CM_STATUS_BUSSTATE(2);
@@ -53,6 +61,7 @@ static void test_atecc_cancel_write(void** state)
     will_return(delay_us, 0);
     will_return(delay_us, SERCOM_I2CM_STATUS_BUSSTATE(1));
     i2c_ecc_cancel();
+    assert_int_equal(_wake_count, 0);
 
     fake_sercom.I2CM.CTRLB.reg = 0;
     assert_true(i2c_ecc_start(0x60, NULL, 1));
@@ -78,6 +87,7 @@ static void test_atecc_cancel_write_stalled(void** state)
 static void test_atecc_transfer(void** state)
 {
     i2c_ecc_init();
+    _wake_count = 0;
     uint8_t data = 0;
     assert_true(i2c_ecc_start(0x60, NULL, 1));
     struct _i2c_m_msg* msg = &fake_i2c->device.service.msg;
@@ -86,6 +96,7 @@ static void test_atecc_transfer(void** state)
     assert_int_equal(i2c_ecc_poll(&data, 1), 1);
     msg->buffer[0] = 0x42;
     fake_i2c->i2c_cb.rx_complete(fake_i2c);
+    assert_int_equal(_wake_count, 1);
     assert_int_equal(i2c_ecc_poll(&data, 1), 0);
     assert_int_equal(data, 0x42);
 
@@ -93,6 +104,7 @@ static void test_atecc_transfer(void** state)
     assert_ptr_not_equal(msg->buffer, &data);
     assert_int_equal(msg->buffer[0], 0x42);
     fake_i2c->i2c_cb.error(fake_i2c, I2C_NACK);
+    assert_int_equal(_wake_count, 2);
     assert_int_equal(i2c_ecc_poll(NULL, 0), -1);
     i2c_ecc_deinit();
 }

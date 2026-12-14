@@ -8,6 +8,7 @@
 #include <delay.h>
 #include <flags.h>
 #include <hww.h>
+#include <i2c_ecc.h>
 #include <memory/bitbox02_smarteeprom.h>
 #include <memory/memory.h>
 #include <memory/memory_shared.h>

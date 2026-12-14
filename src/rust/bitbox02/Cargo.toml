@@ -9,6 +9,7 @@ description = "Idiomatic rust bindings for C code in bitbox02-firmware"
 license = "Apache-2.0"
 
 [dependencies]
+embedded-hal-async = { workspace = true }
 bitbox02-sys = {path="../bitbox02-sys"}
 bitbox-securechip = { path = "../bitbox-securechip" }
 bitbox-securechip-sys = { path = "../bitbox-securechip-sys" }

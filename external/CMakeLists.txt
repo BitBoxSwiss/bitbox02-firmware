@@ -170,6 +170,7 @@ if(CMAKE_CROSSCOMPILING)
   # All drivers
   add_library(asf4-drivers STATIC
     asf4-drivers/hal/src/hal_mci_sync.c
+    asf4-drivers/hal/src/hal_i2c_m_async.c
     asf4-drivers/hal/src/hal_i2c_m_sync.c
     asf4-drivers/hpl/sdhc/hpl_sdhc.c
     asf4-drivers/hpl/sercom/hpl_sercom.c

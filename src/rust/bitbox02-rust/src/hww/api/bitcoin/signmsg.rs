@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::hal::ui::ConfirmParams;
+use crate::hal::ui::{ConfirmKind, ConfirmParams};
 use crate::i18n::I18n as _;
 use alloc::vec::Vec;
 
@@ -118,6 +118,7 @@ pub async fn process(
         title: &title,
         body: &address_formatted,
         scrollable: true,
+        kind: ConfirmKind::Address,
         accept_is_nextarrow: true,
         ..Default::default()
     };

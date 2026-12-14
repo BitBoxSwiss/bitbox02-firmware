@@ -2,7 +2,7 @@
 
 use super::Error;
 use super::pb;
-use crate::hal::ui::ConfirmParams;
+use crate::hal::ui::{ConfirmKind, ConfirmParams};
 
 use pb::eth_pub_request::OutputType;
 use pb::eth_response::Response;
@@ -46,6 +46,7 @@ async fn process_address(
                 title_autowrap: true,
                 body: &address_display,
                 scrollable: true,
+                kind: ConfirmKind::Address,
                 ..Default::default()
             })
             .await?;

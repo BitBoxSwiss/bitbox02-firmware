@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::hal::ui::ConfirmParams;
+use crate::hal::ui::{ConfirmKind, ConfirmParams};
 use crate::i18n::I18n as _;
 #[cfg(not(feature = "app-bitcoin"))]
 compile_error!("Bitcoin code is being compiled even though the app-bitcoin feature is not enabled");
@@ -221,6 +221,7 @@ async fn address_simple(
             title: params::get(coin).name,
             body: &address_formatted,
             scrollable: true,
+            kind: ConfirmKind::Address,
             ..Default::default()
         };
         hal.ui().confirm(&confirm_params).await?;
@@ -263,6 +264,7 @@ pub async fn address_multisig(
                 title: &title,
                 body: &address_formatted,
                 scrollable: true,
+                kind: ConfirmKind::Address,
                 ..Default::default()
             })
             .await?;
@@ -304,6 +306,7 @@ async fn address_policy(
                 title: &title,
                 body: &address_formatted,
                 scrollable: true,
+                kind: ConfirmKind::Address,
                 ..Default::default()
             })
             .await?;

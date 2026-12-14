@@ -25,8 +25,8 @@ pub extern "C" fn rust_main_loop() -> ! {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn rust_hww_reset_session() {
-    bitbox02_rust::hww::reset_session(&mut crate::HalImpl::new());
+pub extern "C" fn rust_hww_reset_session() -> bool {
+    bitbox02_rust::hww::reset_session(&mut crate::HalImpl::new())
 }
 
 /// # Safety

@@ -12,6 +12,19 @@ use crate::hal::SecureChip;
 use crate::hal::{Memory, Ui};
 use crate::workflow::{password, unlock};
 
+async fn finish_restore(hal: &mut impl crate::hal::Hal, _timestamp: u32) -> Result<(), Error> {
+    // A retained seed must not be left in the pre-backup state if the host disconnects.
+    #[cfg(feature = "app-u2f")]
+    let _guard = crate::async_usb::prevent_cancellation();
+    #[cfg(feature = "app-u2f")]
+    {
+        // Ignore error - the U2F counter not being set can lead to problems with U2F, but it should
+        // not fail the recovery, so the user can access their coins.
+        let _ = hal.securechip().u2f_counter_set(_timestamp).await;
+    }
+    hal.memory().set_initialized().or(Err(Error::Memory))
+}
+
 pub async fn from_file(
     hal: &mut impl crate::hal::Hal,
     request: &pb::RestoreBackupRequest,
@@ -79,14 +92,7 @@ pub async fn from_file(
     // Ignore error here. Missing birthdate should not abort an otherwise successful restore.
     let _ = hal.memory().set_seed_birthdate(data.0.birthdate);
 
-    #[cfg(feature = "app-u2f")]
-    {
-        // Ignore error - the U2f counter not being set can lead to problems with U2F, but it should
-        // not fail the recovery, so the user can access their coins.
-        let _ = hal.securechip().u2f_counter_set(request.timestamp).await;
-    }
-
-    hal.memory().set_initialized().or(Err(Error::Memory))?;
+    finish_restore(hal, request.timestamp).await?;
 
     // Ignore non-critical error.
     let _ = hal.memory().set_device_name(&device_name);
@@ -161,14 +167,7 @@ pub async fn from_mnemonic(
         return Err(Error::Generic);
     };
 
-    #[cfg(feature = "app-u2f")]
-    {
-        // Ignore error - the U2f counter not being set can lead to problems with U2F, but it should
-        // not fail the recovery, so the user can access their coins.
-        let _ = hal.securechip().u2f_counter_set(timestamp).await;
-    }
-
-    hal.memory().set_initialized().or(Err(Error::Memory))?;
+    finish_restore(hal, timestamp).await?;
 
     unlock::unlock_bip39(hal, &seed, unlock_animation).await;
     Ok(Response::Success(pb::Success {}))
@@ -182,6 +181,26 @@ mod tests {
 
     use alloc::boxed::Box;
     use alloc::vec::Vec;
+
+    #[cfg(feature = "app-u2f")]
+    #[async_test::test]
+    async fn test_finish_restore_prevents_cancellation() {
+        let mut hal = TestingHal::new();
+        hal.securechip.mock_u2f_counter_set_pending_once = true;
+        {
+            let mut restore = core::pin::pin!(finish_restore(&mut hal, 42));
+            assert!(
+                futures_lite::future::poll_once(restore.as_mut())
+                    .await
+                    .is_none()
+            );
+            assert!(!crate::async_usb::try_cancel());
+            restore.await.unwrap();
+        }
+        assert!(hal.memory.is_initialized());
+        assert_eq!(hal.securechip.get_u2f_counter(), 42);
+        assert!(crate::async_usb::try_cancel());
+    }
 
     #[async_test::test]
     async fn test_from_file_legacy_backup_name() {

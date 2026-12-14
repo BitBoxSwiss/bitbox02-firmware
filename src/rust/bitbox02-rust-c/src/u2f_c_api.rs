@@ -286,7 +286,7 @@ mod tests {
         );
         assert!(bitbox02_rust::async_usb::waiting_for_next_request());
         assert!(unsafe { try_start_workflow() }.is_none());
-        bitbox02_rust::async_usb::cancel();
+        assert!(bitbox02_rust::async_usb::try_cancel());
         assert!(unsafe { try_start_workflow() }.is_some());
     }
 }

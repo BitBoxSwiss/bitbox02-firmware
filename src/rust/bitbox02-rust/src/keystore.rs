@@ -19,8 +19,7 @@ use bitcoin::hashes::{Hash, HashEngine, Hmac, HmacEngine, sha256, sha512};
 /// aes256cbc-hmac cipher adds 16 bytes IV, 16 bytes padding, 32 bytes hmac.
 const ENCRYPTION_OVERHEAD: usize = 64;
 
-// Unlocking the keystore takes longer than the default 500 ms watchdog. Bump the watchdog timeout
-// to roughly seven seconds so we don't assume communication was lost mid-unlock.
+// Give the host roughly seven seconds to resume polling after a slow keystore operation.
 const LONG_TIMEOUT: i16 = -70;
 
 // After this many failed unlock attempts, the keystore becomes locked until a device reset.
@@ -336,6 +335,8 @@ async fn encrypt_and_store_seed_internal(
 
     let password_stretch_algo = default_password_stretch_algo(hal)?;
 
+    // Rotating the chip keys invalidates the old ciphertext until the new seed is stored.
+    let _guard = crate::async_usb::prevent_cancellation();
     let secret = {
         let subsystems = hal.as_mut();
         subsystems
@@ -401,6 +402,7 @@ pub async fn re_encrypt_seed(
         .map_err(|_| Error::InvalidState)?;
     let root_fingerprint = ROOT_FINGERPRINT.read().ok_or(Error::InvalidState)?;
 
+    let _guard = crate::async_usb::prevent_cancellation();
     encrypt_and_store_seed_internal(hal, seed, new_password).await?;
 
     // Re-retain the bip39 seed and root fingerprint
@@ -488,6 +490,7 @@ pub async fn unlock(
         return Err(Error::MaxAttemptsExceeded);
     }
     hal.system().communication_timeout_reset(LONG_TIMEOUT);
+    let _guard = crate::async_usb::prevent_cancellation();
     hal.eeprom().increment_unlock_attempts();
     let seed = match get_and_decrypt_seed(hal, password).await {
         Ok(seed) => seed,
@@ -1117,11 +1120,19 @@ mod tests {
         );
 
         // Step 3: Re-encrypt with new password
-        assert!(
-            re_encrypt_seed(&mut mock_hal, &seed, "new_password")
-                .await
-                .is_ok()
-        );
+        {
+            // Pause at IV generation, after the key rotation but before the flash write.
+            mock_hal.securechip.mock_random_pending_once = true;
+            let mut change = core::pin::pin!(re_encrypt_seed(&mut mock_hal, &seed, "new_password"));
+            assert!(
+                futures_lite::future::poll_once(change.as_mut())
+                    .await
+                    .is_none()
+            );
+            assert!(!crate::async_usb::try_cancel());
+            change.await.unwrap();
+        }
+        assert!(crate::async_usb::try_cancel());
 
         // Step 4: Lock and verify old password no longer works
         lock();

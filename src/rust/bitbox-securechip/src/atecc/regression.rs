@@ -9,6 +9,9 @@ struct Emulator {
     config: [u8; 128],
     response: Vec<u8>,
     commands: Vec<(u8, u8, u16)>,
+    keys: [[u8; 32]; 3],
+    temp: [u8; 32],
+    authorized: bool,
     counter: u32,
 }
 impl Emulator {
@@ -19,6 +22,9 @@ impl Emulator {
             config,
             response: Vec::new(),
             commands: Vec::new(),
+            keys: [[0xa0; 32], [0xa1; 32], [0xa2; 32]],
+            temp: [0; 32],
+            authorized: false,
             counter: 1_366_651,
         }
     }
@@ -44,6 +50,7 @@ impl Emulator {
         );
         let (opcode, mode) = (bytes[2], bytes[3]);
         let param = u16::from_le_bytes(bytes[4..6].try_into().unwrap());
+        let data = &bytes[6..bytes.len() - 2];
         self.commands.push((opcode, mode, param));
         match opcode {
             0x1b => self.reply(&[0x55; 32]),
@@ -54,6 +61,51 @@ impl Emulator {
                 self.reply(&block);
             }
             0x30 => self.reply(&hex!("00006003")),
+            0x16 => {
+                assert_eq!((mode, param), (0, 0));
+                let random: Vec<u8> = (0..32).collect();
+                let mut input = random.clone();
+                input.extend_from_slice(data);
+                input.extend(hex!("160000"));
+                util::sha2::sha256(&input, &mut self.temp);
+                self.reply(&random);
+            }
+            0x28 => {
+                assert_eq!((mode, param, data.len()), (1, 1, 77));
+                let mut input = [0; 88];
+                input[..32].copy_from_slice(&self.keys[1]);
+                input[32..64].copy_from_slice(&self.temp);
+                input[79] = self.config[12];
+                input[84..86].copy_from_slice(&self.config[..2]);
+                let mut mac = [0; 32];
+                util::sha2::sha256(&input, &mut mac);
+                self.authorized = data[32..64] == mac;
+                self.reply(&[if self.authorized { 0 } else { 1 }]);
+            }
+            0x56 => {
+                assert!(self.authorized);
+                assert_eq!(mode, 0x56);
+                assert_eq!(&data[..4], &hex!("02000020"));
+                let mut result = [0; 64];
+                let key = match param {
+                    3 => {
+                        self.counter += 1;
+                        [0x33; 32]
+                    }
+                    4 => [0x44; 32],
+                    _ => panic!("unexpected key slot"),
+                };
+                util::sha2::hmac_sha256(&key, &data[4..], (&mut result[..32]).try_into().unwrap());
+                result[32..].fill(0x55);
+                let mut key = Vec::from(self.keys[0]);
+                key.extend_from_slice(&result[32..48]);
+                let mut mask = [0; 32];
+                util::sha2::sha256(&key, &mut mask);
+                for (value, mask) in result[..32].iter_mut().zip(mask) {
+                    *value ^= mask;
+                }
+                self.reply(&result);
+            }
             0x24 => {
                 assert_eq!((mode, param), (0, 0));
                 self.reply(&self.counter.to_le_bytes());
@@ -76,7 +128,8 @@ impl I2c for Emulator {
         match operations {
             [Operation::Read(data)] => data.copy_from_slice(&self.response),
             [Operation::Write(data)] => match *data {
-                [1] | [2] => (),
+                [1] => self.authorized = false,
+                [2] => (),
                 _ => {
                     self.command(data);
                 }
@@ -88,9 +141,30 @@ impl I2c for Emulator {
 }
 
 fn driver() -> Atecc<Emulator, tests::TestTimer> {
-    Atecc::new(Emulator::new(), |bus| {
-        bus.response = hex!("04113343").to_vec()
-    })
+    Atecc::new(
+        Emulator::new(),
+        |bus| bus.response = hex!("04113343").to_vec(),
+        Keys {
+            io_protection: |out| out.fill(0xa0),
+            authentication: |out| out.fill(0xa1),
+            encryption: |out| out.fill(0xa2),
+        },
+    )
+}
+
+#[async_test::test]
+async fn test_authorize_wrong_key() {
+    let mut driver = driver();
+    driver.setup().await.unwrap();
+    driver.keys.authentication = |out| out.fill(0);
+    assert!(driver.kdf(&[0; 32]).await.is_err());
+    assert!(
+        !driver
+            .i2c
+            .commands
+            .iter()
+            .any(|(opcode, _, _)| *opcode == 0x56)
+    );
 }
 
 #[async_test::test]

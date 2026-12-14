@@ -147,6 +147,7 @@ const COUNTER_MAX: u32 = 2_097_151;
 const SLOT_IO_PROTECTION: u16 = 0;
 const SLOT_AUTH: u16 = 1;
 const SLOT_ENCRYPTION: u16 = 2;
+const SLOT_KDF: u16 = 4;
 
 type Builder = unsafe extern "C" fn(ffi::ATCACommand, *mut ffi::ATCAPacket) -> ffi::ATCA_STATUS;
 
@@ -169,10 +170,37 @@ impl Drop for Packet {
     }
 }
 
+struct TempKey(Box<ffi::atca_temp_key>);
+
+impl TempKey {
+    fn new() -> Self {
+        Self(Box::default())
+    }
+}
+
+impl Drop for TempKey {
+    fn drop(&mut self) {
+        self.0.value.zeroize();
+    }
+}
+
+fn load_key(get: fn(&mut [u8; 32])) -> Box<Zeroizing<[u8; 32]>> {
+    let mut key = Box::new(Zeroizing::new([0; 32]));
+    get(&mut key);
+    key
+}
+
+pub struct Keys {
+    pub authentication: fn(&mut [u8; 32]),
+    pub io_protection: fn(&mut [u8; 32]),
+    pub encryption: fn(&mut [u8; 32]),
+}
+
 pub struct Atecc<I, T> {
     i2c: I,
     wake_pulse: fn(&mut I),
     timer: PhantomData<T>,
+    keys: Keys,
     serial: Option<[u8; 9]>,
     model: Option<Model>,
     interrupted: bool,
@@ -189,11 +217,12 @@ fn sdk(status: ffi::ATCA_STATUS) -> Result<(), Error> {
 }
 
 impl<I: I2c, T: Timer> Atecc<I, T> {
-    pub const fn new(i2c: I, wake_pulse: fn(&mut I)) -> Self {
+    pub const fn new(i2c: I, wake_pulse: fn(&mut I), keys: Keys) -> Self {
         Self {
             i2c,
             wake_pulse,
             timer: PhantomData,
+            keys,
             serial: None,
             model: None,
             interrupted: false,
@@ -397,6 +426,87 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
         Ok(result)
     }
 
+    async fn nonce(&mut self, input: &[u8; 20]) -> Result<TempKey, Error> {
+        let packet = self.command(ffi::atNonce, 0, 0, input, 32).await?;
+        let mut temp = TempKey::new();
+        sdk(unsafe {
+            ffi::atcah_nonce(&mut ffi::atca_nonce_in_out {
+                mode: 0,
+                zero: 0,
+                num_in: input.as_ptr(),
+                rand_out: packet.0.data[1..].as_ptr(),
+                temp_key: &mut *temp.0,
+            })
+        })?;
+        Ok(temp)
+    }
+
+    // CheckMac authorizes slots whose KeyConfig.AuthKey is the authentication slot.
+    async fn authorize(&mut self) -> Result<(), Error> {
+        let serial = self.serial.ok_or(NOT_INITIALIZED)?;
+        let mut temp = self.nonce(&[0; 20]).await?;
+        let other = [0; 13];
+        let mut input = Box::new(Zeroizing::new([0; 77]));
+        sdk(unsafe {
+            let key = load_key(self.keys.authentication);
+            ffi::atcah_check_mac(&mut ffi::atca_check_mac_in_out {
+                mode: 1,
+                key_id: SLOT_AUTH,
+                sn: serial.as_ptr(),
+                client_resp: input[32..64].as_mut_ptr(),
+                other_data: other.as_ptr(),
+                slot_key: key.as_ptr(),
+                temp_key: &mut *temp.0,
+                ..Default::default()
+            })
+        })?;
+        self.command(ffi::atCheckMAC, 1, SLOT_AUTH, input.as_slice(), 1)
+            .await?;
+        Ok(())
+    }
+
+    async fn kdf_slot(
+        &mut self,
+        slot: u16,
+        msg: &[u8; 32],
+    ) -> Result<Box<Zeroizing<[u8; 32]>>, Error> {
+        self.authorize().await?;
+        let mut input = Box::new(Zeroizing::new([0; 36]));
+        // HKDF extract is HMAC with the slot key as salt and msg as input key material.
+        // The input length is shifted by 24, not 25 as described in the data sheet.
+        #[allow(
+            clippy::unnecessary_cast,
+            reason = "The C enum is u8 on ARM and u32 on the host"
+        )]
+        const DETAILS: [u8; 4] =
+            ((ffi::BB_KDF_DETAILS_HKDF_MSG_LOC_INPUT as u32) | (32 << 24)).to_le_bytes();
+        input[..4].copy_from_slice(&DETAILS);
+        input[4..].copy_from_slice(msg);
+        let mode = (ffi::BB_KDF_MODE_SOURCE_SLOT
+            | ffi::BB_KDF_MODE_TARGET_OUTPUT_ENC
+            | ffi::BB_KDF_MODE_ALG_HKDF) as u8;
+        let mut packet = self
+            .command(ffi::atKDF, mode, slot, input.as_slice(), 64)
+            .await?;
+        let (encrypted, nonce) = packet.0.data[1..65].split_at_mut(32);
+        sdk(unsafe {
+            let key = load_key(self.keys.io_protection);
+            ffi::atcah_io_decrypt(&mut ffi::atca_io_decrypt_in_out {
+                io_key: key.as_ptr(),
+                out_nonce: nonce.as_ptr(),
+                data: encrypted.as_mut_ptr(),
+                data_size: 32,
+            })
+        })?;
+        let mut result = Box::new(Zeroizing::new([0; 32]));
+        result.copy_from_slice(&packet.0.data[1..33]);
+        Ok(result)
+    }
+
+    pub async fn kdf(&mut self, msg: &[u8; 32]) -> Result<Box<Zeroizing<[u8; 32]>>, Error> {
+        self.kdf_slot(SLOT_KDF, msg).await
+    }
+
     pub async fn monotonic_increments_remaining(&mut self) -> Result<u32, Error> {
         let packet = self.command(ffi::atCounter, 0, 0, &[], 4).await?;
         let counter = u32::from_le_bytes(packet.0.data[1..5].try_into().unwrap());
@@ -468,9 +578,15 @@ mod tests {
     }
 
     fn driver(steps: VecDeque<Step>) -> Atecc<MockBus, TestTimer> {
-        Atecc::new(MockBus(steps), |bus| {
-            assert!(matches!(bus.0.pop_front(), Some(Step::Wake)))
-        })
+        Atecc::new(
+            MockBus(steps),
+            |bus| assert!(matches!(bus.0.pop_front(), Some(Step::Wake))),
+            Keys {
+                authentication: |_| unreachable!(),
+                io_protection: |_| unreachable!(),
+                encryption: |_| unreachable!(),
+            },
+        )
     }
     fn wake(steps: &mut VecDeque<Step>) {
         steps.push_back(Step::Wake);

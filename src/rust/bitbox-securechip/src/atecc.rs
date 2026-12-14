@@ -141,6 +141,12 @@ impl From<BusError> for Error {
 const ADDRESS: u8 = 0x60;
 const TIMEOUT: Error = Error::Status(ffi::ATCA_STATUS_ATCA_RX_TIMEOUT as i32);
 const INVALID_RESPONSE: Error = Error::Status(ffi::ATCA_STATUS_ATCA_RX_FAIL as i32);
+const NOT_INITIALIZED: Error = Error::Status(ffi::ATCA_STATUS_ATCA_NOT_INITIALIZED as i32);
+const COUNTER_MAX: u32 = 2_097_151;
+
+const SLOT_IO_PROTECTION: u16 = 0;
+const SLOT_AUTH: u16 = 1;
+const SLOT_ENCRYPTION: u16 = 2;
 
 type Builder = unsafe extern "C" fn(ffi::ATCACommand, *mut ffi::ATCAPacket) -> ffi::ATCA_STATUS;
 
@@ -167,6 +173,8 @@ pub struct Atecc<I, T> {
     i2c: I,
     wake_pulse: fn(&mut I),
     timer: PhantomData<T>,
+    serial: Option<[u8; 9]>,
+    model: Option<Model>,
     interrupted: bool,
 }
 
@@ -186,6 +194,8 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
             i2c,
             wake_pulse,
             timer: PhantomData,
+            serial: None,
+            model: None,
             interrupted: false,
         }
     }
@@ -309,6 +319,67 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
         Ok(packet)
     }
 
+    async fn read_config(&mut self) -> Result<[u8; 128], Error> {
+        let mut config = [0; 128];
+        for block in 0..4 {
+            let packet = self
+                .command(ffi::atRead, 0x80, (block * 8) as u16, &[], 32)
+                .await?;
+            config[block * 32..(block + 1) * 32].copy_from_slice(&packet.0.data[1..33]);
+        }
+        Ok(config)
+    }
+
+    pub async fn setup(&mut self) -> Result<(), Error> {
+        self.serial = None;
+        self.model = None;
+        let config = self.read_config().await?;
+        for (unlocked, error) in [
+            (
+                config[87] != 0,
+                SecureChipError::SC_ATECC_ERR_ZONE_UNLOCKED_CONFIG,
+            ),
+            (
+                config[86] != 0,
+                SecureChipError::SC_ATECC_ERR_ZONE_UNLOCKED_DATA,
+            ),
+            (
+                config[88] & (1 << SLOT_IO_PROTECTION) != 0,
+                SecureChipError::SC_ATECC_ERR_SLOT_UNLOCKED_IO,
+            ),
+            (
+                config[88] & (1 << SLOT_AUTH) != 0,
+                SecureChipError::SC_ATECC_ERR_SLOT_UNLOCKED_AUTH,
+            ),
+            (
+                config[88] & (1 << SLOT_ENCRYPTION) != 0,
+                SecureChipError::SC_ATECC_ERR_SLOT_UNLOCKED_ENC,
+            ),
+        ] {
+            if unlocked {
+                return Err(Error::SecureChip(error));
+            }
+        }
+        if !config_matches(&config) {
+            return Err(Error::SecureChip(SecureChipError::SC_ERR_CONFIG_MISMATCH));
+        }
+        let mut serial = [0; 9];
+        serial[..4].copy_from_slice(&config[..4]);
+        serial[4..].copy_from_slice(&config[8..13]);
+        let info = self.command(ffi::atInfo, 0, 0, &[], 4).await?;
+        self.model = Some(if info.0.data[4] >= 3 {
+            Model::ATECC_ATECC608B
+        } else {
+            Model::ATECC_ATECC608A
+        });
+        self.serial = Some(serial);
+        Ok(())
+    }
+
+    pub fn model(&self) -> Result<Model, Error> {
+        self.model.ok_or(NOT_INITIALIZED)
+    }
+
     pub async fn random(&mut self) -> Result<Box<Zeroizing<[u8; 32]>>, Error> {
         // Only a standalone Random is safe to retry after losing the chip's volatile state.
         for _ in 0..4 {
@@ -325,6 +396,19 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
         result.copy_from_slice(&packet.0.data[1..33]);
         Ok(result)
     }
+
+    pub async fn monotonic_increments_remaining(&mut self) -> Result<u32, Error> {
+        let packet = self.command(ffi::atCounter, 0, 0, &[], 4).await?;
+        let counter = u32::from_le_bytes(packet.0.data[1..5].try_into().unwrap());
+        COUNTER_MAX.checked_sub(counter).ok_or(INVALID_RESPONSE)
+    }
+}
+
+fn config_matches(config: &[u8; 128]) -> bool {
+    let expected = unsafe { &ffi::atecc_configuration };
+    config[16..52] == expected[16..52]
+        && config[68..84] == expected[68..84]
+        && config[90..] == expected[90..]
 }
 
 #[cfg(test)]
@@ -562,4 +646,21 @@ mod tests {
         assert!(driver.i2c.0.is_empty());
         assert!(driver.interrupted);
     }
+
+    #[test]
+    fn test_config_matches() {
+        let config = unsafe { ffi::atecc_configuration };
+        assert!(config_matches(&config));
+        for i in 0..128 {
+            let mut changed = config;
+            changed[i] ^= 1;
+            assert_eq!(
+                config_matches(&changed),
+                !(16..52).contains(&i) && !(68..84).contains(&i) && i < 90
+            );
+        }
+    }
 }
+
+#[cfg(test)]
+mod regression;

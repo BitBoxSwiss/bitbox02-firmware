@@ -152,6 +152,32 @@ impl Emulator {
                 assert_eq!((mode, param), (0, 0));
                 self.reply(&self.counter.to_le_bytes());
             }
+            0x12 => {
+                if mode == 0 {
+                    assert_eq!(self.config[87], 0x55);
+                    let offset = usize::from(param) * 4;
+                    self.config[offset..offset + data.len()].copy_from_slice(data);
+                } else {
+                    assert_eq!(mode, 0x82);
+                    assert_eq!(self.config[87], 0);
+                    assert_eq!(self.config[86], 0x55);
+                    self.keys[usize::from(param >> 3)].copy_from_slice(data);
+                }
+                self.reply(&[0]);
+            }
+            0x20 => {
+                self.config[84 + usize::from(mode)] = param as u8;
+                self.reply(&[0]);
+            }
+            0x17 => {
+                match mode {
+                    0x80 => self.config[87] = 0,
+                    0x81 => self.config[86] = 0,
+                    mode if mode & 3 == 2 => self.config[88] &= !(1 << (mode >> 2)),
+                    _ => panic!("unexpected lock"),
+                }
+                self.reply(&[0]);
+            }
             _ => panic!("unexpected opcode {opcode:x}"),
         }
     }
@@ -294,6 +320,36 @@ async fn test_setup_lock_checks() {
         assert_eq!(driver.setup().await, Err(Error::SecureChip(error)));
         assert!(driver.model().is_err());
     }
+}
+
+#[cfg(feature = "factory-setup")]
+#[async_test::test]
+async fn test_provision() {
+    let mut driver = driver();
+    driver.i2c.keys = [[0; 32]; 3];
+    driver.i2c.config[16..].fill(0);
+    driver.i2c.config[86..88].fill(0x55);
+    driver.i2c.config[88..90].fill(0xff);
+    driver.provision().await.unwrap();
+    assert_eq!(driver.i2c.keys, [[0xa0; 32], [0xa1; 32], [0xa2; 32]]);
+    assert_eq!(&driver.i2c.config[52..60], &hex!("0000001fa6d3a6d3"));
+    let locks: Vec<_> = driver
+        .i2c
+        .commands
+        .iter()
+        .filter(|(opcode, _, _)| *opcode == 0x17)
+        .map(|(_, mode, _)| *mode)
+        .collect();
+    assert_eq!(locks, [0x80, 0x81, 2, 6, 10]);
+    driver.i2c.commands.clear();
+    driver.provision().await.unwrap();
+    assert!(
+        !driver
+            .i2c
+            .commands
+            .iter()
+            .any(|(opcode, _, _)| [0x12, 0x17, 0x20].contains(opcode))
+    );
 }
 
 #[async_test::test]

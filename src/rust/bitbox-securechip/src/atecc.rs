@@ -143,6 +143,8 @@ const TIMEOUT: Error = Error::Status(ffi::ATCA_STATUS_ATCA_RX_TIMEOUT as i32);
 const INVALID_RESPONSE: Error = Error::Status(ffi::ATCA_STATUS_ATCA_RX_FAIL as i32);
 const NOT_INITIALIZED: Error = Error::Status(ffi::ATCA_STATUS_ATCA_NOT_INITIALIZED as i32);
 const COUNTER_MAX: u32 = 2_097_151;
+#[cfg(feature = "factory-setup")]
+const COUNTER_USES: u32 = 730_500;
 
 const SLOT_IO_PROTECTION: u16 = 0;
 const SLOT_AUTH: u16 = 1;
@@ -708,6 +710,79 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
         Ok(counter)
     }
 
+    /// Configures and irreversibly locks an unprovisioned chip using the supplied persistent keys.
+    #[cfg(feature = "factory-setup")]
+    pub async fn provision(&mut self) -> Result<(), Error> {
+        self.serial = None;
+        self.model = None;
+        let mut config = self.read_config().await?;
+        let expected = unsafe { &ffi::atecc_configuration };
+        if config[87] == 0x55 {
+            for offset in (16..128).step_by(4).filter(|offset| *offset != 84) {
+                self.command(
+                    ffi::atecc_write,
+                    0,
+                    (offset / 4) as u16,
+                    &expected[offset..offset + 4],
+                    1,
+                )
+                .await?;
+            }
+            for (counter, value) in [COUNTER_MAX - COUNTER_USES, 0].into_iter().enumerate() {
+                let encoded = encode_counter(value);
+                for word in 0..2 {
+                    self.command(
+                        ffi::atecc_write,
+                        0,
+                        (13 + counter * 2 + word) as u16,
+                        &encoded[word * 4..word * 4 + 4],
+                        1,
+                    )
+                    .await?;
+                }
+            }
+            for field in 0..2 {
+                self.command(
+                    ffi::atUpdateExtra,
+                    field,
+                    u16::from(expected[84 + field as usize]),
+                    &[],
+                    1,
+                )
+                .await?;
+            }
+            // Verify before the irreversible lock; counters and lock bytes are excluded.
+            config = self.read_config().await?;
+            if !config_matches(&config) {
+                return Err(Error::SecureChip(SecureChipError::SC_ERR_CONFIG_MISMATCH));
+            }
+            self.command(ffi::atLock, 0x80, 0, &[], 1).await?;
+        }
+        if !config_matches(&config) {
+            return Err(Error::SecureChip(SecureChipError::SC_ERR_CONFIG_MISMATCH));
+        }
+        if config[86] == 0x55 {
+            for (slot, get_key) in [
+                (SLOT_IO_PROTECTION, self.keys.io_protection),
+                (SLOT_AUTH, self.keys.authentication),
+                (SLOT_ENCRYPTION, self.keys.encryption),
+            ] {
+                let key = load_key(get_key);
+                self.command(ffi::atecc_write, 0x82, slot << 3, key.as_slice(), 1)
+                    .await?;
+            }
+            self.command(ffi::atLock, 0x81, 0, &[], 1).await?;
+        }
+        config = self.read_config().await?;
+        for slot in [SLOT_IO_PROTECTION, SLOT_AUTH, SLOT_ENCRYPTION] {
+            if config[88] & (1 << slot) != 0 {
+                self.command(ffi::atLock, ((slot as u8) << 2) | 2, 0, &[], 1)
+                    .await?;
+            }
+        }
+        self.setup().await
+    }
+
     pub async fn monotonic_increments_remaining(&mut self) -> Result<u32, Error> {
         let packet = self.command(ffi::atCounter, 0, 0, &[], 4).await?;
         let counter = u32::from_le_bytes(packet.0.data[1..5].try_into().unwrap());
@@ -732,6 +807,22 @@ fn config_matches(config: &[u8; 128]) -> bool {
     config[16..52] == expected[16..52]
         && config[68..84] == expected[68..84]
         && config[90..] == expected[90..]
+}
+
+#[cfg(feature = "factory-setup")]
+fn encode_counter(value: u32) -> [u8; 8] {
+    let previous = value.saturating_sub(16);
+    let fields = [
+        (0xffffu32 >> (value % 32)) as u16,
+        (0xffffu32 >> (previous % 32)) as u16,
+        (value / 32) as u16,
+        (previous / 32) as u16,
+    ];
+    let mut result = [0; 8];
+    for (out, field) in result.chunks_exact_mut(2).zip(fields) {
+        out.copy_from_slice(&field.to_be_bytes());
+    }
+    result
 }
 
 #[cfg(test)]

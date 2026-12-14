@@ -26,5 +26,5 @@ pub mod c_api {
     pub use super::imp::u2f_counter_set;
     #[cfg(feature = "factory-setup")]
     pub use super::imp::{gen_attestation_key, reset_keys};
-    pub use super::imp::{random, run_sync};
+    pub use super::imp::{random, run_sync, setup};
 }

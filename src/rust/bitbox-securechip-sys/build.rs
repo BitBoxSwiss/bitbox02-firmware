@@ -17,7 +17,6 @@ const ALLOWLIST_TYPES: &[&str] = &[
     "optiga_symmetric_key_type_t",
     "optiga_util_t",
     "securechip_error_t",
-    "securechip_interface_functions_t",
     "securechip_model_t",
     "securechip_password_stretch_algo_t",
 ];
@@ -103,7 +102,6 @@ const RUSTIFIED_ENUMS: &[&str] = &[
     "optiga_symmetric_key_type",
     "optiga_symmetric_key_type_t",
     "securechip_error_t",
-    "securechip_interface_functions_t",
     "securechip_model_t",
     "securechip_password_stretch_algo_t",
 ];
@@ -122,20 +120,21 @@ pub fn main() -> BuildResult<()> {
     let cryptoauthlib = external_dir.join("cryptoauthlib/lib");
     emit_rerun_if_changed(&cryptoauthlib);
     emit_rerun_if_changed(external_dir.join("atca_config.h"));
-    if !env::var("TARGET").unwrap().starts_with("thumbv7em") {
-        let mut build = cc::Build::new();
-        build
-            .include(&external_dir)
-            .include(&cryptoauthlib)
-            .warnings(false)
-            .flag_if_supported("-fno-strict-aliasing");
-        for file in ["atca_debug.c", "calib/calib_command.c", "host/atca_host.c"] {
-            build.file(cryptoauthlib.join(file));
-        }
-        build
-            .file(src_dir.join("atecc/sdk.c"))
-            .compile("bitbox_cryptoauthlib");
+    let mut build = cc::Build::new();
+    build
+        .include(&external_dir)
+        .include(&cryptoauthlib)
+        .warnings(false)
+        .flag_if_supported("-fno-strict-aliasing");
+    if env::var("TARGET").unwrap().starts_with("thumbv7em") {
+        build.flag("-flto").flag("-ffat-lto-objects");
     }
+    for file in ["atca_debug.c", "calib/calib_command.c", "host/atca_host.c"] {
+        build.file(cryptoauthlib.join(file));
+    }
+    build
+        .file(src_dir.join("atecc/sdk.c"))
+        .compile("bitbox_cryptoauthlib");
 
     let optiga_include_dir = external_dir.join("optiga-trust-m/include");
     let wrapper = manifest_dir.join("wrapper.h");
@@ -154,7 +153,7 @@ pub fn main() -> BuildResult<()> {
     emit_rerun_if_changed(&optiga_include_dir);
 
     let mut definitions = vec![
-        // Expose the U2F counter declarations guarded by APP_U2F in atecc.h/optiga.h.
+        // Expose the U2F counter declarations guarded by APP_U2F in optiga.h.
         "-DAPP_U2F=1",
         "-DOPTIGA_LIB_EXTERNAL=\"optiga_config.h\"",
     ];

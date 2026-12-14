@@ -18,7 +18,7 @@ set(DBB-FIRMWARE-SOURCES
   ${CMAKE_SOURCE_DIR}/src/memory/spi_mem.c
   ${CMAKE_SOURCE_DIR}/src/memory/memory_spi.c
   ${CMAKE_SOURCE_DIR}/src/memory/smarteeprom.c
-  ${CMAKE_SOURCE_DIR}/src/i2c_ecc.c
+  ${CMAKE_SOURCE_DIR}/src/i2c_ecc_async.c
   ${CMAKE_SOURCE_DIR}/src/touch/gestures.c
   ${CMAKE_SOURCE_DIR}/src/reset.c
   ${CMAKE_SOURCE_DIR}/src/usb/usb_processing.c
@@ -141,7 +141,6 @@ set(PLATFORM-BITBOX02-SOURCES
 set(PLATFORM-BITBOX02-SOURCES ${PLATFORM-BITBOX02-SOURCES} PARENT_SCOPE)
 
 set(SECURECHIP-SOURCES
-  ${CMAKE_SOURCE_DIR}/src/atecc/atecc.c
   ${CMAKE_SOURCE_DIR}/src/atecc/wake.c
   ${CMAKE_SOURCE_DIR}/src/optiga/pal/pal.c
   ${CMAKE_SOURCE_DIR}/src/optiga/pal/pal_gpio.c
@@ -433,7 +432,6 @@ if(CMAKE_CROSSCOMPILING)
       PRIVATE
         optiga
         embedded-swd
-        cryptoauthlib
         c
         ${firmware}_rust_c
         samd51a-ds

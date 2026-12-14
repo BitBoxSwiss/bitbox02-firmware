@@ -13,7 +13,7 @@
 #include <i2c_ecc.h>
 #define TESTING
 
-#include "../../src/atecc/atecc.c"
+#include "../../src/atecc/legacy.c"
 
 static uint8_t _read_result;
 static uint8_t _response_length;

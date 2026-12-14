@@ -5,6 +5,18 @@
 use bitbox02::securechip::c_api::{self as securechip, run_sync};
 use util::bytes::BytesMut;
 
+/// Initializes the backend-specific secure chip communication.
+///
+/// On the first successful call, the selected backend may also configure and lock the secure
+/// chip as needed.
+///
+/// Returns `0` on success. Negative values are secure chip error codes. Positive values
+/// are backend-specific status codes from CryptoAuthLib or the Optiga library.
+#[unsafe(no_mangle)]
+pub extern "C" fn rust_securechip_setup() -> core::ffi::c_int {
+    util::bb02_async::block_on(securechip::setup())
+}
+
 /// Fills `rand_out` with 32 bytes of randomness from the secure chip.
 #[unsafe(no_mangle)]
 pub extern "C" fn rust_securechip_random(mut rand_out: BytesMut) -> bool {

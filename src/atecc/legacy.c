@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-#include "atecc.h"
+#include "legacy.h"
 #include "hardfault.h"
 #include "securechip/securechip.h"
 #include <i2c_ecc.h>

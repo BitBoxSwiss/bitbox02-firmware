@@ -19,7 +19,7 @@ struct Emulator {
 }
 impl Emulator {
     fn new() -> Self {
-        let mut config = unsafe { ffi::atecc_configuration };
+        let mut config = CONFIGURATION;
         config[88] &= !7;
         Self {
             config,
@@ -37,15 +37,7 @@ impl Emulator {
     fn reply(&mut self, data: &[u8]) {
         self.response = alloc::vec![u8::try_from(data.len() + 3).unwrap()];
         self.response.extend_from_slice(data);
-        let mut crc = [0; 2];
-        unsafe {
-            ffi::atCRC(
-                self.response.len(),
-                self.response.as_ptr(),
-                crc.as_mut_ptr(),
-            )
-        };
-        self.response.extend(crc);
+        self.response.extend(packet::crc(&self.response));
     }
     fn slot_digest(&self, key: &[u8; 32], params: &[u8], data: &[u8; 32]) -> [u8; 32] {
         let mut input = [0; 96];
@@ -62,13 +54,11 @@ impl Emulator {
     fn command(&mut self, bytes: &[u8]) {
         assert_eq!(bytes[0], 3);
         assert_eq!(usize::from(bytes[1]), bytes.len() - 1);
-        assert_eq!(
-            unsafe { ffi::atCheckCrc(bytes[1..].as_ptr()) },
-            ffi::ATCA_STATUS_ATCA_SUCCESS
-        );
+        let end = bytes.len() - 2;
+        assert_eq!(packet::crc(&bytes[1..end]), bytes[end..]);
         let (opcode, mode) = (bytes[2], bytes[3]);
         let param = u16::from_le_bytes(bytes[4..6].try_into().unwrap());
-        let data = &bytes[6..bytes.len() - 2];
+        let data = &bytes[6..end];
         self.commands.push((opcode, mode, param));
         match opcode {
             0x1b => self.reply(&[0x55; 32]),
@@ -103,6 +93,26 @@ impl Emulator {
                 self.reply(&block);
             }
             0x30 => self.reply(&hex!("00006003")),
+            0x16 if mode == 0x43 => {
+                assert!(self.authorized);
+                assert_eq!(
+                    bytes,
+                    hex!(
+                        "0327164300000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20fb78"
+                    )
+                );
+                self.reply(&[0]);
+            }
+            0x40 => {
+                assert!(self.authorized);
+                assert_eq!(bytes, hex!("0307400405008947"));
+                self.reply(&[0x44; 64]);
+            }
+            0x41 => {
+                assert!(self.authorized);
+                assert_eq!(bytes, hex!("030741a005007145"));
+                self.reply(&[0x55; 64]);
+            }
             0x16 => {
                 assert_eq!((mode, param), (0, 0));
                 let random: Vec<u8> = (0..32).collect();
@@ -222,6 +232,24 @@ fn driver() -> Atecc<Emulator, tests::TestTimer> {
             encryption: |out| out.fill(0xa2),
         },
     )
+}
+
+#[async_test::test]
+async fn test_attestation_sign() {
+    let mut driver = driver();
+    driver.setup().await.unwrap();
+    assert_eq!(driver.gen_attestation_key().await.unwrap(), [0x44; 64]);
+    let challenge = hex!("0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20");
+    assert_eq!(
+        driver.attestation_sign(&challenge).await.unwrap(),
+        [0x55; 64]
+    );
+    assert!(
+        driver
+            .i2c
+            .commands
+            .ends_with(&[(0x1b, 0, 0), (0x16, 0x43, 0), (0x41, 0xa0, 5)])
+    );
 }
 
 #[async_test::test]

@@ -35,8 +35,6 @@ else()
      "-Wl,--wrap=pukcc_sha256_compute,--wrap=nvmctrl_read,--wrap=nvmctrl_read_block_checked,--wrap=nvmctrl_write_block"
      nvmctrl
      ""
-     i2c_ecc
-     "-Wl,--wrap=rust_i2c_ecc_wake"
      bootloader_format
      ""
      cleanup
@@ -132,19 +130,6 @@ else()
       target_sources(${EXE} PRIVATE ${CMAKE_SOURCE_DIR}/src/memory/nvmctrl.c)
       target_include_directories(${EXE} BEFORE PRIVATE
           ${CMAKE_CURRENT_SOURCE_DIR}/fakes/nvmctrl
-          ${CMAKE_SOURCE_DIR}/external/asf4-drivers/hal/utils/include
-      )
-    endif()
-    if(TEST_NAME STREQUAL "i2c_ecc")
-      target_sources(${EXE} PRIVATE
-          ${CMAKE_SOURCE_DIR}/src/atecc/wake.c
-          ${CMAKE_SOURCE_DIR}/src/i2c_ecc.c
-          ${CMAKE_SOURCE_DIR}/test/hardware-fakes/i2c/i2c.c
-      )
-      target_compile_options(${EXE} PRIVATE -UTESTING)
-      target_include_directories(${EXE} BEFORE PRIVATE
-          ${CMAKE_SOURCE_DIR}/test/hardware-fakes/i2c
-          ${CMAKE_SOURCE_DIR}/external/asf4-drivers/hal/include
           ${CMAKE_SOURCE_DIR}/external/asf4-drivers/hal/utils/include
       )
     endif()

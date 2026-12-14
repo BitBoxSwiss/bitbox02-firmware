@@ -11,7 +11,7 @@ use util::bytes::BytesMut;
 /// chip as needed.
 ///
 /// Returns `0` on success. Negative values are secure chip error codes. Positive values
-/// are backend-specific status codes from CryptoAuthLib or the Optiga library.
+/// are backend-specific status codes for the ATECC or Optiga.
 #[unsafe(no_mangle)]
 pub extern "C" fn rust_securechip_setup() -> core::ffi::c_int {
     util::bb02_async::block_on(securechip::setup())

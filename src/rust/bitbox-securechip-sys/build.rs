@@ -22,26 +22,7 @@ const ALLOWLIST_TYPES: &[&str] = &[
 ];
 
 const ALLOWLIST_FNS: &[&str] = &[
-    "atecc_.*",
-    "atCRC",
-    "atCheckCrc",
-    "atCheckMAC",
-    "atCounter",
-    "atGenKey",
-    "atInfo",
-    "atKDF",
-    "atLock",
-    "atNonce",
-    "atRandom",
-    "atRead",
-    "atSign",
-    "atUpdateExtra",
-    "atcah_check_mac",
-    "atcah_gen_dig",
-    "atcah_io_decrypt",
-    "atcah_nonce",
-    "atcah_write_auth_mac",
-    "isATCAError",
+    "atecc_wake_pulse",
     "optiga_crypt_clear_auto_state",
     "optiga_crypt_ecdsa_sign",
     "optiga_crypt_generate_auth_code",
@@ -61,9 +42,6 @@ const ALLOWLIST_FNS: &[&str] = &[
 ];
 
 const ALLOWLIST_VARS: &[&str] = &[
-    "atecc_configuration",
-    "ATCA_POLLING_.*",
-    "BB_.*",
     "ARBITRARY_DATA_OBJECT_TYPE_3_MAX_SIZE",
     "MONOTONIC_COUNTER_MAX_USE",
     "OID_AES_SYMKEY",
@@ -117,25 +95,6 @@ pub fn main() -> BuildResult<()> {
     let repo_root = manifest_dir.join("../../..");
     let src_dir = repo_root.join("src");
     let external_dir = repo_root.join("external");
-    let cryptoauthlib = external_dir.join("cryptoauthlib/lib");
-    emit_rerun_if_changed(&cryptoauthlib);
-    emit_rerun_if_changed(external_dir.join("atca_config.h"));
-    let mut build = cc::Build::new();
-    build
-        .include(&external_dir)
-        .include(&cryptoauthlib)
-        .warnings(false)
-        .flag_if_supported("-fno-strict-aliasing");
-    if env::var("TARGET").unwrap().starts_with("thumbv7em") {
-        build.flag("-flto").flag("-ffat-lto-objects");
-    }
-    for file in ["atca_debug.c", "calib/calib_command.c", "host/atca_host.c"] {
-        build.file(cryptoauthlib.join(file));
-    }
-    build
-        .file(src_dir.join("atecc/atecc.c"))
-        .compile("bitbox_cryptoauthlib");
-
     let optiga_include_dir = external_dir.join("optiga-trust-m/include");
     let wrapper = manifest_dir.join("wrapper.h");
     if !wrapper.is_file() {
@@ -197,7 +156,6 @@ pub fn main() -> BuildResult<()> {
         .arg(&wrapper)
         .arg("--")
         .args(&definitions)
-        .arg(format!("-I{}", cryptoauthlib.display()))
         .arg(format!("-I{}", src_dir.display()))
         .arg(format!("-I{}", external_dir.display()))
         .arg(format!(

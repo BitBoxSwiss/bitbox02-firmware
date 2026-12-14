@@ -367,6 +367,7 @@ dependencies = [
  "embedded-hal-async",
  "grounded",
  "hex_lit",
+ "sha2",
  "util",
  "zeroize",
 ]
@@ -374,9 +375,6 @@ dependencies = [
 [[package]]
 name = "bitbox-securechip-sys"
 version = "0.1.0"
-dependencies = [
- "cc",
-]
 
 [[package]]
 name = "bitbox-test-vectors"
@@ -951,6 +949,7 @@ dependencies = [
  "const-oid",
  "crypto-common",
  "ctutils",
+ "zeroize",
 ]
 
 [[package]]

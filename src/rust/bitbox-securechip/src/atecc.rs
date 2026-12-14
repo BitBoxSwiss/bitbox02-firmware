@@ -3,11 +3,14 @@
 use crate::{Error, Model, PasswordStretchAlgo, SecureChipError};
 use alloc::boxed::Box;
 use bitbox_hal::Timer;
-use bitbox_securechip_sys as ffi;
 use core::{marker::PhantomData, time::Duration};
 use embassy_futures::select::{Either, select};
 use embedded_hal_async::i2c::{Error as _, ErrorKind, I2c, Operation};
+use packet::{Opcode, Packet};
 use zeroize::{Zeroize, Zeroizing};
+
+mod host;
+mod packet;
 
 #[derive(Debug, PartialEq, Eq)]
 enum BusError {
@@ -20,15 +23,17 @@ impl From<BusError> for Error {
     fn from(error: BusError) -> Self {
         match error {
             BusError::Timeout => TIMEOUT,
-            BusError::Nack | BusError::Bus => Self::Status(ffi::ATCA_STATUS_ATCA_COMM_FAIL as i32),
+            BusError::Nack | BusError::Bus => Self::Status(0xf0),
         }
     }
 }
 
 const ADDRESS: u8 = 0x60;
-const TIMEOUT: Error = Error::Status(ffi::ATCA_STATUS_ATCA_RX_TIMEOUT as i32);
-const INVALID_RESPONSE: Error = Error::Status(ffi::ATCA_STATUS_ATCA_RX_FAIL as i32);
-const NOT_INITIALIZED: Error = Error::Status(ffi::ATCA_STATUS_ATCA_NOT_INITIALIZED as i32);
+const POLL_DELAY_MS: u32 = 2;
+const POLL_RETRIES: u32 = 2500 / POLL_DELAY_MS;
+const TIMEOUT: Error = Error::Status(0xeb);
+const INVALID_RESPONSE: Error = Error::Status(0xe6);
+const NOT_INITIALIZED: Error = Error::Status(0xfd);
 const COUNTER_MAX: u32 = 2_097_151;
 #[cfg(feature = "factory-setup")]
 const COUNTER_USES: u32 = 730_500;
@@ -38,46 +43,38 @@ const SLOT_AUTH: u16 = 1;
 const SLOT_ENCRYPTION: u16 = 2;
 const SLOT_ATTESTATION: u16 = 5;
 const SLOT_U2F: u16 = 9;
+const WRITE_ENCRYPTED: u8 = 0xc2;
 
 pub enum KdfSlot {
     RollKey = 3,
     Kdf = 4,
 }
 
-type Builder = unsafe extern "C" fn(ffi::ATCACommand, *mut ffi::ATCAPacket) -> ffi::ATCA_STATUS;
-
-struct Packet(Box<ffi::ATCAPacket>);
-
-impl Packet {
-    fn new(mode: u8, param: u16, data: &[u8]) -> Self {
-        let mut packet = Box::<ffi::ATCAPacket>::default();
-        assert!(data.len() <= packet.data.len() - 2);
-        packet.param1 = mode;
-        packet.param2 = param;
-        packet.data[..data.len()].copy_from_slice(data);
-        Self(packet)
-    }
-}
-
-impl Drop for Packet {
-    fn drop(&mut self) {
-        self.0.data.zeroize();
-    }
-}
-
-struct TempKey(Box<ffi::atca_temp_key>);
-
-impl TempKey {
-    fn new() -> Self {
-        Self(Box::default())
-    }
-}
-
-impl Drop for TempKey {
-    fn drop(&mut self) {
-        self.0.value.zeroize();
-    }
-}
+// Chip configuration, generated with "make generate-atecc608-config".
+// The first 16 bytes, as well as LockValue/LockConfig, are ignored when writing
+// the configuration. Locking is performed via the Lock command during setup.
+// UserExtra and UserExtraAdd are set via UpdateExtra based on this configuration.
+// The Counter0/Counter1 values are overwritten at setup.
+// Individual slot locking is performed at setup.
+#[rustfmt::skip]
+const CONFIGURATION: [u8; 128] = [
+    0x01, 0x23, 0x68, 0xee, 0x00, 0x00, 0x60, 0x02,
+    0x8a, 0x1d, 0xde, 0x66, 0xee, 0x01, 0x01, 0x00,
+    0xc0, 0x00, 0x00, 0x00, 0x80, 0x80, 0x80, 0x80,
+    0x80, 0x80, 0xa0, 0x20, 0x80, 0x42, 0x83, 0x20,
+    0x83, 0x62, 0x83, 0x20, 0xc2, 0x42, 0xc2, 0x42,
+    0xc2, 0x42, 0xc2, 0x42, 0xc2, 0x42, 0xc2, 0x42,
+    0xc2, 0x42, 0xc2, 0x42, 0x01, 0xff, 0xff, 0xff,
+    0x00, 0x00, 0x00, 0x00, 0xff, 0xff, 0xff, 0xff,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+    0xff, 0xff, 0x02, 0x04, 0x00, 0x00, 0x00, 0x00,
+    0x7c, 0x00, 0x7c, 0x00, 0xfc, 0x01, 0xdc, 0x01,
+    0xdc, 0x01, 0xf3, 0x01, 0xd3, 0x01, 0xd3, 0x01,
+    0xdc, 0x01, 0xdc, 0x01, 0xdc, 0x01, 0xdc, 0x01,
+    0xdc, 0x01, 0xdc, 0x01, 0xdc, 0x01, 0xdc, 0x01,
+];
 
 fn load_key(get: fn(&mut [u8; 32])) -> Box<Zeroizing<[u8; 32]>> {
     let mut key = Box::new(Zeroizing::new([0; 32]));
@@ -99,16 +96,6 @@ pub struct Atecc<I, T> {
     serial: Option<[u8; 9]>,
     model: Option<Model>,
     interrupted: bool,
-}
-
-// ATCA_STATUS is an 8-bit enum on ARM and a 32-bit enum on the host.
-#[allow(clippy::unnecessary_cast)]
-fn sdk(status: ffi::ATCA_STATUS) -> Result<(), Error> {
-    if status == ffi::ATCA_STATUS_ATCA_SUCCESS {
-        Ok(())
-    } else {
-        Err(Error::Status(status as i32))
-    }
 }
 
 impl<I: I2c, T: Timer> Atecc<I, T> {
@@ -158,7 +145,7 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
     }
 
     async fn execute(&mut self, packet: &mut Packet, response_len: usize) -> Result<(), Error> {
-        assert!(response_len <= packet.0.data.len() - 3);
+        assert!(response_len <= packet.len() - 3);
         if self.interrupted {
             // A cancelled command may have consumed a counter. Never replay it; discard TempKey.
             match self.transfer(Operation::Write(&[1])).await {
@@ -181,45 +168,25 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
         if response != [4, 0x11, 0x33, 0x43] {
             return Err(INVALID_RESPONSE);
         }
-        // CryptoAuthLib reserves the byte before the packet count for the I2C word address.
-        packet.0._reserved = 3;
-        let len = usize::from(packet.0.txsize) + 1;
-        assert!((8..=core::mem::size_of::<ffi::ATCAPacket>()).contains(&len));
-        let request = unsafe {
-            core::slice::from_raw_parts((&*packet.0 as *const ffi::ATCAPacket).cast(), len)
-        };
+        let request = &packet[..usize::from(packet[1]) + 1];
         // A failed write is ambiguous: retrying could repeat a counter-consuming operation.
         self.transfer(Operation::Write(request)).await?;
         let len = (response_len + 3).max(4);
-        Self::delay_ms(ffi::ATCA_POLLING_INIT_TIME_MSEC).await;
-        let mut retries = ffi::ATCA_POLLING_MAX_TIME_MSEC / ffi::ATCA_POLLING_FREQUENCY_TIME_MSEC;
+        Self::delay_ms(1).await;
+        let mut retries = POLL_RETRIES;
         loop {
-            packet.0.data.zeroize();
-            match self
-                .transfer(Operation::Read(&mut packet.0.data[..len]))
-                .await
-            {
+            packet.zeroize();
+            match self.transfer(Operation::Read(&mut packet[..len])).await {
                 Ok(()) => break,
                 Err(BusError::Nack) if retries > 0 => {
                     retries -= 1;
-                    Self::delay_ms(ffi::ATCA_POLLING_FREQUENCY_TIME_MSEC).await;
+                    Self::delay_ms(POLL_DELAY_MS).await;
                 }
                 Err(BusError::Nack) => return Err(TIMEOUT),
                 Err(err) => return Err(err.into()),
             }
         }
-        let count = usize::from(packet.0.data[0]);
-        let result = if count < 4 || count > len {
-            Err(INVALID_RESPONSE)
-        } else {
-            sdk(unsafe { ffi::atCheckCrc(packet.0.data.as_ptr()) })
-                .and_then(|()| sdk(unsafe { ffi::isATCAError(packet.0.data.as_mut_ptr()) }))
-                .and(if count == len {
-                    Ok(())
-                } else {
-                    Err(INVALID_RESPONSE)
-                })
-        };
+        let result = packet::validate(&packet[..len]);
         self.transfer(Operation::Write(&[2])).await?;
         self.interrupted = false;
         result
@@ -227,18 +194,13 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
 
     async fn command(
         &mut self,
-        builder: Builder,
+        opcode: Opcode,
         mode: u8,
         param: u16,
         data: &[u8],
         len: usize,
     ) -> Result<Packet, Error> {
-        let mut packet = Packet::new(mode, param, data);
-        let mut command = ffi::atca_command {
-            dt: ffi::ATCADeviceType_ATECC608,
-            ..Default::default()
-        };
-        sdk(unsafe { builder(&mut command, &mut *packet.0) })?;
+        let mut packet = packet::encode(opcode, mode, param, data);
         self.execute(&mut packet, len).await?;
         Ok(packet)
     }
@@ -247,9 +209,9 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
         let mut config = [0; 128];
         for block in 0..4 {
             let packet = self
-                .command(ffi::atRead, 0x80, (block * 8) as u16, &[], 32)
+                .command(Opcode::Read, 0x80, (block * 8) as u16, &[], 32)
                 .await?;
-            config[block * 32..(block + 1) * 32].copy_from_slice(&packet.0.data[1..33]);
+            config[block * 32..(block + 1) * 32].copy_from_slice(&packet[1..33]);
         }
         Ok(config)
     }
@@ -290,8 +252,8 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
         let mut serial = [0; 9];
         serial[..4].copy_from_slice(&config[..4]);
         serial[4..].copy_from_slice(&config[8..13]);
-        let info = self.command(ffi::atInfo, 0, 0, &[], 4).await?;
-        self.model = Some(if info.0.data[4] >= 3 {
+        let info = self.command(Opcode::Info, 0, 0, &[], 4).await?;
+        self.model = Some(if info[4] >= 3 {
             Model::ATECC_ATECC608B
         } else {
             Model::ATECC_ATECC608A
@@ -315,47 +277,23 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
     }
 
     async fn random_once(&mut self) -> Result<Box<Zeroizing<[u8; 32]>>, Error> {
-        let packet = self.command(ffi::atRandom, 0, 0, &[], 32).await?;
+        let packet = self.command(Opcode::Random, 0, 0, &[], 32).await?;
         let mut result = Box::new(Zeroizing::new([0; 32]));
-        result.copy_from_slice(&packet.0.data[1..33]);
+        result.copy_from_slice(&packet[1..33]);
         Ok(result)
     }
 
-    async fn nonce(&mut self, input: &[u8; 20]) -> Result<TempKey, Error> {
-        let packet = self.command(ffi::atNonce, 0, 0, input, 32).await?;
-        let mut temp = TempKey::new();
-        sdk(unsafe {
-            ffi::atcah_nonce(&mut ffi::atca_nonce_in_out {
-                mode: 0,
-                zero: 0,
-                num_in: input.as_ptr(),
-                rand_out: packet.0.data[1..].as_ptr(),
-                temp_key: &mut *temp.0,
-            })
-        })?;
-        Ok(temp)
+    async fn nonce(&mut self, input: &[u8; 20]) -> Result<host::Secret, Error> {
+        let packet = self.command(Opcode::Nonce, 0, 0, input, 32).await?;
+        Ok(host::nonce(packet[1..33].try_into().unwrap(), input))
     }
 
     // CheckMac authorizes slots whose KeyConfig.AuthKey is the authentication slot.
     async fn authorize(&mut self) -> Result<(), Error> {
         let serial = self.serial.ok_or(NOT_INITIALIZED)?;
-        let mut temp = self.nonce(&[0; 20]).await?;
-        let other = [0; 13];
-        let mut input = Box::new(Zeroizing::new([0; 77]));
-        sdk(unsafe {
-            let key = load_key(self.keys.authentication);
-            ffi::atcah_check_mac(&mut ffi::atca_check_mac_in_out {
-                mode: 1,
-                key_id: SLOT_AUTH,
-                sn: serial.as_ptr(),
-                client_resp: input[32..64].as_mut_ptr(),
-                other_data: other.as_ptr(),
-                slot_key: key.as_ptr(),
-                temp_key: &mut *temp.0,
-                ..Default::default()
-            })
-        })?;
-        self.command(ffi::atCheckMAC, 1, SLOT_AUTH, input.as_slice(), 1)
+        let temp = self.nonce(&[0; 20]).await?;
+        let input = host::check_mac(&load_key(self.keys.authentication), &temp, &serial);
+        self.command(Opcode::CheckMac, 1, SLOT_AUTH, input.as_slice(), 1)
             .await?;
         Ok(())
     }
@@ -369,33 +307,22 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
         let mut input = Box::new(Zeroizing::new([0; 36]));
         // HKDF extract is HMAC with the slot key as salt and msg as input key material.
         // The input length is shifted by 24, not 25 as described in the data sheet.
-        #[allow(
-            clippy::unnecessary_cast,
-            reason = "The C enum is u8 on ARM and u32 on the host"
-        )]
-        const DETAILS: [u8; 4] =
-            ((ffi::BB_KDF_DETAILS_HKDF_MSG_LOC_INPUT as u32) | (32 << 24)).to_le_bytes();
-        input[..4].copy_from_slice(&DETAILS);
+        input[..4].copy_from_slice(&[2, 0, 0, 32]);
         input[4..].copy_from_slice(msg);
-        let mode = (ffi::BB_KDF_MODE_SOURCE_SLOT
-            | ffi::BB_KDF_MODE_TARGET_OUTPUT_ENC
-            | ffi::BB_KDF_MODE_ALG_HKDF) as u8;
-        let mut packet = self
-            .command(ffi::atKDF, mode, slot as u16, input.as_slice(), 64)
+        const HKDF_SLOT_TO_ENCRYPTED_OUTPUT: u8 = 0x56;
+        let packet = self
+            .command(
+                Opcode::Kdf,
+                HKDF_SLOT_TO_ENCRYPTED_OUTPUT,
+                slot as u16,
+                input.as_slice(),
+                64,
+            )
             .await?;
-        let (encrypted, nonce) = packet.0.data[1..65].split_at_mut(32);
-        sdk(unsafe {
-            let key = load_key(self.keys.io_protection);
-            ffi::atcah_io_decrypt(&mut ffi::atca_io_decrypt_in_out {
-                io_key: key.as_ptr(),
-                out_nonce: nonce.as_ptr(),
-                data: encrypted.as_mut_ptr(),
-                data_size: 32,
-            })
-        })?;
-        let mut result = Box::new(Zeroizing::new([0; 32]));
-        result.copy_from_slice(&packet.0.data[1..33]);
-        Ok(result)
+        Ok(host::decrypt(
+            &load_key(self.keys.io_protection),
+            packet[1..65].try_into().unwrap(),
+        ))
     }
 
     pub async fn kdf(&mut self, msg: &[u8; 32]) -> Result<Box<Zeroizing<[u8; 32]>>, Error> {
@@ -418,38 +345,28 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
     pub async fn attestation_sign(&mut self, challenge: &[u8; 32]) -> Result<[u8; 64], Error> {
         self.authorize().await?;
         self.random_once().await?;
-        self.command(
-            ffi::atNonce,
-            (ffi::BB_NONCE_MODE_PASSTHROUGH | ffi::BB_NONCE_MODE_TARGET_MSGDIGBUF) as u8,
-            0,
-            challenge,
-            1,
-        )
-        .await?;
+        const PASSTHROUGH_TO_DIGEST_BUFFER: u8 = 0x43;
+        const SIGN_EXTERNAL_DIGEST_BUFFER: u8 = 0xa0;
+        self.command(Opcode::Nonce, PASSTHROUGH_TO_DIGEST_BUFFER, 0, challenge, 1)
+            .await?;
         let packet = self
             .command(
-                ffi::atSign,
-                (ffi::BB_SIGN_MODE_EXTERNAL | ffi::BB_SIGN_MODE_SOURCE_MSGDIGBUF) as u8,
+                Opcode::Sign,
+                SIGN_EXTERNAL_DIGEST_BUFFER,
                 SLOT_ATTESTATION,
                 &[],
                 64,
             )
             .await?;
-        Ok(packet.0.data[1..65].try_into().unwrap())
+        Ok(packet[1..65].try_into().unwrap())
     }
 
     pub async fn gen_attestation_key(&mut self) -> Result<[u8; 64], Error> {
         self.authorize().await?;
         let packet = self
-            .command(
-                ffi::atGenKey,
-                ffi::BB_GENKEY_MODE_PRIVATE as u8,
-                SLOT_ATTESTATION,
-                &[],
-                64,
-            )
+            .command(Opcode::GenKey, 0x04, SLOT_ATTESTATION, &[], 64)
             .await?;
-        Ok(packet.0.data[1..65].try_into().unwrap())
+        Ok(packet[1..65].try_into().unwrap())
     }
 
     async fn mixed_random(
@@ -465,27 +382,20 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
     async fn encryption_tempkey(
         &mut self,
         random: &mut impl bitbox_hal::Random,
-    ) -> Result<TempKey, Error> {
+    ) -> Result<host::Secret, Error> {
         let contribution = self.mixed_random(random).await?;
         self.authorize().await?;
-        let mut temp = self.nonce(contribution[..20].try_into().unwrap()).await?;
-        let other = [0x15, 2, SLOT_ENCRYPTION as u8, 0];
-        self.command(ffi::atecc_gendig, 2, SLOT_ENCRYPTION, &other, 1)
+        let temp = self.nonce(contribution[..20].try_into().unwrap()).await?;
+        let other = [Opcode::GenDig as u8, 2, SLOT_ENCRYPTION as u8, 0];
+        self.command(Opcode::GenDig, 2, SLOT_ENCRYPTION, &other, 1)
             .await?;
         let serial = self.serial.ok_or(NOT_INITIALIZED)?;
-        sdk(unsafe {
-            let key = load_key(self.keys.encryption);
-            ffi::atcah_gen_dig(&mut ffi::atca_gen_dig_in_out {
-                zone: 2,
-                key_id: SLOT_ENCRYPTION,
-                sn: serial.as_ptr(),
-                stored_value: key.as_ptr(),
-                other_data: other.as_ptr(),
-                temp_key: &mut *temp.0,
-                ..Default::default()
-            })
-        })?;
-        Ok(temp)
+        Ok(host::slot_digest(
+            &load_key(self.keys.encryption),
+            &other,
+            &serial,
+            &temp,
+        ))
     }
 
     async fn write_encrypted(
@@ -494,23 +404,17 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
         slot: u16,
         data: &[u8; 32],
     ) -> Result<(), Error> {
-        let mut temp = self.encryption_tempkey(random).await?;
+        let temp = self.encryption_tempkey(random).await?;
         let serial = self.serial.ok_or(NOT_INITIALIZED)?;
-        let mut input = Box::new(Zeroizing::new([0; 64]));
-        let (encrypted, mac) = input.split_at_mut(32);
-        sdk(unsafe {
-            ffi::atcah_write_auth_mac(&mut ffi::atca_write_mac_in_out {
-                zone: 0xc2,
-                key_id: slot << 3,
-                sn: serial.as_ptr(),
-                input_data: data.as_ptr(),
-                encrypted_data: encrypted.as_mut_ptr(),
-                auth_mac: mac.as_mut_ptr(),
-                temp_key: &mut *temp.0,
-            })
-        })?;
-        self.command(ffi::atecc_write_enc, 0xc2, slot << 3, input.as_slice(), 1)
-            .await?;
+        let input = host::encrypted_write(&temp, slot << 3, &serial, data);
+        self.command(
+            Opcode::Write,
+            WRITE_ENCRYPTED,
+            slot << 3,
+            input.as_slice(),
+            1,
+        )
+        .await?;
         Ok(())
     }
 
@@ -520,10 +424,10 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
         slot: u16,
     ) -> Result<Box<Zeroizing<[u8; 32]>>, Error> {
         let temp = self.encryption_tempkey(random).await?;
-        let packet = self.command(ffi::atRead, 0x82, slot << 3, &[], 32).await?;
+        let packet = self.command(Opcode::Read, 0x82, slot << 3, &[], 32).await?;
         let mut result = Box::new(Zeroizing::new([0; 32]));
         for (i, byte) in result.iter_mut().enumerate() {
-            *byte = packet.0.data[i + 1] ^ temp.0.value[i];
+            *byte = packet[i + 1] ^ temp[i];
         }
         Ok(result)
     }
@@ -531,7 +435,7 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
     pub async fn reset_keys(&mut self, random: &mut impl bitbox_hal::Random) -> Result<(), Error> {
         self.authorize().await?;
         self.nonce(&[0; 20]).await?;
-        self.command(ffi::atecc_derivekey, 0, KdfSlot::RollKey as u16, &[], 1)
+        self.command(Opcode::DeriveKey, 0, KdfSlot::RollKey as u16, &[], 1)
             .await?;
         let key = self.mixed_random(random).await?;
         self.write_encrypted(random, KdfSlot::Kdf as u16, &key)
@@ -591,11 +495,11 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
         self.serial = None;
         self.model = None;
         let mut config = self.read_config().await?;
-        let expected = unsafe { &ffi::atecc_configuration };
+        let expected = &CONFIGURATION;
         if config[87] == 0x55 {
             for offset in (16..128).step_by(4).filter(|offset| *offset != 84) {
                 self.command(
-                    ffi::atecc_write,
+                    Opcode::Write,
                     0,
                     (offset / 4) as u16,
                     &expected[offset..offset + 4],
@@ -607,7 +511,7 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
                 let encoded = encode_counter(value);
                 for word in 0..2 {
                     self.command(
-                        ffi::atecc_write,
+                        Opcode::Write,
                         0,
                         (13 + counter * 2 + word) as u16,
                         &encoded[word * 4..word * 4 + 4],
@@ -618,7 +522,7 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
             }
             for field in 0..2 {
                 self.command(
-                    ffi::atUpdateExtra,
+                    Opcode::UpdateExtra,
                     field,
                     u16::from(expected[84 + field as usize]),
                     &[],
@@ -631,7 +535,7 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
             if !config_matches(&config) {
                 return Err(Error::SecureChip(SecureChipError::SC_ERR_CONFIG_MISMATCH));
             }
-            self.command(ffi::atLock, 0x80, 0, &[], 1).await?;
+            self.command(Opcode::Lock, 0x80, 0, &[], 1).await?;
         }
         if !config_matches(&config) {
             return Err(Error::SecureChip(SecureChipError::SC_ERR_CONFIG_MISMATCH));
@@ -643,15 +547,15 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
                 (SLOT_ENCRYPTION, self.keys.encryption),
             ] {
                 let key = load_key(get_key);
-                self.command(ffi::atecc_write, 0x82, slot << 3, key.as_slice(), 1)
+                self.command(Opcode::Write, 0x82, slot << 3, key.as_slice(), 1)
                     .await?;
             }
-            self.command(ffi::atLock, 0x81, 0, &[], 1).await?;
+            self.command(Opcode::Lock, 0x81, 0, &[], 1).await?;
         }
         config = self.read_config().await?;
         for slot in [SLOT_IO_PROTECTION, SLOT_AUTH, SLOT_ENCRYPTION] {
             if config[88] & (1 << slot) != 0 {
-                self.command(ffi::atLock, ((slot as u8) << 2) | 2, 0, &[], 1)
+                self.command(Opcode::Lock, ((slot as u8) << 2) | 2, 0, &[], 1)
                     .await?;
             }
         }
@@ -659,8 +563,8 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
     }
 
     pub async fn monotonic_increments_remaining(&mut self) -> Result<u32, Error> {
-        let packet = self.command(ffi::atCounter, 0, 0, &[], 4).await?;
-        let counter = u32::from_le_bytes(packet.0.data[1..5].try_into().unwrap());
+        let packet = self.command(Opcode::Counter, 0, 0, &[], 4).await?;
+        let counter = u32::from_le_bytes(packet[1..5].try_into().unwrap());
         COUNTER_MAX.checked_sub(counter).ok_or(INVALID_RESPONSE)
     }
 }
@@ -699,7 +603,7 @@ fn validate_password(password: &str, algo: PasswordStretchAlgo) -> Result<(), Er
 }
 
 fn config_matches(config: &[u8; 128]) -> bool {
-    let expected = unsafe { &ffi::atecc_configuration };
+    let expected = &CONFIGURATION;
     config[16..52] == expected[16..52]
         && config[68..84] == expected[68..84]
         && config[90..] == expected[90..]
@@ -795,11 +699,7 @@ mod tests {
     fn response() -> alloc::vec::Vec<u8> {
         let mut bytes = alloc::vec![35];
         bytes.extend(0..32);
-        let mut crc = [0; 2];
-        unsafe {
-            ffi::atCRC(bytes.len(), bytes.as_ptr(), crc.as_mut_ptr());
-        }
-        bytes.extend(crc);
+        bytes.extend(packet::crc(&bytes));
         bytes
     }
     fn command(steps: &mut VecDeque<Step>) {
@@ -987,7 +887,7 @@ mod tests {
         let mut steps = VecDeque::new();
         wake(&mut steps);
         command(&mut steps);
-        for _ in 0..=ffi::ATCA_POLLING_MAX_TIME_MSEC / ffi::ATCA_POLLING_FREQUENCY_TIME_MSEC {
+        for _ in 0..=POLL_RETRIES {
             steps.push_back(Step::Read(alloc::vec![0; 35], Err(NACK)));
         }
         let mut driver = driver(steps);
@@ -998,7 +898,7 @@ mod tests {
 
     #[test]
     fn test_config_matches() {
-        let config = unsafe { ffi::atecc_configuration };
+        let config = CONFIGURATION;
         assert!(config_matches(&config));
         for i in 0..128 {
             let mut changed = config;

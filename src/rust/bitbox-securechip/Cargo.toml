@@ -18,6 +18,7 @@ critical-section = { workspace = true }
 grounded = { workspace = true }
 util = { path = "../util", features = ["sha2"] }
 der = { version = "0.8.3", default-features = false }
+sha2 = { workspace = true, features = ["zeroize"] }
 zeroize = { workspace = true }
 
 [features]

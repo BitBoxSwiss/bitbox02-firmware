@@ -372,6 +372,9 @@ dependencies = [
 [[package]]
 name = "bitbox-securechip-sys"
 version = "0.1.0"
+dependencies = [
+ "cc",
+]
 
 [[package]]
 name = "bitbox-test-vectors"

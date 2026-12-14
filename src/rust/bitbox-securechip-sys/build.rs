@@ -23,18 +23,26 @@ const ALLOWLIST_TYPES: &[&str] = &[
 ];
 
 const ALLOWLIST_FNS: &[&str] = &[
-    "atecc_attestation_sign",
-    "atecc_gen_attestation_key",
-    "atecc_init_new_password",
-    "atecc_kdf",
-    "atecc_model",
-    "atecc_monotonic_increments_remaining",
-    "atecc_random",
-    "atecc_reset_keys",
-    "atecc_setup",
-    "atecc_stretch_password",
-    "atecc_u2f_counter_inc",
-    "atecc_u2f_counter_set",
+    "atecc_.*",
+    "atCRC",
+    "atCheckCrc",
+    "atCheckMAC",
+    "atCounter",
+    "atGenKey",
+    "atInfo",
+    "atKDF",
+    "atLock",
+    "atNonce",
+    "atRandom",
+    "atRead",
+    "atSign",
+    "atUpdateExtra",
+    "atcah_check_mac",
+    "atcah_gen_dig",
+    "atcah_io_decrypt",
+    "atcah_nonce",
+    "atcah_write_auth_mac",
+    "isATCAError",
     "optiga_crypt_clear_auto_state",
     "optiga_crypt_ecdsa_sign",
     "optiga_crypt_generate_auth_code",
@@ -54,6 +62,9 @@ const ALLOWLIST_FNS: &[&str] = &[
 ];
 
 const ALLOWLIST_VARS: &[&str] = &[
+    "atecc_configuration",
+    "ATCA_POLLING_.*",
+    "BB_.*",
     "ARBITRARY_DATA_OBJECT_TYPE_3_MAX_SIZE",
     "MONOTONIC_COUNTER_MAX_USE",
     "OID_AES_SYMKEY",
@@ -92,6 +103,7 @@ const RUSTIFIED_ENUMS: &[&str] = &[
     "optiga_symmetric_key_type",
     "optiga_symmetric_key_type_t",
     "securechip_error_t",
+    "securechip_interface_functions_t",
     "securechip_model_t",
     "securechip_password_stretch_algo_t",
 ];
@@ -107,6 +119,24 @@ pub fn main() -> BuildResult<()> {
     let repo_root = manifest_dir.join("../../..");
     let src_dir = repo_root.join("src");
     let external_dir = repo_root.join("external");
+    let cryptoauthlib = external_dir.join("cryptoauthlib/lib");
+    emit_rerun_if_changed(&cryptoauthlib);
+    emit_rerun_if_changed(external_dir.join("atca_config.h"));
+    if !env::var("TARGET").unwrap().starts_with("thumbv7em") {
+        let mut build = cc::Build::new();
+        build
+            .include(&external_dir)
+            .include(&cryptoauthlib)
+            .warnings(false)
+            .flag_if_supported("-fno-strict-aliasing");
+        for file in ["atca_debug.c", "calib/calib_command.c", "host/atca_host.c"] {
+            build.file(cryptoauthlib.join(file));
+        }
+        build
+            .file(src_dir.join("atecc/sdk.c"))
+            .compile("bitbox_cryptoauthlib");
+    }
+
     let optiga_include_dir = external_dir.join("optiga-trust-m/include");
     let wrapper = manifest_dir.join("wrapper.h");
     if !wrapper.is_file() {
@@ -168,6 +198,7 @@ pub fn main() -> BuildResult<()> {
         .arg(&wrapper)
         .arg("--")
         .args(&definitions)
+        .arg(format!("-I{}", cryptoauthlib.display()))
         .arg(format!("-I{}", src_dir.display()))
         .arg(format!("-I{}", external_dir.display()))
         .arg(format!(

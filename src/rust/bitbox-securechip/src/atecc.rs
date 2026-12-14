@@ -147,6 +147,7 @@ const COUNTER_MAX: u32 = 2_097_151;
 const SLOT_IO_PROTECTION: u16 = 0;
 const SLOT_AUTH: u16 = 1;
 const SLOT_ENCRYPTION: u16 = 2;
+const SLOT_ROLLKEY: u16 = 3;
 const SLOT_KDF: u16 = 4;
 
 type Builder = unsafe extern "C" fn(ffi::ATCACommand, *mut ffi::ATCAPacket) -> ffi::ATCA_STATUS;
@@ -507,11 +508,52 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
         self.kdf_slot(SLOT_KDF, msg).await
     }
 
+    pub async fn stretch_password(
+        &mut self,
+        memory: &mut impl bitbox_hal::Memory,
+        password: &str,
+        algo: PasswordStretchAlgo,
+    ) -> Result<Box<Zeroizing<[u8; 32]>>, Error> {
+        validate_password(password, algo)?;
+        let input = bitbox_core_utils::salt::hash_data(
+            memory,
+            password.as_bytes(),
+            "keystore_seed_access_in",
+        )
+        .map_err(|_| Error::SecureChip(SecureChipError::SC_ERR_SALT))?;
+        // Only the first KDF call may use RollKey because it increments the monotonic counter.
+        let mut stretched = self.kdf_slot(SLOT_ROLLKEY, &input).await?;
+        // The next two calls use the KDF slot, which does not increment the counter.
+        for _ in 0..2 {
+            stretched = self.kdf(&stretched).await?;
+        }
+        let salted = bitbox_core_utils::salt::hash_data(
+            memory,
+            password.as_bytes(),
+            "keystore_seed_access_out",
+        )
+        .map_err(|_| Error::SecureChip(SecureChipError::SC_ERR_SALT))?;
+        util::sha2::hmac_sha256_overwrite(salted.as_slice(), &mut stretched);
+        Ok(stretched)
+    }
+
     pub async fn monotonic_increments_remaining(&mut self) -> Result<u32, Error> {
         let packet = self.command(ffi::atCounter, 0, 0, &[], 4).await?;
         let counter = u32::from_le_bytes(packet.0.data[1..5].try_into().unwrap());
         COUNTER_MAX.checked_sub(counter).ok_or(INVALID_RESPONSE)
     }
+}
+
+fn validate_password(password: &str, algo: PasswordStretchAlgo) -> Result<(), Error> {
+    if password.as_bytes().contains(&0) {
+        return Err(Error::SecureChip(SecureChipError::SC_ERR_INVALID_ARGS));
+    }
+    if algo != PasswordStretchAlgo::SECURECHIP_PASSWORD_STRETCH_ALGO_V0 {
+        return Err(Error::SecureChip(
+            SecureChipError::SC_ERR_INVALID_PASSWORD_STRETCH_ALGO,
+        ));
+    }
+    Ok(())
 }
 
 fn config_matches(config: &[u8; 128]) -> bool {

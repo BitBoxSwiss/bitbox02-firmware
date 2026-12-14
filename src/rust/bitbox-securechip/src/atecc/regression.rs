@@ -13,6 +13,7 @@ struct Emulator {
     temp: [u8; 32],
     authorized: bool,
     counter: u32,
+    fail_kdf: bool,
 }
 impl Emulator {
     fn new() -> Self {
@@ -26,6 +27,7 @@ impl Emulator {
             temp: [0; 32],
             authorized: false,
             counter: 1_366_651,
+            fail_kdf: false,
         }
     }
     fn reply(&mut self, data: &[u8]) {
@@ -132,6 +134,10 @@ impl I2c for Emulator {
                 [2] => (),
                 _ => {
                     self.command(data);
+                    if data[2] == 0x56 && self.fail_kdf {
+                        self.fail_kdf = false;
+                        return Err(ErrorKind::Bus);
+                    }
                 }
             },
             _ => panic!("unexpected transaction"),
@@ -150,6 +156,37 @@ fn driver() -> Atecc<Emulator, tests::TestTimer> {
             encryption: |out| out.fill(0xa2),
         },
     )
+}
+
+#[async_test::test]
+async fn test_stretch_password() {
+    let mut driver = driver();
+    let mut memory = bitbox_platform_host::memory::FakeMemory::new();
+    memory.set_salt_root(&[0x42; 32]);
+    driver.setup().await.unwrap();
+    assert_eq!(driver.model().unwrap(), Model::ATECC_ATECC608B);
+    let remaining = driver.monotonic_increments_remaining().await.unwrap();
+    let result = driver
+        .stretch_password(
+            &mut memory,
+            "pw",
+            PasswordStretchAlgo::SECURECHIP_PASSWORD_STRETCH_ALGO_V0,
+        )
+        .await
+        .unwrap();
+    assert_eq!(
+        result.as_slice(),
+        hex!("4b5978d0e30debbf56c5fecda8e6c3374333bc4efc4e84b1a7a2651dc1c407f1")
+    );
+    assert_eq!(
+        driver.monotonic_increments_remaining().await.unwrap(),
+        remaining - 1
+    );
+    driver.kdf(&[0; 32]).await.unwrap();
+    assert_eq!(
+        driver.monotonic_increments_remaining().await.unwrap(),
+        remaining - 1
+    );
 }
 
 #[async_test::test]
@@ -181,4 +218,36 @@ async fn test_setup_lock_checks() {
         assert_eq!(driver.setup().await, Err(Error::SecureChip(error)));
         assert!(driver.model().is_err());
     }
+}
+
+#[async_test::test]
+async fn test_stretch_password_ambiguous_write_not_replayed() {
+    let mut driver = driver();
+    let mut memory = bitbox_platform_host::memory::FakeMemory::new();
+    memory.set_salt_root(&[0x42; 32]);
+    driver.setup().await.unwrap();
+    let before = driver.i2c.counter;
+    driver.i2c.fail_kdf = true;
+    assert!(
+        driver
+            .stretch_password(
+                &mut memory,
+                "pw",
+                PasswordStretchAlgo::SECURECHIP_PASSWORD_STRETCH_ALGO_V0
+            )
+            .await
+            .is_err()
+    );
+    assert_eq!(driver.i2c.counter, before + 1);
+    driver.kdf(&[0; 32]).await.unwrap();
+    assert_eq!(driver.i2c.counter, before + 1);
+    assert_eq!(
+        driver
+            .i2c
+            .commands
+            .iter()
+            .filter(|(opcode, _, slot)| *opcode == 0x56 && *slot == 3)
+            .count(),
+        1
+    );
 }

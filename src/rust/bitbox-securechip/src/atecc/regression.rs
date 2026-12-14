@@ -2,7 +2,7 @@
 
 use super::*;
 use alloc::vec::Vec;
-use embedded_hal_async::i2c::ErrorType;
+use embedded_hal_async::i2c::{ErrorType, NoAcknowledgeSource};
 use hex_lit::hex;
 
 struct Emulator {
@@ -14,6 +14,10 @@ struct Emulator {
     authorized: bool,
     counter: u32,
     fail_kdf: bool,
+    roll_key: [u8; 32],
+    kdf_key: [u8; 32],
+    fail_idle: Option<(u8, BusError, u32)>,
+    sleeps: u32,
     u2f_block: [u8; 32],
     ignore_u2f_write: bool,
 }
@@ -30,6 +34,10 @@ impl Emulator {
             authorized: false,
             counter: 1_366_651,
             fail_kdf: false,
+            roll_key: [0x33; 32],
+            kdf_key: [0x44; 32],
+            fail_idle: None,
+            sleeps: 0,
             u2f_block: [0xab; 32],
             ignore_u2f_write: false,
         }
@@ -62,6 +70,12 @@ impl Emulator {
         self.commands.push((opcode, mode, param));
         match opcode {
             0x1b => self.reply(&[0x55; 32]),
+            0x1c => {
+                assert!(self.authorized);
+                assert_eq!((mode, param, data.len()), (0, 3, 0));
+                self.roll_key = [0x77; 32];
+                self.reply(&[0]);
+            }
             0x15 => {
                 assert!(self.authorized);
                 assert_eq!(data, hex!("15020200"));
@@ -75,14 +89,18 @@ impl Emulator {
                 self.reply(&encrypted);
             }
             0x12 if mode == 0xc2 => {
-                assert_eq!(param, 9 << 3);
                 let block = core::array::from_fn(|i| data[i] ^ self.temp[i]);
                 assert_eq!(
                     data[32..],
                     self.slot_digest(&self.temp, &bytes[2..6], &block)
                 );
-                if !self.ignore_u2f_write {
-                    self.u2f_block = block;
+                if param == 4 << 3 {
+                    self.kdf_key = block;
+                } else {
+                    assert_eq!(param, 9 << 3);
+                    if !self.ignore_u2f_write {
+                        self.u2f_block = block;
+                    }
                 }
                 self.reply(&[0]);
             }
@@ -142,9 +160,9 @@ impl Emulator {
                 let key = match param {
                     3 => {
                         self.counter += 1;
-                        [0x33; 32]
+                        self.roll_key
                     }
-                    4 => [0x44; 32],
+                    4 => self.kdf_key,
                     _ => panic!("unexpected key slot"),
                 };
                 util::sha2::hmac_sha256(&key, &data[4..], (&mut result[..32]).try_into().unwrap());
@@ -206,8 +224,26 @@ impl I2c for Emulator {
         match operations {
             [Operation::Read(data)] => data.copy_from_slice(&self.response),
             [Operation::Write(data)] => match *data {
-                [1] => self.authorized = false,
-                [2] => (),
+                [1] => {
+                    self.sleeps += 1;
+                    self.authorized = false;
+                    self.temp.fill(0);
+                }
+                [2] => {
+                    if let Some((opcode, error, remaining)) = &mut self.fail_idle
+                        && self.commands.last().unwrap().0 == *opcode
+                        && *remaining > 0
+                    {
+                        *remaining -= 1;
+                        return match error {
+                            BusError::Nack => {
+                                Err(ErrorKind::NoAcknowledge(NoAcknowledgeSource::Address))
+                            }
+                            BusError::Bus => Err(ErrorKind::Bus),
+                            BusError::Timeout => core::future::pending().await,
+                        };
+                    }
+                }
                 _ => {
                     self.command(data);
                     if data[2] == 0x56 && self.fail_kdf {
@@ -286,6 +322,82 @@ async fn test_update_u2f_counter_checks_readback() {
         driver.u2f_counter_inc(&mut random).await,
         Err(INVALID_RESPONSE)
     );
+}
+
+#[async_test::test]
+async fn test_init_new_password_idle_failure() {
+    for opcode in [0x1c, 0x12, 0x56, 0x15, 0x16, 0x28] {
+        for (error, failures, sleeps) in [
+            (BusError::Nack, 1, 0),
+            (BusError::Nack, IDLE_RETRIES + 1, 1),
+            (BusError::Bus, 1, 1),
+            (BusError::Timeout, 1, 1),
+        ] {
+            let mut driver = driver();
+            let mut memory = bitbox_platform_host::memory::FakeMemory::new();
+            memory.set_salt_root(&[0x42; 32]);
+            let mut random = bitbox_platform_host::random::TestingRandom::new();
+            let algo = PasswordStretchAlgo::SECURECHIP_PASSWORD_STRETCH_ALGO_V0;
+            driver.setup().await.unwrap();
+            driver.i2c.fail_idle = Some((opcode, error, failures));
+            let before = driver.i2c.counter;
+            let secret = driver
+                .init_new_password(&mut random, &mut memory, "pw", algo)
+                .await
+                .unwrap();
+            assert!(matches!(driver.i2c.fail_idle, Some((_, _, 0))));
+            assert_eq!(driver.i2c.sleeps, sleeps);
+            assert_eq!(driver.i2c.counter, before + 1);
+            assert_ne!(driver.i2c.kdf_key, [0x44; 32]);
+            for command in [(0x1c, 0, 3), (0x12, 0xc2, 4 << 3)] {
+                assert_eq!(
+                    driver
+                        .i2c
+                        .commands
+                        .iter()
+                        .filter(|cmd| **cmd == command)
+                        .count(),
+                    1
+                );
+            }
+            assert_eq!(
+                driver
+                    .stretch_password(&mut memory, "pw", algo)
+                    .await
+                    .unwrap(),
+                secret
+            );
+        }
+    }
+}
+
+#[async_test::test]
+async fn test_kdf_slot_retries_authorization_once() {
+    let mut driver = driver();
+    driver.setup().await.unwrap();
+    let before = driver.i2c.counter;
+    driver.i2c.fail_idle = Some((0x28, BusError::Bus, 2));
+    assert_eq!(
+        driver.kdf_slot(KdfSlot::RollKey, &[0; 32]).await,
+        Err(COMMUNICATION_ERROR)
+    );
+    assert_eq!(driver.i2c.sleeps, 1);
+    assert_eq!(driver.i2c.counter, before);
+
+    driver.i2c.fail_idle = Some((0x28, BusError::Bus, 1));
+    driver.kdf_slot(KdfSlot::RollKey, &[0; 32]).await.unwrap();
+    assert_eq!(driver.i2c.counter, before + 1);
+}
+
+#[async_test::test]
+async fn test_authorize_idle_failure_discards_tempkey() {
+    let mut driver = driver();
+    driver.setup().await.unwrap();
+    driver.i2c.fail_idle = Some((0x16, BusError::Nack, IDLE_RETRIES + 1));
+    assert_eq!(driver.authorize().await, Err(Error::from(BusError::Nack)));
+    assert_eq!(driver.i2c.commands.last(), Some(&(0x16, 0, 0)));
+    driver.authorize().await.unwrap();
+    assert_eq!(driver.i2c.sleeps, 1);
 }
 
 #[async_test::test]

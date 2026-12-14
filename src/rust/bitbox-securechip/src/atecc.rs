@@ -23,7 +23,7 @@ impl From<BusError> for Error {
     fn from(error: BusError) -> Self {
         match error {
             BusError::Timeout => TIMEOUT,
-            BusError::Nack | BusError::Bus => Self::Status(0xf0),
+            BusError::Nack | BusError::Bus => COMMUNICATION_ERROR,
         }
     }
 }
@@ -31,6 +31,8 @@ impl From<BusError> for Error {
 const ADDRESS: u8 = 0x60;
 const POLL_DELAY_MS: u32 = 2;
 const POLL_RETRIES: u32 = 2500 / POLL_DELAY_MS;
+const IDLE_RETRIES: u32 = 25;
+const COMMUNICATION_ERROR: Error = Error::Status(0xf0);
 const TIMEOUT: Error = Error::Status(0xeb);
 const INVALID_RESPONSE: Error = Error::Status(0xe6);
 const NOT_INITIALIZED: Error = Error::Status(0xfd);
@@ -144,7 +146,7 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
         Ok(())
     }
 
-    async fn execute(&mut self, packet: &mut Packet, response_len: usize) -> Result<(), Error> {
+    async fn execute(&mut self, packet: &mut Packet, response_len: usize) -> Result<usize, Error> {
         assert!(response_len <= packet.len() - 3);
         if self.interrupted {
             // A cancelled command may have consumed a counter. Never replay it; discard TempKey.
@@ -177,7 +179,7 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
         loop {
             packet.zeroize();
             match self.transfer(Operation::Read(&mut packet[..len])).await {
-                Ok(()) => break,
+                Ok(()) => return Ok(len),
                 Err(BusError::Nack) if retries > 0 => {
                     retries -= 1;
                     Self::delay_ms(POLL_DELAY_MS).await;
@@ -186,10 +188,19 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
                 Err(err) => return Err(err.into()),
             }
         }
-        let result = packet::validate(&packet[..len]);
-        self.transfer(Operation::Write(&[2])).await?;
-        self.interrupted = false;
-        result
+    }
+
+    async fn idle(&mut self) -> Result<(), BusError> {
+        let mut retries = IDLE_RETRIES;
+        loop {
+            match self.transfer(Operation::Write(&[2])).await {
+                Err(BusError::Nack) if retries > 0 => {
+                    retries -= 1;
+                    Self::delay_ms(POLL_DELAY_MS).await;
+                }
+                result => return result,
+            }
+        }
     }
 
     async fn command(
@@ -201,7 +212,19 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
         len: usize,
     ) -> Result<Packet, Error> {
         let mut packet = packet::encode(opcode, mode, param, data);
-        self.execute(&mut packet, len).await?;
+        let len = self.execute(&mut packet, len).await?;
+        let result = packet::validate(&packet[..len]);
+        let idle = self.idle().await;
+        self.interrupted = idle.is_err();
+        result?;
+        // Idle cannot undo a committed write. Only fail a successful command if the next
+        // step relies on volatile state that recovery would discard.
+        if matches!(
+            opcode,
+            Opcode::Nonce | Opcode::CheckMac | Opcode::GenDig | Opcode::Random
+        ) {
+            idle?;
+        }
         Ok(packet)
     }
 
@@ -298,12 +321,24 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
         Ok(())
     }
 
+    // Recovery sleeps the chip, so rebuild authorization and TempKey together.
+    // Keep writes and counter-consuming commands outside the retry.
+    async fn retry_volatile<R>(
+        &mut self,
+        mut prepare: impl AsyncFnMut(&mut Self) -> Result<R, Error>,
+    ) -> Result<R, Error> {
+        match prepare(self).await {
+            Err(COMMUNICATION_ERROR | TIMEOUT) => prepare(self).await,
+            result => result,
+        }
+    }
+
     async fn kdf_slot(
         &mut self,
         slot: KdfSlot,
         msg: &[u8; 32],
     ) -> Result<Box<Zeroizing<[u8; 32]>>, Error> {
-        self.authorize().await?;
+        self.retry_volatile(Self::authorize).await?;
         let mut input = Box::new(Zeroizing::new([0; 36]));
         // HKDF extract is HMAC with the slot key as salt and msg as input key material.
         // The input length is shifted by 24, not 25 as described in the data sheet.
@@ -384,10 +419,15 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
         random: &mut impl bitbox_hal::Random,
     ) -> Result<host::Secret, Error> {
         let contribution = self.mixed_random(random).await?;
-        self.authorize().await?;
-        let temp = self.nonce(contribution[..20].try_into().unwrap()).await?;
         let other = [Opcode::GenDig as u8, 2, SLOT_ENCRYPTION as u8, 0];
-        self.command(Opcode::GenDig, 2, SLOT_ENCRYPTION, &other, 1)
+        let temp = self
+            .retry_volatile(async |chip| {
+                chip.authorize().await?;
+                let temp = chip.nonce(contribution[..20].try_into().unwrap()).await?;
+                chip.command(Opcode::GenDig, 2, SLOT_ENCRYPTION, &other, 1)
+                    .await?;
+                Ok(temp)
+            })
             .await?;
         let serial = self.serial.ok_or(NOT_INITIALIZED)?;
         Ok(host::slot_digest(
@@ -433,8 +473,11 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
     }
 
     pub async fn reset_keys(&mut self, random: &mut impl bitbox_hal::Random) -> Result<(), Error> {
-        self.authorize().await?;
-        self.nonce(&[0; 20]).await?;
+        self.retry_volatile(async |chip| {
+            chip.authorize().await?;
+            chip.nonce(&[0; 20]).await
+        })
+        .await?;
         self.command(Opcode::DeriveKey, 0, KdfSlot::RollKey as u16, &[], 1)
             .await?;
         let key = self.mixed_random(random).await?;
@@ -715,7 +758,7 @@ mod tests {
             Step::Wake,
             Step::Read(alloc::vec![0; 4], Err(ErrorKind::Bus)),
         ]));
-        assert_eq!(driver.setup().await, Err(Error::from(BusError::Bus)));
+        assert_eq!(driver.setup().await, Err(COMMUNICATION_ERROR));
         assert_eq!(driver.model(), Err(NOT_INITIALIZED));
     }
 

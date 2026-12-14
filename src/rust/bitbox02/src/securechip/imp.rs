@@ -4,6 +4,7 @@ use alloc::boxed::Box;
 use bitbox_hal::{Memory, Random};
 use bitbox_securechip::{Error, Model, PasswordStretchAlgo, atecc, optiga};
 use core::ffi::c_int;
+use util::bb02_async::block_on;
 use util::cell::SyncCell;
 use zeroize::Zeroizing;
 
@@ -134,58 +135,24 @@ pub unsafe extern "C" fn rust_securechip_setup(
     }
 }
 
-/// Resets the secure-chip objects involved in password stretching.
-#[unsafe(no_mangle)]
-pub extern "C" fn rust_securechip_reset_keys() -> bool {
-    let mut random = crate::hal::random::BitBox02Random;
-    let mut memory = crate::hal::memory::BitBox02Memory;
-    util::bb02_async::block_on(reset_keys(&mut random, &mut memory)).is_ok()
+pub fn run_sync<T, E>(future: impl core::future::Future<Output = Result<T, E>>) -> Result<T, ()> {
+    block_on(future).map_err(|_| ())
 }
 
-/// Generates a new device attestation key and writes the public key to `pubkey_out`.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn rust_securechip_gen_attestation_key(pubkey_out: *mut u8) -> bool {
+#[cfg(feature = "factory-setup")]
+pub async fn gen_attestation_key() -> Result<[u8; 64], ()> {
     match backend() {
-        Backend::Atecc => unsafe { bitbox_securechip_sys::atecc_gen_attestation_key(pubkey_out) },
-        Backend::Optiga => unsafe { bitbox_securechip_sys::optiga_gen_attestation_key(pubkey_out) },
-    }
-}
-
-/// Fills `rand_out` with 32 bytes of randomness from the secure chip.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn rust_securechip_random(rand_out: *mut u8) -> bool {
-    match util::bb02_async::block_on(random()) {
-        Ok(random) => {
-            unsafe {
-                core::ptr::copy_nonoverlapping(random.as_ptr(), rand_out, 32);
-            }
-            true
+        Backend::Atecc => {
+            let mut pubkey = [0; 64];
+            unsafe { bitbox_securechip_sys::atecc_gen_attestation_key(pubkey.as_mut_ptr()) }
+                .then_some(pubkey)
+                .ok_or(())
         }
-        Err(_) => false,
-    }
-}
-
-/// Sets the U2F counter to `counter`.
-///
-/// This is intended for initialization only.
-#[cfg(any(feature = "app-u2f", feature = "factory-setup"))]
-#[unsafe(no_mangle)]
-pub extern "C" fn rust_securechip_u2f_counter_set(counter: u32) -> bool {
-    util::bb02_async::block_on(u2f_counter_set(counter)).is_ok()
-}
-
-#[cfg(feature = "app-u2f")]
-/// Increments the U2F counter and writes the new value to `counter`.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn rust_securechip_u2f_counter_inc(counter: *mut u32) -> bool {
-    assert!(!counter.is_null());
-    match util::bb02_async::block_on(u2f_counter_inc()) {
-        Ok(current) => {
-            unsafe {
-                *counter = current;
-            }
-            true
+        Backend::Optiga => {
+            let mut pubkey = [0; 64];
+            unsafe { bitbox_securechip_sys::optiga_gen_attestation_key(pubkey.as_mut_ptr()) }
+                .then_some(pubkey)
+                .ok_or(())
         }
-        Err(()) => false,
     }
 }

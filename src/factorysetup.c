@@ -714,8 +714,8 @@ static void _api_msg(const uint8_t* input, size_t in_len, uint8_t* output, size_
     }
     case OP_GENKEY: {
         screen_print_debug("generating pubkey...", 0);
-        uint8_t pubkey[64];
-        if (!rust_securechip_gen_attestation_key(pubkey)) {
+        uint8_t pubkey[64] = {0};
+        if (!rust_securechip_gen_attestation_key(rust_util_bytes_mut(pubkey, sizeof(pubkey)))) {
             screen_print_debug("generating pubkey\nfailed", 0);
             result = ERR_FAILED;
             break;

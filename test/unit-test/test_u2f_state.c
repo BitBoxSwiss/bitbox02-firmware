@@ -51,6 +51,28 @@ bool __wrap_memory_is_initialized(void)
     return mock();
 }
 
+async_op_result_t __wrap_u2f_app_confirm_retry(enum u2f_app_confirm_t type, const uint8_t* app_id)
+{
+    (void)type;
+    (void)app_id;
+    return mock_type(async_op_result_t);
+}
+
+bool __wrap_rust_keystore_get_u2f_seed(BytesMut seed_out)
+{
+    memset(seed_out.buf, 0x42, seed_out.len);
+    return true;
+}
+
+bool __wrap_rust_p256_sign(Bytes private_key, Bytes msg, BytesMut sig_out)
+{
+    (void)private_key;
+    (void)msg;
+    function_called();
+    memset(sig_out.buf, 0x55, sig_out.len);
+    return false;
+}
+
 static void _set_confirming_state(uint8_t instruction, const USB_APDU* pending_apdu)
 {
     memset(&_state, 0, sizeof(_state));
@@ -134,6 +156,32 @@ static void test_authenticate_bad_retry_preserves_confirmation(void** state)
     assert_int_equal(out_packet.data_addr[1], U2F_SW_WRONG_LENGTH & 0xff);
 }
 
+static void test_signing_failure(void** state)
+{
+    (void)state;
+    const uint8_t failure[] = {0x69, 0x85};
+    Packet out = {0};
+    Packet packet = _register_message(0x12345678);
+    will_return(__wrap_u2f_app_confirm_retry, ASYNC_OP_TRUE);
+    expect_function_call(__wrap_rust_p256_sign);
+    _register_continue((const USB_APDU*)packet.data_addr, &out);
+    assert_int_equal(out.len, sizeof(failure));
+    assert_memory_equal(out.data_addr, failure, sizeof(failure));
+
+    packet = _authenticate_message(0x12345678);
+    USB_APDU* apdu = (USB_APDU*)packet.data_addr;
+    U2F_AUTHENTICATE_REQ* request = (U2F_AUTHENTICATE_REQ*)apdu->data;
+    uint8_t privkey[U2F_EC_KEY_SIZE] = {0};
+    assert_true(_keyhandle_gen(
+        request->appId, request->keyHandle + HMAC_SHA256_LEN, privkey, request->keyHandle));
+    will_return(__wrap_memory_is_initialized, true);
+    will_return(__wrap_u2f_app_confirm_retry, ASYNC_OP_TRUE);
+    expect_function_call(__wrap_rust_p256_sign);
+    _authenticate_continue(apdu, &out);
+    assert_int_equal(out.len, sizeof(failure));
+    assert_memory_equal(out.data_addr, failure, sizeof(failure));
+}
+
 static void test_request_length_validation(void** state)
 {
     (void)state;
@@ -170,6 +218,7 @@ static void test_same_request_can_continue_on_new_cid(void** state)
     in_packet.cid = other_cid;
     assert_true(_is_pending_apdu((const USB_APDU*)in_packet.data_addr));
     Packet out_packet = {0};
+    will_return(__wrap_u2f_app_confirm_retry, ASYNC_OP_NOT_READY);
     _cmd_msg(&in_packet, &out_packet, sizeof(out_packet.data_addr));
 
     assert_int_equal(_state.last_cmd, U2F_REGISTER);
@@ -482,6 +531,7 @@ int main(void)
 {
     const struct CMUnitTest tests[] = {
         cmocka_unit_test(test_authenticate_bad_retry_preserves_confirmation),
+        cmocka_unit_test(test_signing_failure),
         cmocka_unit_test(test_request_length_validation),
         cmocka_unit_test(test_same_request_can_continue_on_new_cid),
         cmocka_unit_test(test_changed_request_cannot_continue_workflow),

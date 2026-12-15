@@ -357,7 +357,7 @@ foreach(type ${RUST_LIBS})
       ${CARGO}
         rustc
         $<$<BOOL:${CMAKE_VERBOSE_MAKEFILE}>:-vv>
-        --offline
+        --frozen
         ${CARGO_ENV_FLAGS}
         --features target-${type}$<$<OR:$<STREQUAL:${CMAKE_BUILD_TYPE},DEBUG>,$<STREQUAL:${type},factory-setup>>:,rtt>
         --manifest-path ${LIBBITBOX02_RUST_SOURCE_DIR}/Cargo.toml

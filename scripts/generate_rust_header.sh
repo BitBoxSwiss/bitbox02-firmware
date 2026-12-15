@@ -19,7 +19,7 @@ METADATA_PATH="${OUTPUT_DIR}/rust-metadata.json"
 (
     cd "${RUST_WORKSPACE_DIR}"
     "${CARGO_BIN}" metadata \
-        --offline \
+        --frozen \
         --format-version 1 \
         --manifest-path "${LIBBITBOX02_RUST_SOURCE_DIR}/Cargo.toml" \
         > "${METADATA_PATH}"

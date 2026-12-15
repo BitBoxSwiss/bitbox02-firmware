@@ -7,6 +7,10 @@ edition = "2024"
 license = "Apache-2.0"
 description = "Rust bindings for LVGL in bitbox02-firmware"
 
+[features]
+stm32u5a9 = []
+stm32u5g9 = []
+
 [build-dependencies]
 cc = "1.2"
 

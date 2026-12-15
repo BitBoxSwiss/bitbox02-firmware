@@ -70,7 +70,7 @@ pub mod timer;
 mod util;
 pub mod widgets;
 
-pub use display::{LvDisplay, LvDisplayBufferError};
+pub use display::{LvDisplay, LvDisplayBufferError, LvDisplayRefreshError};
 pub use font::LvFont;
 pub use font::fonts;
 pub use indev::LvIndev;

@@ -3,6 +3,10 @@ name = "bitbox-lvgl"
 version = "0.1.0"
 edition = "2024"
 
+[features]
+stm32u5a9 = ["bitbox-lvgl-sys/stm32u5a9"]
+stm32u5g9 = ["bitbox-lvgl-sys/stm32u5g9"]
+
 [dependencies]
 bitbox-lvgl-sys = { path = "../bitbox-lvgl-sys" }
 grounded = {version = "0.2.1"}

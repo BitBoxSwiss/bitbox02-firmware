@@ -27,6 +27,10 @@ impl LvDisplay {
         NonNull::new(unsafe { ffi::lv_display_create(hor_res, ver_res) }).map(|raw| Self { raw })
     }
 
+    pub fn get_default() -> Option<Self> {
+        NonNull::new(unsafe { ffi::lv_display_get_default() }).map(|raw| Self { raw })
+    }
+
     pub fn as_ptr(&self) -> *mut ffi::lv_display_t {
         self.raw.as_ptr()
     }

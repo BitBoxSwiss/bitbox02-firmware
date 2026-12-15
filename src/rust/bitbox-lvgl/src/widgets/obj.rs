@@ -231,6 +231,13 @@ pub trait ObjExt {
         NonNull::new(unsafe { ffi::lv_obj_get_child(self.as_ptr(), index) }).map(LvHandle::from_ptr)
     }
 
+    /// Returns the screen this object is on. A screen returns itself.
+    fn screen(&self) -> LvObj {
+        NonNull::new(unsafe { ffi::lv_obj_get_screen(self.as_ptr()) })
+            .map(LvHandle::from_ptr)
+            .expect("object has no screen")
+    }
+
     fn add_event_cb<F>(&self, filter: LvEventCode, cb: F) -> Result<(), LvEventRegistrationError>
     where
         F: FnMut() + 'static,

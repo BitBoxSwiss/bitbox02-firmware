@@ -45,6 +45,26 @@ const BCHGISETMSB: u8 = 0x08;
 const BCHGISETLSB: u8 = 0x09;
 const BCHGVTERM: u8 = 0x0c;
 
+// GPIOS bank address (first byte of the register address).
+const GPIOS: u8 = 0x06;
+
+// Register offsets for GPIO0. Add the pin number for GPIO1 through GPIO4.
+const GPIOMODE: u8 = 0x00;
+const GPIOPUEN: u8 = 0x0a;
+const GPIOPDEN: u8 = 0x0f;
+
+// GPIOMODE value for the shared interrupt output.
+const GPOIRQ: u8 = 5;
+
+#[repr(u8)]
+pub enum GpioPin {
+    Gpio0 = 0,
+    Gpio1 = 1,
+    Gpio2 = 2,
+    Gpio3 = 3,
+    Gpio4 = 4,
+}
+
 #[derive(Debug, PartialEq, Eq)]
 pub enum UsbCurrentAdvertisement {
     Disconnected,
@@ -98,6 +118,13 @@ pub fn usb_current_advertisement<I: I2c>(i2c: &mut I) -> Result<UsbCurrentAdvert
 pub fn set_usb_input_limit<I: I2c>(i2c: &mut I, limit: UsbInputLimit) -> Result<(), I::Error> {
     i2c.write(I2C_ADDRESS, &[VBUSIN, VBUSINILIM0, limit as u8])?;
     i2c.write(I2C_ADDRESS, &[VBUSIN, TASKUPDATEILIMSW, 1])
+}
+
+pub fn configure_interrupt_output<I: I2c>(i2c: &mut I, pin: GpioPin) -> Result<(), I::Error> {
+    let pin = pin as u8;
+    i2c.write(I2C_ADDRESS, &[GPIOS, GPIOPUEN + pin, 0])?;
+    i2c.write(I2C_ADDRESS, &[GPIOS, GPIOPDEN + pin, 0])?;
+    i2c.write(I2C_ADDRESS, &[GPIOS, GPIOMODE + pin, GPOIRQ])
 }
 
 pub fn enable_usb_interrupts<I: I2c>(i2c: &mut I) -> Result<(), I::Error> {

@@ -33,6 +33,7 @@ pub fn update_usb_input_limit<I: I2c>(i2c: &mut I) -> Result<(), I::Error> {
 mod tests {
     use super::{configure_battery_charging, init_charger, update_usb_input_limit};
     use alloc::vec::Vec;
+    use bitbox_npm1300::{GpioPin, configure_interrupt_output};
     use embedded_hal::i2c::{ErrorKind, ErrorType, I2c, Operation};
 
     #[derive(Default)]
@@ -64,6 +65,26 @@ mod tests {
                 _ => panic!("unexpected nPM1300 transaction"),
             }
             Ok(())
+        }
+    }
+
+    #[test]
+    fn test_configure_interrupt_output() {
+        use GpioPin::*;
+
+        for (pin, pull_up, pull_down, mode) in [
+            (Gpio0, 0x0a, 0x0f, 0x00),
+            (Gpio1, 0x0b, 0x10, 0x01),
+            (Gpio2, 0x0c, 0x11, 0x02),
+            (Gpio3, 0x0d, 0x12, 0x03),
+            (Gpio4, 0x0e, 0x13, 0x04),
+        ] {
+            let mut bus = FakeBus::default();
+            configure_interrupt_output(&mut bus, pin).unwrap();
+            assert_eq!(
+                bus.writes,
+                [[6, pull_up, 0], [6, pull_down, 0], [6, mode, 5]]
+            );
         }
     }
 

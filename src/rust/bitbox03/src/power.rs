@@ -68,6 +68,20 @@ mod tests {
     }
 
     #[test]
+    fn test_enable_usb_interrupts() {
+        let mut bus = FakeBus::default();
+        bitbox_npm1300::enable_usb_interrupts(&mut bus).unwrap();
+        assert_eq!(bus.writes, [[0, 0x18, 0x01], [0, 0x1c, 0x30]]);
+    }
+
+    #[test]
+    fn test_clear_usb_events() {
+        let mut bus = FakeBus::default();
+        bitbox_npm1300::clear_usb_events(&mut bus).unwrap();
+        assert_eq!(bus.writes, [[0, 0x17, 0x01], [0, 0x1b, 0x30]]);
+    }
+
+    #[test]
     fn test_update_usb_input_limit() {
         use bitbox_npm1300::UsbCurrentAdvertisement::*;
 

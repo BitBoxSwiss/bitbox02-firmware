@@ -106,6 +106,48 @@ check_bootloader() {
         "Rust format!/write! formatting pulls in significant bootloader bloat." \
         "Avoid Rust formatting in bootloaders; use fixed-format helpers instead."
 
+    local float_helpers=(
+        # ARM EABI arithmetic
+        __aeabi_fadd __aeabi_fsub __aeabi_frsub __aeabi_fmul __aeabi_fdiv __aeabi_fneg
+        __aeabi_dadd __aeabi_dsub __aeabi_drsub __aeabi_dmul __aeabi_ddiv __aeabi_dneg
+
+        # ARM EABI integer to float
+        __aeabi_i2f __aeabi_ui2f __aeabi_l2f __aeabi_ul2f
+        __aeabi_i2d __aeabi_ui2d __aeabi_l2d __aeabi_ul2d
+
+        # ARM EABI float to integer
+        __aeabi_f2iz __aeabi_f2uiz __aeabi_f2lz __aeabi_f2ulz
+        __aeabi_d2iz __aeabi_d2uiz __aeabi_d2lz __aeabi_d2ulz
+
+        # ARM EABI precision conversions
+        __aeabi_f2d __aeabi_d2f
+
+        # GCC arithmetic
+        __addsf3 __subsf3 __mulsf3 __divsf3 __negsf2
+        __adddf3 __subdf3 __muldf3 __divdf3 __negdf2
+
+        # GCC integer to float
+        __floatsisf __floatunsisf __floatdisf __floatundisf
+        __floatsidf __floatunsidf __floatdidf __floatundidf
+
+        # GCC float to integer
+        __fixsfsi __fixunssfsi __fixsfdi __fixunssfdi
+        __fixdfsi __fixunsdfsi __fixdfdi __fixunsdfdi
+
+        # GCC precision conversions
+        __extendsfdf2 __truncdfsf2
+    )
+
+    local float_pattern
+    float_pattern=$(IFS='|'; printf '%s' "${float_helpers[*]}")
+
+    check_symbols \
+        "$elf" \
+        "software floating-point helpers" \
+        "(^|[[:space:]])(compiler_builtins::float::|($float_pattern)([.[:space:]$]|$))" \
+        "A single floating-point calculation can add hundreds of bytes to the bootloader." \
+        "Use integer arithmetic instead."
+
     check_symbols \
         "$elf" \
         "Rust SHA-256" \

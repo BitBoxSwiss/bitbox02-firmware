@@ -112,4 +112,4 @@ app-cardano = [
 
 factory-setup = ["bitbox02/factory-setup"]
 
-rtt = ["util/rtt"]
+rtt = ["util/rtt", "bitbox-hal/rtt"]

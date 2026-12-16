@@ -5,11 +5,11 @@ use core::marker::PhantomData;
 use core::time::Duration;
 
 use alloc::vec::Vec;
-use bitbox_hal::Ui;
 use bitbox_hal::ui::{
     CanCancel, ConfirmKind, ConfirmParams, Empty as HalEmpty, EnterStringParams, MnemonicQuizAbort,
     Progress as HalProgress, TrinaryChoice, UserAbort,
 };
+use bitbox_hal::{Ui, log_screen};
 
 pub struct BitBox02Ui<Timer = super::timer::BitBox02Timer> {
     _timer: PhantomData<Timer>,
@@ -21,6 +21,7 @@ pub struct BitBox02Progress {
 
 impl HalProgress for BitBox02Progress {
     fn set_fraction(&mut self, numerator: u32, denominator: u32) {
+        log_screen!(progress_update(numerator, denominator));
         crate::ui::progress_set_fraction(&mut self.component, numerator, denominator);
     }
 }
@@ -124,12 +125,14 @@ impl<Timer: bitbox_hal::timer::Timer> Ui for BitBox02Ui<Timer> {
     type UnlockAnimation = crate::ui::UnlockAnimation;
 
     fn progress_create(&mut self, title: &str) -> Self::Progress {
+        log_screen!(progress(title));
         let mut component = crate::ui::progress_create(title);
         component.screen_stack_push();
         BitBox02Progress { component }
     }
 
     fn empty_create(&mut self) -> Self::Empty {
+        log_screen!(simple("empty"));
         let mut component = crate::ui::empty_create();
         component.screen_stack_push();
         BitBox02Empty {
@@ -138,16 +141,19 @@ impl<Timer: bitbox_hal::timer::Timer> Ui for BitBox02Ui<Timer> {
     }
 
     fn unlock_animation_create(&mut self) -> Self::UnlockAnimation {
+        log_screen!(simple("unlock_animation"));
         crate::ui::unlock_animation_create()
     }
 
     #[inline(always)]
     async fn unlock_animation_play(&mut self, animation: Self::UnlockAnimation) {
+        log_screen!(simple("unlock_animation_play"));
         animation.play().await
     }
 
     #[inline(always)]
     async fn confirm(&mut self, params: &ConfirmParams<'_>) -> Result<(), UserAbort> {
+        log_screen!(confirm(params));
         let params = to_bitbox02_confirm_params(params);
         match crate::ui::confirm(&params).await {
             crate::ui::ConfirmResponse::Approved => Ok(()),
@@ -168,6 +174,7 @@ impl<Timer: bitbox_hal::timer::Timer> Ui for BitBox02Ui<Timer> {
             let to_title = bitbox_i18n::format!(language, "{} to", &[title]);
             return self.review_value(&to_title, to, false).await;
         }
+        log_screen!(swap(title, from, to));
         match crate::ui::confirm_swap(title, from, to).await {
             crate::ui::ConfirmResponse::Approved => Ok(()),
             crate::ui::ConfirmResponse::Cancelled => Err(UserAbort),
@@ -182,6 +189,7 @@ impl<Timer: bitbox_hal::timer::Timer> Ui for BitBox02Ui<Timer> {
             let title = bitbox_i18n::tr!(crate::memory::get_device_language(), "Recipient");
             return self.review_value(&title, recipient, false).await;
         }
+        log_screen!(recipient(recipient, amount));
         match crate::ui::confirm_transaction_address(amount, recipient).await {
             crate::ui::ConfirmResponse::Approved => Ok(()),
             crate::ui::ConfirmResponse::Cancelled => Err(UserAbort),
@@ -201,6 +209,7 @@ impl<Timer: bitbox_hal::timer::Timer> Ui for BitBox02Ui<Timer> {
             let title = bitbox_i18n::tr!(crate::memory::get_device_language(), "Fee");
             return self.review_value(&title, fee, longtouch).await;
         }
+        log_screen!(total_fee(total, fee, longtouch));
         match crate::ui::confirm_transaction_fee(total, fee, longtouch).await {
             crate::ui::ConfirmResponse::Approved => Ok(()),
             crate::ui::ConfirmResponse::Cancelled => Err(UserAbort),
@@ -209,12 +218,14 @@ impl<Timer: bitbox_hal::timer::Timer> Ui for BitBox02Ui<Timer> {
 
     #[inline(always)]
     async fn status(&mut self, body: &str, status_success: bool) {
+        log_screen!(status(body, status_success));
         let mut component = crate::ui::status_create(body, status_success);
         component.screen_stack_push();
         Timer::delay_for(Duration::from_millis(2000)).await;
     }
 
     async fn waiting(&mut self, message: &str) {
+        log_screen!(waiting(message));
         let _no_screensaver = crate::screen_saver::ScreensaverInhibitor::new();
         let mut component = crate::ui::info_centered_create(message);
         component.screen_stack_push();
@@ -222,6 +233,7 @@ impl<Timer: bitbox_hal::timer::Timer> Ui for BitBox02Ui<Timer> {
     }
 
     fn print_screen(&mut self, duration: Duration, msg: &str) {
+        log_screen!(print_screen(msg));
         crate::screen_clear();
         crate::ug_font_select_9x9();
         crate::ug_put_string(0, 0, msg);
@@ -246,6 +258,12 @@ impl<Timer: bitbox_hal::timer::Timer> Ui for BitBox02Ui<Timer> {
         can_cancel: CanCancel,
         preset: &str,
     ) -> Result<zeroize::Zeroizing<String>, UserAbort> {
+        log_screen!(enter_string(
+            params.title,
+            params.hide,
+            params.wordlist.is_some(),
+            params.longtouch
+        ));
         let params = to_bitbox02_trinary_input_string_params(params);
         let can_cancel = match can_cancel {
             CanCancel::Yes => true,
@@ -258,6 +276,7 @@ impl<Timer: bitbox_hal::timer::Timer> Ui for BitBox02Ui<Timer> {
 
     #[inline(always)]
     async fn insert_sdcard(&mut self) -> Result<(), UserAbort> {
+        log_screen!(simple("insert_sdcard"));
         match crate::ui::sdcard().await {
             crate::ui::SdcardResponse::Inserted => Ok(()),
             crate::ui::SdcardResponse::Cancelled => Err(UserAbort),
@@ -266,6 +285,7 @@ impl<Timer: bitbox_hal::timer::Timer> Ui for BitBox02Ui<Timer> {
 
     #[inline(always)]
     async fn menu(&mut self, words: &[&str], title: Option<&str>) -> Result<u8, UserAbort> {
+        log_screen!(menu(title, words));
         match crate::ui::menu(crate::ui::MenuParams {
             words,
             title,
@@ -289,12 +309,14 @@ impl<Timer: bitbox_hal::timer::Timer> Ui for BitBox02Ui<Timer> {
         label_middle: Option<&str>,
         label_right: Option<&str>,
     ) -> TrinaryChoice {
+        log_screen!(choice(message, label_left, label_middle, label_right));
         to_hal_trinary_choice(
             crate::ui::trinary_choice(message, label_left, label_middle, label_right).await,
         )
     }
 
     async fn show_mnemonic(&mut self, words: &[&str]) -> Result<(), UserAbort> {
+        log_screen!(show_mnemonic(words));
         let cancel_confirm_title =
             bitbox_i18n::tr!(crate::memory::get_device_language(), "Recovery\nwords");
         match crate::ui::menu(crate::ui::MenuParams {
@@ -318,6 +340,7 @@ impl<Timer: bitbox_hal::timer::Timer> Ui for BitBox02Ui<Timer> {
         word_idx: usize,
         num_words: usize,
     ) -> Result<u8, MnemonicQuizAbort> {
+        log_screen!(quiz_mnemonic_word(word_idx, num_words, choices));
         let language = crate::memory::get_device_language();
         let cancel_confirm_title = bitbox_i18n::tr!(language, "Recovery\nwords");
         let back_to_words = bitbox_i18n::tr!(language, "Back to\nrecovery words");

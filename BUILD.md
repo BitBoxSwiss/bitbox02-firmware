@@ -317,6 +317,8 @@ the touchscreen interface. `EDITION=btc-only` excludes Litecoin, Ethereum, and C
 probe, and firmware-only settings do not affect simulation.
 
 The graphical Make targets invoke Cargo directly, without CMake.
+The graphical simulator writes [screen events](test/simulator/README.md#screen-log)
+as JSON Lines to stdout. Pass `--quiet` to limit output to warnings and errors.
 
 Both interfaces accept `--preseed`, `--unlock`, `--passphrase`, and `--port`:
 

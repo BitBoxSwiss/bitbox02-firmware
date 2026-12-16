@@ -16,9 +16,11 @@ pub use ui::*;
 pub mod ugui;
 
 pub fn screen_process_waiting_switch_to_logo() {
+    bitbox_hal::log_screen!(lockscreen(false));
     unsafe { bitbox02_sys::screen_process_waiting_switch_to_logo() }
 }
 
 pub fn screen_process_waiting_switch_to_lockscreen() {
+    bitbox_hal::log_screen!(lockscreen(true));
     unsafe { bitbox02_sys::screen_process_waiting_switch_to_lockscreen() }
 }

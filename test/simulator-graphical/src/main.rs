@@ -38,8 +38,14 @@ use glutin::display::{GetGlDisplay, GlDisplay};
 use glutin::surface::{GlSurface, Surface, SurfaceAttributesBuilder, WindowSurface};
 use glutin_winit::DisplayBuilder;
 
+use bitbox_hal::ui::log::TARGET as SCREEN_TARGET;
 use tracing::{debug, error, info};
-use tracing_subscriber::{EnvFilter, filter::LevelFilter, fmt, prelude::*};
+use tracing_subscriber::{
+    EnvFilter,
+    filter::{LevelFilter, filter_fn},
+    fmt,
+    prelude::*,
+};
 
 use bitbox_hal::{Hal, Memory, system::System};
 
@@ -406,21 +412,40 @@ struct Args {
     /// TCP port to listen on for the host connection.
     #[arg(long, default_value_t = 15423)]
     port: u16,
+
+    /// Only log warnings and errors.
+    #[arg(long)]
+    quiet: bool,
 }
 
 pub fn main() -> Result<(), Box<dyn Error>> {
-    // Enable debug output with environment variable RUST_LOG=debug
-    let filter = EnvFilter::builder()
-        .with_default_directive(LevelFilter::INFO.into())
-        .from_env_lossy();
-    tracing_subscriber::registry()
-        .with(fmt::layer())
-        .with(filter)
-        .init();
-
-    info!("Change log level with environment variable. e.g. RUST_LOG=debug");
-
     let args = Args::parse();
+    let filter = if args.quiet {
+        EnvFilter::new("warn")
+    } else {
+        EnvFilter::builder()
+            .with_default_directive(LevelFilter::INFO.into())
+            .from_env_lossy()
+    };
+    let screens = fmt::layer()
+        .json()
+        .flatten_event(true)
+        .without_time()
+        .with_target(false)
+        .with_current_span(false)
+        .with_span_list(false)
+        .with_filter(filter_fn(move |meta| {
+            !args.quiet && meta.target() == SCREEN_TARGET
+        }));
+    let diagnostics = fmt::layer()
+        .with_writer(std::io::stderr)
+        .with_filter(filter_fn(|meta| meta.target() != SCREEN_TARGET))
+        .with_filter(filter);
+    tracing_subscriber::registry()
+        .with(screens)
+        .with(diagnostics)
+        .init();
+    info!("Change log level with environment variable. e.g. RUST_LOG=debug");
 
     info!("{NAME} {EDITION} simulator ({PROFILE})");
     let mut bitbox = Backend::init_hal()?;

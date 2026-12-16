@@ -28,7 +28,7 @@ edition-btc-only = [
 ]
 
 [dependencies]
-bitbox-hal = { path = "../../src/rust/bitbox-hal" }
+bitbox-hal = { path = "../../src/rust/bitbox-hal", features = ["simulator"] }
 bitbox03 = { path = "../../src/rust/bitbox03", optional = true }
 bitbox-lvgl = { path = "../../src/rust/bitbox-lvgl", optional = true }
 rand = { version = "0.9.5", optional = true }
@@ -39,7 +39,7 @@ bitbox-platform-host = { path = "../../src/rust/bitbox-platform-host", features 
 winit = "0.30.13"
 tracing = { version = "0.1.45", default-features = false, features = ["std", "log"] }
 image = { version = "0.25.10", default-features = false, features = ["png"] }
-tracing-subscriber = {version = "0.3.24", features=["env-filter"]}
+tracing-subscriber = {version = "0.3.24", features=["env-filter", "json"]}
 femtovg = { version = "0.19.3", default-features = false, features = ["image-loading"] }
 glutin = "0.32.3"
 glutin-winit = "0.5.0"

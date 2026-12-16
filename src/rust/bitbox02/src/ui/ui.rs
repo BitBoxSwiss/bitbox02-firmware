@@ -12,6 +12,7 @@ extern crate alloc;
 use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
+use bitbox_hal::log_screen;
 use core::cell::RefCell;
 use core::task::{Poll, Waker};
 use zeroize::Zeroizing;
@@ -545,6 +546,11 @@ pub async fn menu(params: MenuParams<'_>) -> MenuResponse {
                         crate::memory::get_device_language(),
                         "Do you really\nwant to cancel?"
                     );
+                    log_screen!(confirm(&bitbox_hal::ui::ConfirmParams {
+                        title,
+                        body: &body,
+                        ..Default::default()
+                    }));
                     // `ConfirmResponse::Cancelled` means _do not cancel_,
                     // stay in the same menu component.
                     match confirm(&ConfirmParams {
@@ -895,6 +901,7 @@ pub fn unlock_animation_create() -> UnlockAnimation {
 }
 
 pub async fn choose_orientation() -> bool {
+    log_screen!(simple("orientation"));
     // Shared between the async context and the c callback
     struct SharedState {
         waker: Option<Waker>,
@@ -921,6 +928,13 @@ pub async fn choose_orientation() -> bool {
             shared_state_ptr, // passed to callback as `user_data`.
         )
     };
+    #[cfg(feature = "simulator-graphical")]
+    {
+        extern "C" fn on_ready() {
+            log_screen!(simple("orientation_ready"));
+        }
+        unsafe { bitbox02_sys::orientation_arrows_set_ready_callback(component, Some(on_ready)) };
+    }
 
     let mut component = Component {
         component,

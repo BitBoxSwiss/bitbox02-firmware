@@ -13,6 +13,14 @@ fn test_args() {
     let args = Args::try_parse_from(["simulator"]).unwrap();
     assert!(!args.preseed && !args.unlock && !args.passphrase && !args.quiet);
     assert_eq!(args.port, 15423);
+    assert_eq!(args.input_port, None);
+    assert!(Args::try_parse_from(["simulator", "--input-port", "0"]).is_err());
+    assert_eq!(
+        Args::try_parse_from(["simulator", "--input-port", "15424"])
+            .unwrap()
+            .input_port,
+        Some(15424)
+    );
     assert!(Args::try_parse_from(["simulator", "--unlock"]).is_err());
     assert!(Args::try_parse_from(["simulator", "--port", "65536"]).is_err());
     let args = Args::try_parse_from([
@@ -49,6 +57,7 @@ async fn test_init_hww() {
     ] {
         hal.memory().reset_hww().unwrap();
         let args = Args {
+            input_port: None,
             quiet: false,
             preseed,
             unlock,

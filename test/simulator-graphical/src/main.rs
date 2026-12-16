@@ -3,6 +3,7 @@
 mod backend;
 mod core;
 mod graphical;
+mod input_socket;
 mod signals;
 mod tcp;
 #[cfg(test)]
@@ -32,6 +33,10 @@ const PROFILE: &str = if cfg!(debug_assertions) {
 #[derive(Parser)]
 #[command(version, about, long_about = None)]
 pub struct Args {
+    /// Listen for JSON Lines input (slider or touchscreen) on this localhost TCP port.
+    #[arg(long, value_parser = clap::value_parser!(u16).range(1..))]
+    input_port: Option<u16>,
+
     /// Pre seed the simulated bitbox with empty password and the following bip39 seed phrase "boring mistake dish oyster truth pigeon viable emerge sort crash wire portion cannon couple enact box walk height pull today solid off enable tide"
     #[arg(long)]
     preseed: bool,

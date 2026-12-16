@@ -183,7 +183,10 @@ impl ApplicationHandler for App {
         let (Some(canvas), Some(window)) = (&mut self.canvas, &self.window) else {
             return;
         };
-        match self.simulator.poll(|| self.backend.poll(canvas, window)) {
+        match self
+            .simulator
+            .poll(|now| self.backend.poll(now, canvas, window))
+        {
             Ok(Some(deadline)) => event_loop.set_control_flow(ControlFlow::WaitUntil(deadline)),
             Ok(None) => event_loop.exit(),
             Err(err) => {
@@ -206,6 +209,9 @@ pub fn run(args: &crate::Args) -> Result<(), Box<dyn Error>> {
     let mut bitbox = Backend::init_hal()?;
     let simulator = SimulatorLoop::new(args, &mut bitbox)?;
     let mut app = App::new(bitbox, simulator);
+    if let Some(port) = args.input_port {
+        app.backend.listen_for_input(port)?;
+    }
     let event_loop = EventLoop::new()?;
     event_loop.run_app(&mut app)?;
     if let Some(error) = app.error.take() {

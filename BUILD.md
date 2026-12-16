@@ -343,6 +343,9 @@ For BitBox02/Nova, choose the orientation with the top or bottom slider before c
 client. Move the cursor along the device edges to slide. To pinch, hold the cursor just to
 the right of the screen for about 1.5 seconds.
 For BitBox03, use the left mouse button to tap and drag. Both windows can be resized.
+Pass `--input-port 15424` to control the window with
+[slider events](test/simulator/README.md#slider-input) on BitBox02 and Nova or
+[touchscreen events](test/simulator/README.md#touchscreen-input) on BitBox03.
 
 `make run-simulator` builds and launches the headless simulator.
 

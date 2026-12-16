@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 mod hal;
+mod input;
 
 use std::collections::VecDeque;
 use std::rc::Rc;
@@ -8,6 +9,7 @@ use std::sync::{
     LazyLock, Mutex,
     atomic::{AtomicBool, Ordering},
 };
+use std::time::Instant;
 
 use bitbox_hal::{Eeprom, Hal};
 use bitbox02::ui::ugui::UG_COLOR;
@@ -17,6 +19,7 @@ use tracing::{debug, info};
 use winit::{event::WindowEvent, window::Window};
 
 use super::Geometry;
+use input::Input;
 
 // Explicitly link library for its C exports
 extern crate bitbox02_rust_c;
@@ -175,6 +178,7 @@ fn emit_slider_event(slider: &mut Slider, updated: SliderUpdate, slider_source: 
 #[derive(Default)]
 pub struct Backend {
     screen: Option<ImageId>,
+    input: Option<Input>,
     slider_top: Slider,
     slider_bottom: Slider,
     pinch: bool,
@@ -205,6 +209,11 @@ impl Backend {
 
     pub fn show_startup_screen() {
         bitbox02::ui::screen_process_waiting_switch_to_lockscreen();
+    }
+
+    pub fn listen_for_input(&mut self, port: u16) -> std::io::Result<()> {
+        self.input = Some(Input::bind(port)?);
+        Ok(())
     }
 
     pub fn init_display(
@@ -354,8 +363,21 @@ impl Backend {
         }
     }
 
-    pub fn poll(&mut self, canvas: &mut Canvas<OpenGl>, window: &Window) {
+    pub fn process_screen(&mut self, now: Instant) -> std::io::Result<()> {
+        if let Some(input) = &mut self.input {
+            input.poll(now)?;
+        }
         bitbox02::screen::process(bitbox02_rust::async_usb::is_processing_request());
+        Ok(())
+    }
+
+    pub fn poll(
+        &mut self,
+        now: Instant,
+        canvas: &mut Canvas<OpenGl>,
+        window: &Window,
+    ) -> std::io::Result<()> {
+        self.process_screen(now)?;
         // TODO: We should only update texture and redraw in case screen actually changed.
         // Update opengl texture from "screen_process"
         let screen_fb = &*SCREEN_FB.lock().unwrap();
@@ -368,5 +390,6 @@ impl Backend {
             )
             .unwrap();
         window.request_redraw();
+        Ok(())
     }
 }

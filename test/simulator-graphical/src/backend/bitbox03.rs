@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 mod hal;
+mod touch;
 
 use super::Geometry;
 use bitbox_hal::Hal;
@@ -11,6 +12,7 @@ use image::{DynamicImage, Rgba, RgbaImage};
 use std::ptr::NonNull;
 use std::rc::Rc;
 use std::sync::LazyLock;
+use std::time::Instant;
 use tracing::debug;
 use winit::{
     event::{ElementState, MouseButton, WindowEvent},
@@ -105,7 +107,6 @@ impl FrameBuffer {
 }
 
 extern "C" fn get_current_time_ms() -> u32 {
-    use std::time::Instant;
     static INIT: LazyLock<Instant> = LazyLock::new(|| Instant::now());
     INIT.elapsed().as_millis() as u32
 }
@@ -143,6 +144,7 @@ fn my_flush_cb(display: lvgl::LvDisplay, _area: &lvgl::LvArea, _px_map: *mut u8)
 pub struct Backend {
     framebuffer: Option<NonNull<FrameBuffer>>,
     touchscreen: Option<TouchScreen>,
+    touch_input: Option<touch::TouchInput>,
     touch_active: bool,
     touch_pos: Option<(i32, i32)>,
 }
@@ -154,6 +156,11 @@ impl Backend {
 
     pub fn show_startup_screen() {
         SimulatorHal::new().ui().show_welcome();
+    }
+
+    pub fn listen_for_input(&mut self, port: u16) -> std::io::Result<()> {
+        self.touch_input = Some(touch::TouchInput::bind(port)?);
+        Ok(())
     }
 
     pub fn init_display(
@@ -284,8 +291,21 @@ impl Backend {
         }
     }
 
-    pub fn poll(&mut self, _canvas: &mut Canvas<OpenGl>, _window: &Window) {
+    pub fn process_screen(&mut self, _now: Instant) -> std::io::Result<()> {
+        if let (Some(input), Some(touchscreen)) = (&mut self.touch_input, &mut self.touchscreen) {
+            input.poll(|event| touchscreen.push(event))?;
+        }
         lvgl::timer::handler();
+        Ok(())
+    }
+
+    pub fn poll(
+        &mut self,
+        now: Instant,
+        _canvas: &mut Canvas<OpenGl>,
+        _window: &Window,
+    ) -> std::io::Result<()> {
+        self.process_screen(now)
     }
 
     fn release_touch(&mut self) {

@@ -115,7 +115,10 @@ impl<H: Hal + Default + 'static> SimulatorLoop<H> {
         }
     }
 
-    pub fn poll(&mut self, process_screen: impl FnOnce()) -> io::Result<Option<Instant>> {
+    pub fn poll(
+        &mut self,
+        process_screen: impl FnOnce(Instant) -> io::Result<()>,
+    ) -> io::Result<Option<Instant>> {
         if crate::signals::quitting() {
             if let Some(connection) = self.connection.as_ref() {
                 tracing::info!("Got term/int signal, exiting");
@@ -153,7 +156,7 @@ impl<H: Hal + Default + 'static> SimulatorLoop<H> {
         }
 
         // A new report may have already polled the USB task once. Render before resuming it.
-        process_screen();
+        process_screen(now)?;
         bitbox02_rust::async_usb::spin();
         if take_reset_request() {
             self.disconnect();

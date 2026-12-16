@@ -209,7 +209,7 @@ static void _render(component_t* component)
     // Update positions: slide to target.
     static int frame_counter = 0;
     frame_counter++;
-    if (frame_counter >= 3) {
+    if (frame_counter >= UI_ANIMATION_FRAMES(3)) {
         frame_counter = 0;
 
         for (size_t idx = 0; idx < MAX_CHARS; idx++) {

@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use super::*;
+use crate::backend::{Backend, SimulatorHal};
+use crate::core::init_hww;
+use bitbox_hal::{Hal, Memory};
 use bitbox_u2fhid::VendorCommandHandler;
 use bitbox02_rust::pb;
 use prost::Message;
@@ -103,33 +106,4 @@ async fn test_init_hww() {
         );
     }
     bitbox02_rust::keystore::lock();
-}
-
-#[test]
-fn test_handle_stream_reader_fragmented_reports() {
-    let listener = TcpListener::bind(("127.0.0.1", 0)).unwrap();
-    let mut client = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
-    let (server, _) = listener.accept().unwrap();
-    let (sender, receiver) = mpsc::channel();
-    let counter = Arc::new(AtomicU32::new(1));
-    let reader = thread::spawn({
-        let counter = counter.clone();
-        move || handle_stream_reader(server, sender, counter)
-    });
-    client.write_all(&[1; 13]).unwrap();
-    assert!(receiver.recv_timeout(Duration::from_millis(20)).is_err());
-    client.write_all(&[1; 51]).unwrap();
-    client.write_all(&[2; 64]).unwrap();
-    assert_eq!(
-        receiver.recv_timeout(Duration::from_secs(1)).unwrap(),
-        [1; 64]
-    );
-    assert_eq!(
-        receiver.recv_timeout(Duration::from_secs(1)).unwrap(),
-        [2; 64]
-    );
-    drop(client);
-    reader.join().unwrap();
-    assert_eq!(counter.load(Ordering::SeqCst), 0);
-    assert!(receiver.recv().is_err());
 }

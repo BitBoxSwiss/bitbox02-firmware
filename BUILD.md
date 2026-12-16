@@ -340,7 +340,8 @@ make run-simulator-graphical SIMULATOR_ARGS="--preseed --unlock --port 15424"
 ```
 
 For BitBox02/Nova, choose the orientation with the top or bottom slider before connecting a
-client. Move the cursor along the device edges to slide, or to the right of the screen to pinch.
+client. Move the cursor along the device edges to slide. To pinch, hold the cursor just to
+the right of the screen for about 1.5 seconds.
 For BitBox03, use the left mouse button to tap and drag. Both windows can be resized.
 
 `make run-simulator` builds and launches the headless simulator.

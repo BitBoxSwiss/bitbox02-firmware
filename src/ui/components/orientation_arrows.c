@@ -140,7 +140,8 @@ static void _render(component_t* component)
 #endif
     }
     qtouch_force_calibrate();
-    data->screen_count++;
+    // Sample the roughly 300-step intro over 2.5 seconds at 60 Hz in the simulator.
+    data->screen_count += UI_ANIMATION_STEP;
 }
 
 /********************************** Component Functions **********************************/

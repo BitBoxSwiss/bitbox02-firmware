@@ -32,7 +32,8 @@ typedef struct {
 static void _render(component_t* component)
 {
     left_arrow_data_t* data = (left_arrow_data_t*)component->data;
-    const uint8_t scale = 4; // Divide active_count by scale to slow down motion
+    const uint8_t scale =
+        UI_ANIMATION_FRAMES(4); // Divide active_count by scale to slow down motion
     static uint16_t active_count = scale - 1; // Start at an offset to allow movement on first touch
     uint8_t j_start = SCREEN_WIDTH / 9;
 

@@ -8,6 +8,14 @@
 
 #define UI_UTIL_VISIBLE_SPACE_WIDTH 5
 
+// Advance two animation steps per frame on the 60 Hz simulator.
+#ifdef TESTING
+    #define UI_ANIMATION_STEP 2
+#else
+    #define UI_ANIMATION_STEP 1
+#endif
+#define UI_ANIMATION_FRAMES(steps) (((steps) + UI_ANIMATION_STEP - 1) / UI_ANIMATION_STEP)
+
 enum screen_position_t {
     CENTER,
     CENTER_TOP,

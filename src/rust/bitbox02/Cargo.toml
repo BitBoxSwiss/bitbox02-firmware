@@ -35,8 +35,6 @@ bitbox-framed-serial-link = { path = "../bitbox-framed-serial-link" }
 [features]
 # Only to be enabled in unit tests and simulators
 testing = ["util/testing"]
-# Enables UI stubs for rust unit tests
-unit-testing = []
 # Active when the Rust code is compiled to be linked into the C unit tests and simulator.
 c-unit-testing = []
 # Active when building for the graphical simulator

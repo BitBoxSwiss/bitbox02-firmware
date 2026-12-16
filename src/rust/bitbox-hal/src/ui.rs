@@ -3,6 +3,21 @@
 use alloc::string::String;
 use core::time::Duration;
 
+#[cfg(any(
+    feature = "simulator",
+    all(debug_assertions, feature = "rtt", target_os = "none")
+))]
+pub mod log;
+
+#[cfg(not(any(
+    feature = "simulator",
+    all(debug_assertions, feature = "rtt", target_os = "none")
+)))]
+#[macro_export]
+macro_rules! log_screen {
+    ($($args:tt)*) => {};
+}
+
 /// Maximum confirmation body length in bytes that can be displayed without truncation.
 /// Longer bodies are truncated and suffixed with `...`.
 /// Keep this in sync with `src/ui/components/label.h:MAX_LABEL_SIZE`.

@@ -31,6 +31,9 @@ typedef struct {
     uint16_t screen_count;
     void (*done_callback)(bool, void*);
     void* cb_param;
+#ifdef TESTING
+    void (*on_ready)(void);
+#endif
 } orientation_data_t;
 
 /**
@@ -129,6 +132,12 @@ static void _render(component_t* component)
             ui_util_component_render_rotated_180(sc_rotate);
         }
         data->enable_touch = true;
+#ifdef TESTING
+        if (data->on_ready) {
+            data->on_ready();
+            data->on_ready = NULL;
+        }
+#endif
     }
     qtouch_force_calibrate();
     data->screen_count++;
@@ -186,3 +195,11 @@ component_t* orientation_arrows_create(void (*done_callback)(bool, void*), void*
 
     return orientation;
 }
+
+#ifdef TESTING
+void orientation_arrows_set_ready_callback(component_t* component, void (*on_ready)(void))
+{
+    orientation_data_t* data = (orientation_data_t*)component->data;
+    data->on_ready = on_ready;
+}
+#endif

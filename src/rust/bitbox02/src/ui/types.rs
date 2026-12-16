@@ -6,7 +6,6 @@ use alloc::boxed::Box;
 pub use bitbox02_sys::trinary_choice_t as TrinaryChoice;
 
 // Keep this in sync with src/ui/components/label.h:MAX_LABEL_SIZE.
-#[cfg_attr(any(feature = "testing", feature = "c-unit-testing"), allow(dead_code))]
 pub(crate) const MAX_LABEL_SIZE: usize = bitbox_hal::ui::MAX_CONFIRM_BODY_SIZE;
 const _: () = assert!(MAX_LABEL_SIZE == bitbox02_sys::MAX_LABEL_SIZE as usize);
 
@@ -20,7 +19,6 @@ pub enum Font {
 }
 
 impl Font {
-    #[cfg_attr(any(feature = "testing", feature = "c-unit-testing"), allow(dead_code))]
     pub(crate) fn as_ptr(&self) -> *const bitbox02_sys::UG_FONT {
         match self {
             Font::Regular11 => unsafe { &bitbox02_sys::font_regular_11 },
@@ -30,7 +28,6 @@ impl Font {
         }
     }
 
-    #[cfg_attr(any(feature = "testing", feature = "c-unit-testing"), allow(dead_code))]
     pub(crate) fn has_glyph(&self, c: char) -> bool {
         if c.is_control() {
             return false;

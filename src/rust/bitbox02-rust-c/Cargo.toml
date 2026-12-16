@@ -26,6 +26,9 @@ digest = { workspace = true, optional = true }
 bitcoin = { workspace = true, optional = true }
 bip39 = { workspace = true }
 zeroize = { workspace = true }
+serde = { workspace = true, optional = true }
+serde_json = { workspace = true, optional = true }
+tracing = { version = "0.1.41", optional = true, default-features = false, features = ["std"] }
 
 [features]
 # Only one of the "target-" should be activated, which in turn defines/activates the dependent features.
@@ -79,7 +82,15 @@ firmware = [
 testing = ["bitbox02-rust/testing", "bitbox02/testing"]
 
 # Active when the Rust code is compiled to be linked into the C unit tests and simulator.
-c-unit-testing = ["bitbox02-rust/c-unit-testing", "bitbox02/c-unit-testing", "util/c-unit-testing"]
+c-unit-testing = [
+  "bitbox02-rust/c-unit-testing",
+  "bitbox02/c-unit-testing",
+  "util/c-unit-testing",
+  "bitbox-hal/simulator",
+  "dep:tracing",
+  "dep:serde",
+  "dep:serde_json",
+]
 
 simulator-graphical = ["firmware"]
 
@@ -112,4 +123,4 @@ app-cardano = [
 
 factory-setup = ["bitbox02/factory-setup"]
 
-rtt = ["util/rtt"]
+rtt = ["util/rtt", "bitbox-hal/rtt"]

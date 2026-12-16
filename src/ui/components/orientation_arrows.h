@@ -15,4 +15,8 @@
  */
 component_t* orientation_arrows_create(void (*done_callback)(bool, void*), void* cb_param);
 
+#ifdef TESTING
+void orientation_arrows_set_ready_callback(component_t* component, void (*on_ready)(void));
+#endif
+
 #endif

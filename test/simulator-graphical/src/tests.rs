@@ -8,12 +8,13 @@ use prost::Message;
 #[test]
 fn test_args() {
     let args = Args::try_parse_from(["simulator"]).unwrap();
-    assert!(!args.preseed && !args.unlock && !args.passphrase);
+    assert!(!args.preseed && !args.unlock && !args.passphrase && !args.quiet);
     assert_eq!(args.port, 15423);
     assert!(Args::try_parse_from(["simulator", "--unlock"]).is_err());
     assert!(Args::try_parse_from(["simulator", "--port", "65536"]).is_err());
     let args = Args::try_parse_from([
         "simulator",
+        "--quiet",
         "--preseed",
         "--unlock",
         "--passphrase",
@@ -21,7 +22,7 @@ fn test_args() {
         "15424",
     ])
     .unwrap();
-    assert!(args.preseed && args.unlock && args.passphrase);
+    assert!(args.preseed && args.unlock && args.passphrase && args.quiet);
     assert_eq!(args.port, 15424);
 }
 
@@ -45,6 +46,7 @@ async fn test_init_hww() {
     ] {
         hal.memory().reset_hww().unwrap();
         let args = Args {
+            quiet: false,
             preseed,
             unlock,
             passphrase,

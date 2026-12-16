@@ -8,6 +8,10 @@ extern crate std;
 
 #[macro_use]
 mod c_alloc;
+#[cfg(feature = "c-unit-testing")]
+mod screen_log;
+#[cfg(feature = "c-unit-testing")]
+mod simulator_input;
 extern crate alloc;
 
 #[cfg(feature = "firmware")]

@@ -2,6 +2,10 @@
 
 #include "hww.h"
 #include "memory/bitbox02_smarteeprom.h"
+#include "ui/event_handler.h"
+#include "ui/fonts/regular_fonts.h"
+#include "ui/screen_process.h"
+#include "ui/screen_stack.h"
 #include "usb/usb_packet.h"
 #include "usb/usb_processing.h"
 #include <fake_memory.h>
@@ -19,6 +23,7 @@
 #include <netdb.h>
 #include <netinet/in.h>
 #include <signal.h>
+#include <stdarg.h>
 #include <stdbool.h>
 #include <sys/socket.h>
 
@@ -32,6 +37,17 @@ int commfd;
 static volatile sig_atomic_t quitting = false;
 static volatile sig_atomic_t hangup = false;
 static int sockfd;
+static bool quiet;
+
+static void __attribute__((format(printf, 1, 2))) _info(const char* fmt, ...)
+{
+    if (!quiet) {
+        va_list args;
+        va_start(args, fmt);
+        vfprintf(stderr, fmt, args);
+        va_end(args);
+    }
+}
 
 static int get_usb_message_socket(uint8_t* input)
 {
@@ -50,6 +66,37 @@ static void send_usb_message_socket(RustUsbReportQueue* hww_queue)
     }
 }
 
+static void _set_pixel(UG_S16 x, UG_S16 y, UG_COLOR color)
+{
+    (void)x;
+    (void)y;
+    (void)color;
+}
+
+static void _respond_to_prompts(void)
+{
+    // The C simulator accepts prompts with an empty password. Drive the real
+    // controls, bounding the work per report if a screen needs other input.
+    for (unsigned i = 0; i < 256 && ui_screen_stack_top() != NULL; i++) {
+        const uint8_t bottom = rust_simulator_next_bottom_tap();
+        event_t event = {
+            .id = EVENT_SHORT_TAP,
+            .data = {
+                .source = bottom ? bottom_slider : top_slider, .position = bottom ? bottom : 210}};
+        emit_event(&event);
+        if (!bottom) {
+            event.id = EVENT_CONTINUOUS_TAP;
+            event.data.position = 255;
+            emit_event(&event);
+            event.data.source = bottom_slider;
+            emit_event(&event);
+        }
+        screen_process(true);
+        rust_async_usb_spin();
+    }
+    ui_screen_stack_cleanup();
+}
+
 static void simulate_firmware_execution(const uint8_t* input)
 {
     USB_FRAME frame;
@@ -57,6 +104,7 @@ static void simulate_firmware_execution(const uint8_t* input)
     usb_packet_process(&frame);
     rust_async_usb_spin();
     usb_processing_process(usb_processing_hww());
+    _respond_to_prompts();
 }
 
 static void _quit_handler(int signum)
@@ -84,13 +132,19 @@ int main(int argc, char* argv[])
     int portno = 15423;
 
     struct option long_options[] = {
-        {"port", required_argument, 0, 'p'}, {"version", no_argument, 0, 'v'}, {0, 0, 0, 0}};
+        {"port", required_argument, 0, 'p'},
+        {"version", no_argument, 0, 'v'},
+        {"quiet", no_argument, 0, 'q'},
+        {0, 0, 0, 0}};
 
     int opt;
     while ((opt = getopt_long(argc, argv, "", long_options, NULL)) != -1) {
         switch (opt) {
         case 'p':
             portno = atoi(optarg);
+            break;
+        case 'q':
+            quiet = true;
             break;
         case 'v':
             printf(
@@ -99,10 +153,14 @@ int main(int argc, char* argv[])
                 _simulator_version);
             return 0;
         default:
-            fprintf(stderr, "Usage: %s --port <port number>\n", argv[0]);
+            fprintf(stderr, "Usage: %s [--port <port number>] [--quiet] [--version]\n", argv[0]);
             return 1;
         }
     }
+
+    rust_simulator_init_screen_log(quiet);
+    UG_GUI gui;
+    UG_Init(&gui, _set_pixel, &font_regular_11, SCREEN_WIDTH, SCREEN_HEIGHT);
 
     // BitBox02 simulation initialization
     RustUsbReportQueue* hww_queue = rust_usb_report_queue_init();
@@ -111,13 +169,13 @@ int main(int argc, char* argv[])
         return 1;
     }
     usb_processing_init(hww_queue);
-    printf("USB setup success\n");
+    _info("USB setup success\n");
 
     hww_setup();
-    printf("HWW setup success\n");
+    _info("HWW setup success\n");
 
     bool sd_success = sd_format();
-    printf("Sd card setup %s\n", sd_success ? "success" : "failed");
+    _info("Sd card setup %s\n", sd_success ? "success" : "failed");
     if (!sd_success) {
         perror("ERROR, sd card setup failed");
         return 1;
@@ -128,13 +186,13 @@ int main(int argc, char* argv[])
         .random_32_bytes = random_32_bytes_mcu,
     };
     bool memory_success = memory_setup(&ifs);
-    printf("Memory setup %s\n", memory_success ? "success" : "failed");
+    _info("Memory setup %s\n", memory_success ? "success" : "failed");
     if (!memory_success) {
         perror("ERROR, memory setup failed");
         return 1;
     }
     if (!fake_memory_nova()) {
-        printf("fake_memory_nova failed");
+        fprintf(stderr, "fake_memory_nova failed\n");
         return 1;
     }
 
@@ -161,19 +219,19 @@ int main(int argc, char* argv[])
         return 1;
     }
 
-    printf("Listening on port %d\n", portno);
+    _info("Listening on port %d\n", portno);
 
     while (1) {
         commfd = accept(sockfd, (struct sockaddr*)&serv_addr, &serv_addr_len);
         if (commfd < 0) {
             if (quitting) {
-                printf("\nGot signal, exiting\n");
+                _info("\nGot signal, exiting\n");
                 break;
             }
             perror("accept");
             break;
         }
-        printf("Socket connection setup success\n");
+        _info("Socket connection setup success\n");
 
         // BitBox02 firmware loop
         uint8_t input[BUFFER_SIZE];
@@ -182,7 +240,7 @@ int main(int argc, char* argv[])
             // Simulator polls for USB messages from client and then processes them
             if (get_usb_message_socket(input) < 1) {
                 if (quitting) {
-                    printf("\nGot term/int signal, exiting\n");
+                    _info("\nGot term/int signal, exiting\n");
                     // Using LINGER we force a TCP RST instead of graceful shutdown. Without this
                     // trick the port keeps being bound for 10s of seconds after the application has
                     // died, hindering future executions.
@@ -199,7 +257,7 @@ int main(int argc, char* argv[])
                 }
                 if (hangup) {
                     hangup = false;
-                    printf("\nGot hangup signal, disconnecting\n");
+                    _info("\nGot hangup signal, disconnecting\n");
                     shutdown(commfd, SHUT_RDWR);
                     uint8_t buf[1024];
                     while (read(commfd, buf, sizeof(buf)) > 0);
@@ -224,8 +282,8 @@ int main(int argc, char* argv[])
             send_usb_message_socket(hww_queue);
         }
         close(commfd);
-        printf("Socket connection closed\n");
-        printf("Waiting for new clients, CTRL+C to shut down the simulator\n");
+        _info("Socket connection closed\n");
+        _info("Waiting for new clients, CTRL+C to shut down the simulator\n");
     }
 after_main_loop:
     close(sockfd);

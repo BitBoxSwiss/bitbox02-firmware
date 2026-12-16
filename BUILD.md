@@ -295,6 +295,9 @@ build it, run:
 make simulator
 ```
 
+Both simulators write [screen events](test/simulator/README.md#screen-log) as JSON Lines
+to stdout. Pass `--quiet` to limit output to warnings and errors.
+
 ### Build and run the graphical simulator
 
 The graphical simulator runs on Linux and macOS. It uses the saved `PRODUCT`, `EDITION`, and

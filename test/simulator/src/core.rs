@@ -218,3 +218,30 @@ impl<H: Hal + Default + 'static> Drop for SimulatorLoop<H> {
         bitbox02_rust::hww::reset_session(&mut H::default());
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_reboot_after_reset() {
+        assert!(!reset_requested());
+        <crate::backend::SimulatorHal as Hal>::System::default().reboot_after_reset();
+        assert!(take_reset_request());
+        assert!(!take_reset_request());
+    }
+
+    #[test]
+    fn test_next_tick() {
+        let start = Instant::now();
+        let mut deadline = start;
+        for _ in 0..TICKS_PER_SECOND {
+            deadline = next_tick(deadline, deadline + Duration::from_millis(2));
+        }
+        assert!((deadline - start).abs_diff(Duration::from_secs(1)) < Duration::from_micros(1));
+        assert_eq!(
+            next_tick(start, start + 3 * TICK_INTERVAL + Duration::from_millis(2)),
+            start + 4 * TICK_INTERVAL
+        );
+    }
+}

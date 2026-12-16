@@ -11,8 +11,10 @@ use prost::Message;
 #[test]
 fn test_args() {
     let args = Args::try_parse_from(["simulator"]).unwrap();
-    assert!(!args.preseed && !args.unlock && !args.passphrase && !args.quiet);
+    assert!(!args.preseed && !args.unlock && !args.passphrase);
     assert_eq!(args.port, 15423);
+    assert!(Args::try_parse_from(["simulator", "--nogui"]).is_err());
+    assert!(Args::try_parse_from(["simulator", "--tickless", "--input-port", "15424"]).is_err());
     assert_eq!(args.input_port, None);
     assert!(Args::try_parse_from(["simulator", "--input-port", "0"]).is_err());
     assert_eq!(
@@ -21,11 +23,17 @@ fn test_args() {
             .input_port,
         Some(15424)
     );
+    let args = ["simulator", "--nogui", "--input-port", "15424"];
+    assert!(!Args::try_parse_from(args).unwrap().tickless);
+    assert!(
+        Args::try_parse_from(args.into_iter().chain(["--tickless"]))
+            .unwrap()
+            .tickless
+    );
     assert!(Args::try_parse_from(["simulator", "--unlock"]).is_err());
     assert!(Args::try_parse_from(["simulator", "--port", "65536"]).is_err());
     let args = Args::try_parse_from([
         "simulator",
-        "--quiet",
         "--preseed",
         "--unlock",
         "--passphrase",
@@ -33,8 +41,28 @@ fn test_args() {
         "15424",
     ])
     .unwrap();
-    assert!(args.preseed && args.unlock && args.passphrase && args.quiet);
+    assert!(args.preseed && args.unlock && args.passphrase);
     assert_eq!(args.port, 15424);
+}
+
+#[async_test::test]
+async fn test_poll_once_renders_without_waiting_for_a_deadline() {
+    let args = Args::try_parse_from(["simulator", "--port", "0"]).unwrap();
+    let mut hal = Backend::init_hal().unwrap();
+    let mut simulator = crate::core::SimulatorLoop::new(&args, &mut hal).unwrap();
+    let mut frames = 0;
+    let now = std::time::Instant::now();
+    for _ in 0..10 {
+        assert!(
+            simulator
+                .poll_once(now, |_| {
+                    frames += 1;
+                    Ok(())
+                })
+                .unwrap()
+        );
+    }
+    assert_eq!(frames, 10);
 }
 
 #[async_test::test]

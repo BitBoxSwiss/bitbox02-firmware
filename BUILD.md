@@ -498,6 +498,8 @@ in both modes. The simulator stays running, so you can reconnect with an unseede
 wallet even when using `--preseed`. Both modes accept the test payment-request
 identities; production firmware excludes them.
 
+See [simulator tests](test/simulator/README.md) for the compatibility checks.
+
 
 #### Debugging and RTT
 

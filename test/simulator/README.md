@@ -216,7 +216,45 @@ BitBox02 and Nova return to the lockscreen. BitBox03 returns to the welcome scre
 The simulator stays running and accepts a new connection with an unseeded wallet,
 even if it started with `--preseed`.
 
+## Compatibility tests
+
+Run the BitBox02 suite from the repository root with the Python dependencies installed.
+
+```sh
+make simulator PRODUCT=bitbox02 DEBUG=no
+PYTHONPATH=py/bitbox02 python test/simulator/test_simulator.py --jobs 4
+make simulator PRODUCT=bitbox02 DEBUG=yes
+PYTHONPATH=py/bitbox02 python test/simulator/test_simulator.py --debug --jobs 4
+cargo test --manifest-path test/simulator/Cargo.toml -- --test-threads 1
+```
+
+CI runs up to four tests at a time, each with its own simulator process and
+TCP ports. The suite uses `--tickless` except when testing normal startup
+timing. Omit `--jobs` to run serially or select individual tests with unittest
+arguments.
+
+The integration tests remove display-server environment variables. The
+[test driver](driver.py) uses client actions and sends slider events for
+mnemonic workflows, including the [keyboard taps](word-taps.txt) for the test
+wallet. The tests exercise real Noise sessions, wallet recovery, signing,
+payment-request identities, reset, signals, TCP framing and reconnection.
+
+`--binary PATH` tests a packaged or
+alternate executable. The tests use the release simulator by default and the debug
+simulator with `--debug`. The terminal and redirected stdout tests check the
+recipient, amount, total and fee during signing. `--legacy` skips scenarios
+the C executable does not support.
+
 The BitBox02 Multi Linux release executable includes both modes. Its filename
 comes from `--version` and follows
 `bitbox02-multi-<firmware-version>-simulator<simulator-version>-linux-amd64`.
 The simulator version is the package version in [Cargo.toml](Cargo.toml).
+
+The BitBox03 tests exercise high-level actions and raw touchscreen input.
+They cover PIN setup, cancellation and retry, passphrase settings and
+reconnection after a wallet reset.
+
+```sh
+make simulator PRODUCT=bitbox03 DEBUG=no
+PYTHONPATH=py/bitbox02 python test/simulator/test_simulator.py BitBox03Tests
+```

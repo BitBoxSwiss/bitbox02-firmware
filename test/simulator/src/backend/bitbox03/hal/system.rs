@@ -2,6 +2,7 @@
 
 use bitbox_hal as hal;
 
+#[derive(Default)]
 pub struct BitBox03System;
 
 impl hal::system::System for BitBox03System {

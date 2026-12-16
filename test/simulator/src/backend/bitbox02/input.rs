@@ -124,3 +124,231 @@ impl Input {
         Ok(())
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::backend::Backend;
+    use crate::core::MNEMONIC;
+    use crate::input_socket::MAX_LINE_BYTES;
+    use bitbox_hal::{Hal, Ui, memory::Language, ui::ConfirmParams};
+    use bitbox02_rust::workflow::mnemonic;
+    use std::io::Write;
+    use std::net::TcpStream;
+    use util::bb02_async::{Task, spin};
+
+    #[test]
+    fn test_input_poll_reconnect() {
+        let _hal = Backend::init_hal().unwrap();
+        let mut input = Input::bind(0).unwrap();
+        let addr = input.socket.addr();
+        let now = Instant::now();
+        let mut client = TcpStream::connect(addr).unwrap();
+        client.write_all(&[b'x'; MAX_LINE_BYTES]).unwrap();
+        input.poll(now).unwrap();
+        assert!(!input.socket.connected());
+        let mut client = TcpStream::connect(addr).unwrap();
+        client
+            .write_all(
+                br#"{"event":"slide","slider":"bottom","from":240,"to":10}
+{"event":"pinch","duration_ms":100}
+"#,
+            )
+            .unwrap();
+        input.poll(now).unwrap();
+        assert!(input.release_at.is_none());
+        assert!(input.idle_fd().is_none());
+        input.poll(now).unwrap();
+        let deadline = now + Duration::from_millis(100);
+        assert_eq!(input.release_at, Some(deadline));
+        input.poll(now).unwrap();
+        assert_eq!(input.release_at, Some(deadline));
+        input.poll(deadline).unwrap();
+        assert!(input.release_at.is_none());
+    }
+
+    #[async_test::test]
+    async fn test_input_poll_timed_pinch() {
+        let mut hal = Backend::init_hal().unwrap();
+        let mut input = Input::bind(0).unwrap();
+        let mut client = TcpStream::connect(input.socket.addr()).unwrap();
+        let params = ConfirmParams {
+            longtouch: true,
+            ..Default::default()
+        };
+        let mut confirm: Task<'_, _> = Box::pin(hal.ui().confirm(&params));
+        assert!(spin(&mut confirm).is_pending());
+        let now = Instant::now();
+        client
+            .write_all(b"{\"event\":\"pinch\",\"duration_ms\":100}\n")
+            .unwrap();
+        input.poll(now).unwrap();
+        bitbox02::screen::process(true);
+        let released = now + Duration::from_millis(100);
+        input.poll(released).unwrap();
+        bitbox02::screen::process(true);
+        assert!(input.release_at.is_none());
+        assert!(spin(&mut confirm).is_pending());
+
+        client
+            .write_all(b"{\"event\":\"pinch\",\"duration_ms\":1500}\n")
+            .unwrap();
+        for frame in 0..=3 * crate::core::TICKS_PER_SECOND / 2 {
+            let elapsed = Duration::from_secs(frame.into()) / crate::core::TICKS_PER_SECOND;
+            input.poll(released + elapsed).unwrap();
+            bitbox02::screen::process(true);
+            if elapsed < Duration::from_millis(1400) {
+                assert!(spin(&mut confirm).is_pending());
+            }
+        }
+        assert!(input.release_at.is_none());
+        assert!(matches!(spin(&mut confirm), std::task::Poll::Ready(Ok(()))));
+        drop(confirm);
+        bitbox02::screen::process(true);
+    }
+
+    #[async_test::test]
+    async fn test_input_poll_tickless_pinch() {
+        let mut hal = Backend::init_hal().unwrap();
+        bitbox02::ui::set_tickless(true);
+        let mut input = Input::bind(0).unwrap();
+        let mut client = TcpStream::connect(input.socket.addr()).unwrap();
+        let params = ConfirmParams {
+            longtouch: true,
+            ..Default::default()
+        };
+        let mut confirm: Task<'_, _> = Box::pin(hal.ui().confirm(&params));
+        assert!(spin(&mut confirm).is_pending());
+        client
+            .write_all(b"{\"event\":\"pinch\",\"duration_ms\":6000}\n")
+            .unwrap();
+        input.poll(Instant::now()).unwrap();
+        assert!(matches!(spin(&mut confirm), std::task::Poll::Ready(Ok(()))));
+        drop(confirm);
+        assert!(input.release_at.is_none());
+        assert!(input.idle_fd().is_some());
+        bitbox02::screen::process(true);
+        bitbox02::ui::set_tickless(false);
+    }
+
+    #[async_test::test]
+    async fn test_input_poll() {
+        let mut hal = Backend::init_hal().unwrap();
+        let ui = hal.ui();
+        let mut waiting: Task<'_, ()> = Box::pin(ui.waiting("Please wait"));
+        assert!(spin(&mut waiting).is_pending());
+        drop(waiting);
+        let mut input = Input::bind(0).unwrap();
+        let addr = input.socket.addr();
+        let now = Instant::now();
+        let params = ConfirmParams::default();
+        let mut confirm: Task<'_, _> = Box::pin(ui.confirm(&params));
+        assert!(spin(&mut confirm).is_pending());
+        for _ in 0..10 {
+            input.poll(now).unwrap();
+            bitbox02::screen::process(true);
+            assert!(spin(&mut confirm).is_pending());
+        }
+        let mut client = TcpStream::connect(addr).unwrap();
+        client
+            .write_all(b"invalid\n{\"event\":\"tap\",\"slider\":\"top\",")
+            .unwrap();
+        input.poll(now).unwrap();
+        input.poll(now).unwrap();
+        assert!(spin(&mut confirm).is_pending());
+        client
+            .write_all(
+                b"\"position\":240}\n{\"event\":\"tap\",\"slider\":\"top\",\"position\":0}\n",
+            )
+            .unwrap();
+        input.poll(now).unwrap();
+        assert!(matches!(spin(&mut confirm), std::task::Poll::Ready(Ok(()))));
+        drop(confirm);
+        let mut confirm: Task<'_, _> = Box::pin(ui.confirm(&params));
+        assert!(spin(&mut confirm).is_pending());
+        input.poll(now).unwrap();
+        assert!(matches!(spin(&mut confirm), std::task::Poll::Ready(Err(_))));
+        drop(confirm);
+        bitbox02::screen::process(true);
+    }
+
+    struct TestTimer;
+
+    impl bitbox_hal::Timer for TestTimer {
+        async fn delay_for(_: Duration) {}
+    }
+
+    fn drive<T>(future: impl Future<Output = T>, taps: &str) -> T {
+        let mut task: Task<'_, T> = Box::pin(future);
+        for key in taps.chars() {
+            assert!(spin(&mut task).is_pending());
+            bitbox02::screen::process(true);
+            let (slider, position) = match key {
+                'L' => (Slider::Bottom, 10),
+                'M' => (Slider::Bottom, 128),
+                'R' => (Slider::Bottom, 240),
+                'A' => (Slider::Top, 240),
+                'C' => (Slider::Top, 210),
+                _ => panic!("unknown tap"),
+            };
+            Gesture::Tap { slider, position }.apply(Instant::now());
+        }
+        let std::task::Poll::Ready(result) = spin(&mut task) else {
+            panic!("missing tap");
+        };
+        bitbox02::screen::process(true);
+        result
+    }
+
+    #[async_test::test]
+    async fn test_get_with_language() {
+        let _hal = Backend::init_hal().unwrap();
+        let mut ui = bitbox02::hal::ui::BitBox02Ui::<TestTimer>::new();
+        let mut taps = String::from("R");
+        for line in include_str!("../../../word-taps.txt").lines() {
+            taps.push_str(line.split_once(' ').unwrap().1);
+            taps.push('A');
+        }
+        taps.push_str("RRRRRRRMA");
+        for language in [Language::English, Language::German, Language::English] {
+            let mnemonic = drive(mnemonic::get_with_language(&mut ui, language), &taps)
+                .map_err(|_| ())
+                .unwrap();
+            assert_eq!(mnemonic.as_str(), MNEMONIC);
+        }
+    }
+
+    struct Random(u8);
+
+    impl bitbox_hal::Random for Random {
+        fn factory_randomness(&mut self) -> &'static [u8; 32] {
+            &[0; 32]
+        }
+
+        fn mcu_32_bytes(&mut self, out: &mut [u8; 32]) {
+            // Keep the correct word first and give each distractor a distinct index.
+            out[1] = self.0;
+            self.0 = (self.0 + 1) % 5;
+        }
+    }
+
+    #[async_test::test]
+    async fn test_show_and_confirm_mnemonic() {
+        let mut hal = Backend::init_hal().unwrap();
+        let words: Vec<_> = MNEMONIC.split(' ').collect();
+        for count in [12, 18, 24, 12] {
+            let taps = format!("A{}CA{}", "R".repeat(count - 1), "M".repeat(count));
+            drive(
+                mnemonic::show_and_confirm_mnemonic(
+                    hal.ui(),
+                    &mut Random(0),
+                    &words[..count],
+                    Language::English,
+                ),
+                &taps,
+            )
+            .map_err(|_| ())
+            .unwrap();
+        }
+    }
+}

@@ -78,7 +78,7 @@ firmware = [
 # Only to be enabled in Rust unit tests.
 testing = ["bitbox02-rust/testing", "bitbox02/testing"]
 
-# Active when the Rust code is compiled to be linked into the C unit tests and simulator.
+# Active when the Rust code is compiled to be linked into the C unit tests.
 c-unit-testing = ["bitbox02-rust/c-unit-testing", "bitbox02/c-unit-testing", "util/c-unit-testing"]
 
 simulator = ["bitbox02-rust/simulator", "bitbox02/simulator", "firmware"]

@@ -63,19 +63,13 @@ build-build-noasan:
 	test -f build-build-noasan/Makefile || cmake -S . -B build-build-noasan -DSANITIZE_ADDRESS=OFF -DSANITIZE_UNDEFINED=OFF
 	$(MAKE) -C py/bitbox02
 
-simulator:
-	$(MAKE) build-build-noasan
-	$(MAKE) -C build-build-noasan simulator
-simulator-graphical:
+simulator simulator-graphical:
 	./scripts/bootstrap-cargo-config
 	RUSTC_BOOTSTRAP=1 MACOSX_DEPLOYMENT_TARGET="$${MACOSX_DEPLOYMENT_TARGET:-11}" CFLAGS="$(CFLAGS) -fstack-protector-strong" \
-		cargo build --locked $(filter-out --locked,$(CARGOFLAGS)) --manifest-path test/simulator-graphical/Cargo.toml --no-default-features --features product-$(PRODUCT),edition-$(EDITION) --profile $(if $(filter yes,$(DEBUG)),dev,release)
-run-simulator:
+		cargo build --locked $(filter-out --locked,$(CARGOFLAGS)) --manifest-path test/simulator/Cargo.toml --no-default-features --features product-$(PRODUCT),edition-$(EDITION) --profile $(if $(filter yes,$(DEBUG)),dev,release)
+run-simulator run-simulator-graphical:
 	$(MAKE) simulator
-	./build-build-noasan/bin/simulator
-run-simulator-graphical:
-	$(MAKE) simulator-graphical
-	./test/simulator-graphical/target/$(if $(filter yes,$(DEBUG)),debug,release)/simulator-graphical $(SIMULATOR_ARGS)
+	./test/simulator/target/$(if $(filter yes,$(DEBUG)),debug,release)/simulator $(SIMULATOR_ARGS)
 unit-test:
 	$(MAKE) build-build
 	$(MAKE) -C build-build
@@ -128,7 +122,7 @@ prepare-tidy:
 	$(MAKE) build-build
 	$(MAKE) -C build-build rust-cbindgen
 clean:
-	rm -rf build build-debug build-build build-build-noasan build-bitbox02-cmake-* build-bitbox02nova-cmake-* build-bitbox03-cargo src/rust/target test/simulator-graphical/target
+	rm -rf build build-debug build-build build-build-noasan build-bitbox02-cmake-* build-bitbox02nova-cmake-* build-bitbox03-cargo src/rust/target test/simulator/target
 distclean: clean
 	rm -rf .venv
 

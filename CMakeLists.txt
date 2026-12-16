@@ -355,7 +355,6 @@ if(CMAKE_CROSSCOMPILING)
 else()
   include(CTest)
   add_subdirectory(test/unit-test)
-  add_subdirectory(test/simulator)
 endif()
 
 #-----------------------------------------------------------------------------

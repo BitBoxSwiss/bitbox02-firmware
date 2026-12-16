@@ -26,6 +26,11 @@ extern crate bitbox02_rust_c;
 
 pub use hal::SimulatorHal;
 
+pub const PRODUCT: &str = if cfg!(feature = "product-bitbox02nova") {
+    "bitbox02nova"
+} else {
+    "bitbox02"
+};
 pub const NAME: &str = if cfg!(feature = "product-bitbox02nova") {
     "BitBox02 Nova"
 } else {
@@ -193,14 +198,14 @@ impl Backend {
         if !bitbox02::sd::format() {
             return Err("SD card setup failed".into());
         }
-        info!("Sd card setup: success");
+        info!("Sd card setup success");
         bitbox02::testing::mock_memory();
         if cfg!(feature = "product-bitbox02nova") {
             assert!(bitbox02::memory::fake_nova());
         } else {
             bitbox02::memory::fake_bitbox02();
         }
-        info!("Memory setup: success");
+        info!("Memory setup success");
         let mut hal = SimulatorHal::default();
         hal.eeprom().setup();
         hal.eeprom().init();
@@ -215,6 +220,8 @@ impl Backend {
         self.input = Some(Input::bind(port)?);
         Ok(())
     }
+
+    pub fn init_headless(&mut self, _hal: &mut SimulatorHal) {}
 
     pub fn init_display(
         &mut self,

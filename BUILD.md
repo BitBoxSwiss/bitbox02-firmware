@@ -270,7 +270,7 @@ Cargo receives an absolute target directory; backend-managed contents keep their
 CMake Rust feature caches remain inside their product/profile directory. Images and editions share
 those caches. Switching products and switching back reuses previous results; changing probe
 software or SWD speed does not affect compilation. Configuration never cleans. `make clean` removes
-build trees but preserves `config.mk`. Host tests and simulators still use `build-build` and
+build trees but preserves `config.mk`. Host tests still use `build-build` and
 `build-build-noasan`.
 
 Use `bootloader-stage0` and `bootloader-stage1` with `LOCKED=yes DEVELOPMENT=no` for production
@@ -288,66 +288,64 @@ Pass `-j<N>` to speed up a build, for example `make -j8 firmware`. Top-level ali
 
 ### Build the simulator
 
-The Multi edition firmware can be built as a simulator for linux and macos. To
-build it, run:
-
-```sh
-make simulator
-```
-
-### Build and run the graphical simulator
-
-The graphical simulator runs on Linux and macOS. It uses the saved `PRODUCT`, `EDITION`, and
+The simulator runs on Linux and macOS. It uses the saved `PRODUCT`, `EDITION`, and
 `DEBUG` settings from `make config`, with command-line overrides taking precedence. Defaults
 are `PRODUCT=bitbox02`, `EDITION=multi`, and `DEBUG=no`.
 
 ```sh
-make run-simulator-graphical
-make run-simulator-graphical PRODUCT=bitbox03 EDITION=btc-only DEBUG=yes
+make run-simulator
+make run-simulator SIMULATOR_ARGS="--nogui --input-port 15424"
+make run-simulator PRODUCT=bitbox03 EDITION=btc-only DEBUG=yes
 ```
 
 Use `./scripts/dev_exec.sh make ...` when invoking these commands from the host.
-Use `make simulator-graphical` to build without launching.
-`make run-simulator-graphical` builds and launches the configured graphical simulator. The executable is
-`test/simulator-graphical/target/release/simulator-graphical`, or under `target/debug` with `DEBUG=yes`.
+Use `make simulator` to build without launching.
+`make run-simulator` builds and launches the configured graphical simulator. The executable is
+`test/simulator/target/release/simulator`, or under `target/debug` with `DEBUG=yes`.
 Switching settings does not require cleaning.
 `DEBUG=yes` builds Cargo's debug profile and `DEBUG=no` builds release. BitBox02 and
 `bitbox02nova` use the slider interface and report their respective identities; `bitbox03` uses
 the touchscreen interface. `EDITION=btc-only` excludes Litecoin, Ethereum, and Cardano. Board,
 probe, and firmware-only settings do not affect simulation.
 
-The graphical Make targets invoke Cargo directly, without CMake.
-The graphical simulator writes [screen events](test/simulator/README.md#screen-log)
-as JSON Lines to stdout. Pass `--quiet` to limit output to warnings and errors.
+The simulator Make targets invoke Cargo directly, without CMake.
 
-Both interfaces accept `--preseed`, `--unlock`, `--passphrase`, and `--port`:
+The following options work on all products.
 
 - `--preseed` installs the existing test seed with an empty password (see `--help` for the phrase).
 - The simulator starts locked. `--unlock` requires `--preseed` and unlocks using an empty BIP39
   passphrase. `--passphrase` enables the optional passphrase prompt for subsequent workflows.
 - `--port` changes the TCP port from the default 15423.
+- `--quiet` limits logging to warnings and errors. Both debug and release simulators write
+  [screen events](test/simulator/README.md#screen-log) as JSON Lines at `INFO` level
+  to stdout by default. Diagnostics go to stderr.
 
 For a release build, pass startup options directly to the executable:
 
 ```sh
-./test/simulator-graphical/target/release/simulator-graphical --preseed --unlock --port 15424
+./test/simulator/target/release/simulator --preseed --unlock --port 15424
 ```
 
 Use `SIMULATOR_ARGS` to pass the same options when building and launching through Make:
 
 ```sh
-make run-simulator-graphical SIMULATOR_ARGS="--preseed --unlock --port 15424"
+make run-simulator SIMULATOR_ARGS="--preseed --unlock --port 15424"
 ```
 
 For BitBox02/Nova, choose the orientation with the top or bottom slider before connecting a
 client. Move the cursor along the device edges to slide. To pinch, hold the cursor just to
 the right of the screen for about 1.5 seconds.
 For BitBox03, use the left mouse button to tap and drag. Both windows can be resized.
-Pass `--input-port 15424` to control the window with
+Pass `--input-port 15424` to control the simulator over TCP with
 [slider events](test/simulator/README.md#slider-input) on BitBox02 and Nova or
 [touchscreen events](test/simulator/README.md#touchscreen-input) on BitBox03.
 
-`make run-simulator` builds and launches the headless simulator.
+The simulator starts with a graphical UI and no seed. On all products, pass
+`--nogui --input-port 15424` to run without a display server or OpenGL.
+On BitBox02 and Nova, choose the orientation over the input port before connecting
+a client. On BitBox03, connect the client once the welcome screen appears.
+`make simulator-graphical` and `make run-simulator-graphical` remain aliases for
+`make simulator` and `make run-simulator` respectively.
 
 For direct Cargo builds, defaults select BitBox02/Multi. Other selections require
 `--no-default-features --features product-<product>,edition-<edition>`. For BitBox02/Nova, the edition
@@ -462,22 +460,16 @@ To view the results, open `build-bitbox02-cmake-relwithdebinfo/docs/html/index.h
 
 #### Debugging using the simulator
 
-Build and run the headless simulator with:
+Start with the graphical UI and no seed
 
 ```sh
 make run-simulator
 ```
 
-Or run a release build of the graphical simulator with:
+For headless operation, run
 
 ```sh
-./test/simulator-graphical/target/release/simulator-graphical --preseed
-```
-
-To build and launch it in one step:
-
-```sh
-make run-simulator-graphical SIMULATOR_ARGS="--preseed"
+make run-simulator SIMULATOR_ARGS="--nogui --input-port 15424"
 ```
 
 This launches a server simulating the firmware. The send_message tool can
@@ -485,14 +477,24 @@ connect to it with:
 
     ./py/send_message.py --simulator
 
-Both simulators can load the following seed:
+Both modes can load the following seed:
 
     boring mistake dish oyster truth pigeon viable emerge sort crash wire
     portion cannon couple enact box walk height pull today solid off enable
     tide
 
-The graphical simulator does it with the flag `--preseed`. The original
-simulator loads it if you restore from mnemonic.
+Both modes start without a seed. The flag `--preseed` loads it at startup in either
+mode. Both modes wait for user input, starting with the orientation prompt
+on BitBox02 and Nova. Headless mode requires a separate TCP port for
+[slider](test/simulator/README.md#slider-input) or
+[touchscreen](test/simulator/README.md#touchscreen-input) events in JSON Lines format.
+
+`--port` selects the TCP port (default: 15423). SIGINT and SIGTERM stop the
+simulator; SIGHUP disconnects the current client while keeping the simulator and
+wallet state alive. On all devices, reset deletes the wallet and disconnects the client
+in both modes. The simulator stays running, so you can reconnect with an unseeded
+wallet even when using `--preseed`. Both modes accept the test payment-request
+identities; production firmware excludes them.
 
 
 #### Debugging and RTT

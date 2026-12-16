@@ -81,16 +81,16 @@ class TestSimulatorConfig(unittest.TestCase):
                     "SIMULATOR_ARGS=--preseed --unlock --port 15424",
                     target="run-simulator-graphical",
                 )
-                self.assertIn("echo simulator-graphical", recipe)
+                self.assertIn("echo simulator", recipe)
                 profile = "debug" if debug == "yes" else "release"
                 self.assertIn(
-                    f"./test/simulator-graphical/target/{profile}/simulator-graphical "
+                    f"./test/simulator/target/{profile}/simulator "
                     "--preseed --unlock --port 15424",
                     recipe,
                 )
             recipe = self.make_recipe(directory, target="run-simulator")
             self.assertIn("echo simulator", recipe.splitlines())
-            self.assertIn("./build-build-noasan/bin/simulator", recipe.splitlines())
+            self.assertIn("./test/simulator/target/release/simulator", recipe)
             self.assertNotIn("simulator-graphical", recipe)
 
     def test_make_cargo_flags(self):

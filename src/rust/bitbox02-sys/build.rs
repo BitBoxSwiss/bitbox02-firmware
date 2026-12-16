@@ -140,7 +140,6 @@ const ALLOWLIST_FNS: &[&str] = &[
     "orientation_arrows_create",
     "orientation_arrows_set_ready_callback",
     "platform_product",
-    "printf",
     "progress_create",
     "progress_set_fraction",
     "random_32_bytes_mcu",

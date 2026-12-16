@@ -57,7 +57,9 @@ async fn test_init_hww() {
     ] {
         hal.memory().reset_hww().unwrap();
         let args = Args {
+            nogui: false,
             input_port: None,
+            version: false,
             quiet: false,
             preseed,
             unlock,

@@ -3,6 +3,7 @@
 mod backend;
 mod core;
 mod graphical;
+mod headless;
 mod input_socket;
 mod signals;
 mod tcp;
@@ -31,8 +32,12 @@ const PROFILE: &str = if cfg!(debug_assertions) {
 };
 
 #[derive(Parser)]
-#[command(version, about, long_about = None)]
+#[command(about = "BitBox simulator", disable_version_flag = true)]
 pub struct Args {
+    /// Run without a window. Requires a separate input connection.
+    #[arg(long, requires = "input_port")]
+    nogui: bool,
+
     /// Listen for JSON Lines input (slider or touchscreen) on this localhost TCP port.
     #[arg(long, value_parser = clap::value_parser!(u16).range(1..))]
     input_port: Option<u16>,
@@ -58,10 +63,23 @@ pub struct Args {
     /// Only log warnings and errors.
     #[arg(long)]
     quiet: bool,
+
+    /// Print the integration-test simulator version.
+    #[arg(long)]
+    version: bool,
 }
 
 fn main() -> Result<(), Box<dyn Error>> {
     let args = Args::parse();
+    if args.version {
+        println!(
+            "{}-{EDITION}-{}-simulator{}-linux-amd64",
+            backend::PRODUCT,
+            bitbox02_rust::version::FIRMWARE_VERSION_SHORT,
+            env!("CARGO_PKG_VERSION")
+        );
+        return Ok(());
+    }
     let filter = if args.quiet {
         EnvFilter::new("warn")
     } else {
@@ -89,6 +107,9 @@ fn main() -> Result<(), Box<dyn Error>> {
         .init();
     signals::install()?;
     tracing::info!("{} {EDITION} simulator ({PROFILE})", backend::NAME);
+    if args.nogui {
+        return headless::run(&args);
+    }
     graphical::run(&args)?;
     Ok(())
 }

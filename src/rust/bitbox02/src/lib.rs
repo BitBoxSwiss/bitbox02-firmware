@@ -122,19 +122,3 @@ pub fn reboot_to_bootloader() -> ! {
     unsafe { bitbox02_sys::boot_bootloader_wait(bitbox02_sys::screen_is_upside_down()) }
     loop {}
 }
-
-#[cfg(any(feature = "testing", feature = "c-unit-testing"))]
-pub fn print_stdout(msg: &str) {
-    let msg = util::strings::str_to_cstr_vec(msg).unwrap();
-    unsafe {
-        bitbox02_sys::printf(c"%s".as_ptr(), msg.as_ptr());
-    }
-}
-
-#[cfg(any(feature = "testing", feature = "c-unit-testing"))]
-pub fn println_stdout(msg: &str) {
-    let msg = util::strings::str_to_cstr_vec(msg).unwrap();
-    unsafe {
-        bitbox02_sys::printf(c"%s\n".as_ptr(), msg.as_ptr());
-    }
-}

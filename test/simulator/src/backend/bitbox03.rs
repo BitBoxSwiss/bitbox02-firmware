@@ -20,6 +20,7 @@ use winit::{
 };
 
 pub type SimulatorHal = hal::BitBox03;
+pub const PRODUCT: &str = "bitbox03";
 pub const NAME: &str = "BitBox03";
 pub const BG: &[u8] = include_bytes!("bitbox03/bg.png");
 pub const GEOMETRY: Geometry = Geometry {
@@ -163,12 +164,7 @@ impl Backend {
         Ok(())
     }
 
-    pub fn init_display(
-        &mut self,
-        canvas: &mut Canvas<OpenGl>,
-        window: Rc<Window>,
-        hal: &mut SimulatorHal,
-    ) {
+    fn init_lvgl() -> lvgl::LvDisplay {
         lvgl::system::init();
         lvgl::log::register_print_cb(|level, buf| {
             if let Ok(s) = buf.to_str() {
@@ -186,12 +182,38 @@ impl Backend {
         });
         lvgl::tick::set_cb(Some(get_current_time_ms));
 
+        lvgl::LvDisplay::new(SCREEN_WIDTH as i32, SCREEN_HEIGHT as i32).expect("create display")
+    }
+
+    fn init_ui(&mut self, hal: &mut SimulatorHal, disp: lvgl::LvDisplay) {
+        hal.init(disp);
+        self.touchscreen = Some(TouchScreen::new());
+    }
+
+    pub fn init_headless(&mut self, hal: &mut SimulatorHal) {
+        let disp = Self::init_lvgl();
+        let buf = Box::leak(vec![Argb([0; 4]); SCREEN_PIXELS].into_boxed_slice());
+        disp.set_buffers(
+            buf,
+            None,
+            LvDisplayRenderMode::LV_DISPLAY_RENDER_MODE_DIRECT,
+        )
+        .expect("display set buffers");
+        disp.set_flush_cb(|_, _, _| {});
+        self.init_ui(hal, disp);
+    }
+
+    pub fn init_display(
+        &mut self,
+        canvas: &mut Canvas<OpenGl>,
+        window: Rc<Window>,
+        hal: &mut SimulatorHal,
+    ) {
+        let disp = Self::init_lvgl();
         let buf1 = Box::leak(vec![Argb([0, 0, 0, 0]); SCREEN_PIXELS].into_boxed_slice());
         let buf2 = Box::leak(vec![Argb([0, 0, 0, 0]); SCREEN_PIXELS].into_boxed_slice());
         let buf1_ptr = NonNull::new(buf1.as_mut_ptr()).unwrap();
         let buf2_ptr = NonNull::new(buf2.as_mut_ptr()).unwrap();
-        let disp = lvgl::LvDisplay::new(SCREEN_WIDTH as i32, SCREEN_HEIGHT as i32)
-            .expect("create display");
         disp.set_buffers(
             buf1,
             Some(buf2),
@@ -209,11 +231,7 @@ impl Backend {
         let framebuffer_ptr = NonNull::from(&mut *framebuffer);
         disp.set_user_data(Some(framebuffer));
 
-        hal.init(disp);
-
-        let touchscreen = TouchScreen::new();
-
-        self.touchscreen.replace(touchscreen);
+        self.init_ui(hal, disp);
         self.framebuffer.replace(framebuffer_ptr);
     }
 

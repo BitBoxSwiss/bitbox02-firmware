@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::backend::Backend;
 use crate::tcp::{Connection, Server};
-use bitbox_hal::{Hal, Memory, System};
+use bitbox_hal::{Eeprom, Hal, Memory, System};
 use bitbox02_rust::hww::transport::{HwwTransport, hww_transport};
+use std::cell::Cell;
 use std::io;
 use std::marker::PhantomData;
 use std::rc::Rc;
@@ -11,6 +13,23 @@ use util::bb02_async::{Task, block_on};
 
 const TICK_INTERVAL: Duration = Duration::from_nanos(1_000_000_000 / 60);
 pub const MNEMONIC: &str = "boring mistake dish oyster truth pigeon viable emerge sort crash wire portion cannon couple enact box walk height pull today solid off enable tide";
+
+thread_local! {
+    static RESET_REQUESTED: Cell<bool> = const { Cell::new(false) };
+}
+
+pub fn request_reset() {
+    // The core must cancel the task and reset its UI only after this poll returns.
+    RESET_REQUESTED.set(true);
+}
+
+pub fn reset_requested() -> bool {
+    RESET_REQUESTED.get()
+}
+
+fn take_reset_request() -> bool {
+    RESET_REQUESTED.replace(false)
+}
 
 fn next_tick(deadline: Instant, now: Instant) -> Instant {
     // Keep the 60 Hz cadence after late wakeups without replaying missed frames.
@@ -136,6 +155,14 @@ impl<H: Hal + Default + 'static> SimulatorLoop<H> {
         // A new report may have already polled the USB task once. Render before resuming it.
         process_screen();
         bitbox02_rust::async_usb::spin();
+        if take_reset_request() {
+            self.disconnect();
+            let mut hal = H::default();
+            hal.eeprom().setup();
+            hal.eeprom().init();
+            Backend::show_startup_screen();
+            return Ok(Some(self.next_tick));
+        }
         if let Some(connection) = self.connection.as_mut()
             && connection.write(&mut self.transport).is_err()
         {

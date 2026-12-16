@@ -15,6 +15,10 @@ impl hal::system::System for BitBox03System {
         todo!()
     }
 
+    fn reboot_after_reset(&mut self) {
+        crate::core::request_reset();
+    }
+
     fn reboot_to_bootloader(&mut self) -> ! {
         todo!()
     }

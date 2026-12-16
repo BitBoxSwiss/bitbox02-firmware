@@ -346,7 +346,6 @@ impl<Timer> BitBox03Ui<Timer> {
         }
     }
     pub fn init(&mut self, mut display: LvDisplay) {
-        log_screen!(simple("welcome"));
         // Make background of default active screen transparent so that bottom layer is visible
         display
             .screen_active()
@@ -357,7 +356,11 @@ impl<Timer> BitBox03Ui<Timer> {
             );
         set_background(&mut display);
         self.display.replace(display);
+        self.show_welcome();
+    }
 
+    pub fn show_welcome(&mut self) {
+        log_screen!(simple("welcome"));
         let screen = LvObj::new().unwrap();
         screen.set_layout(lvgl::LvLayout::LV_LAYOUT_FLEX);
         screen.set_flex_flow(lvgl::LvFlexFlow::LV_FLEX_FLOW_COLUMN);

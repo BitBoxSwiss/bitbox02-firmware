@@ -3,6 +3,7 @@
 mod hal;
 
 use super::Geometry;
+use bitbox_hal::Hal;
 use bitbox_lvgl::{self as lvgl, LvDisplayRenderMode};
 use bitbox03::io::touchscreen::{TouchScreen, TouchScreenEvent};
 use femtovg::{Canvas, ImageFlags, ImageId, ImageSource, Paint, Path, renderer::OpenGl};
@@ -149,6 +150,10 @@ pub struct Backend {
 impl Backend {
     pub fn init_hal() -> Result<SimulatorHal, Box<dyn std::error::Error>> {
         Ok(SimulatorHal::new())
+    }
+
+    pub fn show_startup_screen() {
+        SimulatorHal::new().ui().show_welcome();
     }
 
     pub fn init_display(

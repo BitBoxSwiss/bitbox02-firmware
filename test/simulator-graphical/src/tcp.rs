@@ -74,6 +74,9 @@ impl Connection {
                     if self.received == self.input.len() {
                         transport.handle_report(&self.input, now_ms);
                         self.received = 0;
+                        if crate::core::reset_requested() {
+                            break;
+                        }
                     }
                 }
                 Err(err) if err.kind() == io::ErrorKind::WouldBlock => break,

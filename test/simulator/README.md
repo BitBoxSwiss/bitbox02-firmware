@@ -18,3 +18,7 @@ Release firmware compiles out screen logging.
 
 The simulator can be forcefully shutdown with SIGTERM. It can also be told to
 disconnect from the client using SIGHUP.
+
+A wallet reset disconnects the graphical simulator from the client.
+BitBox02 and Nova return to the lockscreen. BitBox03 returns to the welcome screen.
+Reconnect to use the cleared wallet. The simulator applies `--preseed` only at startup.

@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
+mod hal;
+
 use std::collections::VecDeque;
 use std::rc::Rc;
 use std::sync::{
@@ -19,7 +21,7 @@ use super::Geometry;
 // Explicitly link library for its C exports
 extern crate bitbox02_rust_c;
 
-pub type SimulatorHal = bitbox02::hal::BitBox02Hal<bitbox_platform_host::timer::HostTimer>;
+pub use hal::SimulatorHal;
 
 pub const NAME: &str = if cfg!(feature = "product-bitbox02nova") {
     "BitBox02 Nova"
@@ -195,10 +197,14 @@ impl Backend {
             bitbox02::memory::fake_bitbox02();
         }
         info!("Memory setup: success");
-        let mut hal = SimulatorHal::new();
+        let mut hal = SimulatorHal::default();
         hal.eeprom().setup();
         hal.eeprom().init();
         Ok(hal)
+    }
+
+    pub fn show_startup_screen() {
+        bitbox02::ui::screen_process_waiting_switch_to_lockscreen();
     }
 
     pub fn init_display(

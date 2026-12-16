@@ -96,17 +96,26 @@ mod tests {
         // ecdsa.SigningKey.from_string(privkey, curve=ecdsa.curves.NIST256p).verifying_key.verify(sig, b"msg", hashfunc=hashlib.sha256)
 
         let privkey = b"\x50\x3e\x32\xee\xb9\xca\xb8\x67\x3f\x78\x47\xc0\x47\xfa\x57\xad\x2b\xe0\x48\x5d\x07\x59\x94\x84\x13\xcc\x8c\x00\x2b\x52\x9f\xe4";
+        let sign = |msg: &[u8; 32]| {
+            let mut sig = [0u8; 64];
+            assert!(rust_p256_sign(
+                unsafe { crate::bytes::rust_util_bytes(privkey.as_ptr(), privkey.len()) },
+                unsafe { crate::bytes::rust_util_bytes(msg.as_ptr(), msg.len()) },
+                unsafe { crate::bytes::rust_util_bytes_mut(sig.as_mut_ptr(), sig.len()) },
+            ));
+            sig
+        };
         let msg = sha256::Hash::hash(b"msg").to_byte_array();
-        let mut sig = [0u8; 64];
-        assert!(rust_p256_sign(
-            unsafe { crate::bytes::rust_util_bytes(privkey.as_ptr(), privkey.len()) },
-            unsafe { crate::bytes::rust_util_bytes(msg.as_ptr(), msg.len()) },
-            unsafe { crate::bytes::rust_util_bytes_mut(sig.as_mut_ptr(), sig.len()) },
-        ));
+        let sig = sign(&msg);
         assert_eq!(
             hex::encode(sig),
             "5a1f4c00a5104edd39fc8f55863b04a82c662c56448a10c3a35fd4d0decb9d8a8240cbcdd251c6d76d78981b14092c01466c90ad7e1c699f2c5e11523ec6df8c",
         );
+
+        let mut other_msg = msg;
+        other_msg[31] ^= 0x80;
+        let other = sign(&other_msg);
+        assert_ne!(sig[..32], other[..32]);
     }
 
     #[test]

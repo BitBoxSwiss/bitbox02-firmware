@@ -526,6 +526,55 @@ mod tests {
     }
 
     #[test]
+    fn test_secp256k1_sign_fixtures() {
+        let private_key = [0x4d; 32];
+        let msg = [0; 32];
+        let mut other_msg = msg;
+        // Flipping this bit changes the recovery ID in all three modes.
+        other_msg[31] ^= 0x80;
+
+        // Generated with python-ecdsa using the S2C derivation documented on secp256k1_sign.
+        let mut r_values = alloc::collections::BTreeSet::new();
+        for (host_nonce, expected, expected_other) in [
+            (
+                None,
+                hex!(
+                    "67acb8514105ffec76847eaa1c4e223fc80463d46926806cd8287fb27255c1be7349df6858f0da98922d3561f36280f57e9b3ac89b8a01473d5398835a0133ea"
+                ),
+                hex!(
+                    "f6dd1ec5fe1dcd3dd54fc72658a124f381d65d1a515b28a41e3bdab4142040331ce2850c0429f12fba2e6ed141ef94bf27e77d58735cddc16f99b6ca291ec5c1"
+                ),
+            ),
+            (
+                Some(&[0; 32]),
+                hex!(
+                    "394decc821187b64175d8a6839b259ad93e805b2e74b89e4c20928c407f20bfa3d1b568b81aedabcde506844f6e80d9a2ce61985d6d16e384a17d04b6d7213e6"
+                ),
+                hex!(
+                    "7f07c7a40a1f73b4c7fd7994b3454996b458d2b951cc04a6461f5330beb62bc2644d118e6f640c26f09391082d7096abab80b79ecc4ce6ed36bfbf597fc63a36"
+                ),
+            ),
+            (
+                Some(&[0x56; 32]),
+                hex!(
+                    "ef33bb61df931970a2c6f2d1d4721cc3d2c95c2606d3693412d8ef8b55edfd5569ae123b5a96af47aa23f639a0dce6aedec946a98702187f43b30068521a3339"
+                ),
+                hex!(
+                    "9ca6765b3fe26727bfd73d617fa2a85a1842eae275fd35c16a516907db700d254c2f31a4358d1cda132db9b3e36fb41c17cadb89b6c78bbe3cf1b1071304464a"
+                ),
+            ),
+        ] {
+            for (digest, signature, recid) in [(msg, expected, 1), (other_msg, expected_other, 0)] {
+                let result = secp256k1_sign(&private_key, &digest, host_nonce).unwrap();
+                assert_eq!(result.signature, signature);
+                assert_eq!(result.recid, recid);
+                let r = result.signature.first_chunk::<32>().unwrap();
+                assert!(r_values.insert(*r), "repeated ECDSA r");
+            }
+        }
+    }
+
+    #[test]
     fn test_secp256k1_sign_zero_host_nonce_differs_from_no_host_nonce_sign() {
         let private_key = hex!("a2d8cf543c60d65162b5a06f0cef9760c883f8aa09f31236859faa85d0b74c7c");
         let msg = [0x88u8; 32];

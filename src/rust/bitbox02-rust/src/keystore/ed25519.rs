@@ -277,26 +277,18 @@ mod tests {
 
     #[async_test::test]
     async fn test_sign() {
-        let msg = &[0u8; 32];
+        let msg = [0u8; 32];
+        let keypath = &[10 + HARDENED_OFFSET, 10];
         crate::keystore::lock();
         assert!(
-            sign(
-                &mut crate::hal::testing::TestingHal::new(),
-                &[10 + HARDENED_OFFSET, 10],
-                msg
-            )
-            .await
-            .is_err()
+            sign(&mut crate::hal::testing::TestingHal::new(), keypath, &msg)
+                .await
+                .is_err()
         );
 
         mock_unlocked();
-        let sig = sign(
-            &mut crate::hal::testing::TestingHal::new(),
-            &[10 + HARDENED_OFFSET, 10],
-            msg,
-        )
-        .await
-        .unwrap();
+        let mut mock_hal = crate::hal::testing::TestingHal::new();
+        let sig = sign(&mut mock_hal, keypath, &msg).await.unwrap();
         assert_eq!(
             sig.public_key.as_ref(),
             &hex!("ab58bd947e2bf664a7c066de2ef0240efc24f36efd502df88393e196af3c918e")
@@ -307,6 +299,51 @@ mod tests {
                 "6c9bc40e34e2a9b7885eec72c060ba769fe3a74c9b144bbf63f4d54ea666043134250eb27dd34228475d7c6b5432d73742f4b5a098f465ba101e90d100356801"
             )
         );
+
+        let mut other_msg = msg;
+        other_msg[31] ^= 0x80;
+        let other = sign(&mut mock_hal, keypath, &other_msg).await.unwrap();
+        assert_eq!(sig.public_key, other.public_key);
+        assert_ne!(sig.signature[..32], other.signature[..32]);
+    }
+
+    #[test]
+    fn test_sign_with_expanded_secret_key() {
+        // RFC 8032, section 7.1, tests 1–3.
+        for (seed, msg, public_key, signature) in [
+            (
+                hex!("9d61b19deffd5a60ba844af492ec2cc44449c5697b326919703bac031cae7f60"),
+                b"".as_slice(),
+                hex!("d75a980182b10ab7d54bfed3c964073a0ee172f3daa62325af021a68f707511a"),
+                hex!(
+                    "e5564300c360ac729086e2cc806e828a84877f1eb8e5d974d873e065224901555fb8821590a33bacc61e39701cf9b46bd25bf5f0595bbe24655141438e7a100b"
+                ),
+            ),
+            (
+                hex!("4ccd089b28ff96da9db6c346ec114e0f5b8a319f35aba624da8cf6ed4fb8a6fb"),
+                hex!("72").as_slice(),
+                hex!("3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c"),
+                hex!(
+                    "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00"
+                ),
+            ),
+            (
+                hex!("c5aa8df43f9f837bedb7442f31dcb7b166d38535076f094b85ce3a2e0b4458f7"),
+                hex!("af82").as_slice(),
+                hex!("fc51cd8e6218a1a38da47ed00230f0580816ed13ba3303ac5deb911548908025"),
+                hex!(
+                    "6291d657deec24024827e69c3abe01a30ce548a284743a445e3680d7db5ac3ac18ff9b538d16f290ae67f760984dc6594a7c15e9716ed28dc027beceea1ec40a"
+                ),
+            ),
+        ] {
+            let key = expanded_secret_key_from_seed(&seed);
+            let result = sign_with_expanded_secret_key(&key, msg).unwrap();
+            assert_eq!(result.public_key.as_bytes(), &public_key);
+            assert_eq!(result.signature, signature);
+
+            let other = sign_with_expanded_secret_key(&key, b"message").unwrap();
+            assert_ne!(result.signature[..32], other.signature[..32]);
+        }
     }
 
     #[test]

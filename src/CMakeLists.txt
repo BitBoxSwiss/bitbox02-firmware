@@ -528,7 +528,9 @@ if(CMAKE_CROSSCOMPILING)
       ${header_obj}
     )
     target_compile_options(${target}.elf PRIVATE -fno-lto)
+    # Use newlib's ARM helpers to avoid linking a second copy of memcpy and memmove from Rust.
     target_link_libraries(${target}.elf PRIVATE
+      -Wl,-u,__aeabi_memcpy,-u,__aeabi_memmove
       c
       asf4-drivers-min
       samd51a-ds

@@ -15,4 +15,5 @@ png-decoder = { version="0.2"}
 zeroize = {workspace=true}
 
 [features]
+simulator = ["bitbox-hal/simulator"]
 app-u2f = ["bitbox-hal/app-u2f"]

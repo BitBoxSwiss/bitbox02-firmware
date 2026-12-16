@@ -15,7 +15,7 @@ zeroize = { workspace = true }
 
 [features]
 app-u2f = ["bitbox-hal/app-u2f"]
-simulator-graphical = []
+simulator = []
 testing = []
 
 [dev-dependencies]

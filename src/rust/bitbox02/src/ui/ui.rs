@@ -928,7 +928,7 @@ pub async fn choose_orientation() -> bool {
             shared_state_ptr, // passed to callback as `user_data`.
         )
     };
-    #[cfg(feature = "simulator-graphical")]
+    #[cfg(feature = "simulator")]
     {
         extern "C" fn on_ready() {
             log_screen!(simple("orientation_ready"));

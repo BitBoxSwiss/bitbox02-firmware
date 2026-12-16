@@ -108,7 +108,7 @@ testing = [
 
 c-unit-testing = ["bitbox-secp256k1/c-unit-testing"]
 
-simulator-graphical = ["bitbox02/simulator-graphical", "firmware"]
+simulator = ["bitbox02/simulator", "firmware"]
 
 firmware = []
 

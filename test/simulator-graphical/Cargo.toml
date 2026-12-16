@@ -28,14 +28,14 @@ edition-btc-only = [
 ]
 
 [dependencies]
-bitbox-hal = { path = "../../src/rust/bitbox-hal", features = ["simulator"] }
-bitbox03 = { path = "../../src/rust/bitbox03", optional = true }
+bitbox-hal = { path = "../../src/rust/bitbox-hal" }
+bitbox03 = { path = "../../src/rust/bitbox03", optional = true, features = ["simulator"] }
 bitbox-lvgl = { path = "../../src/rust/bitbox-lvgl", optional = true }
 rand = { version = "0.9.5", optional = true }
-bitbox02-rust = { path="../../src/rust/bitbox02-rust", features=["simulator-graphical"] }
-bitbox02-rust-c = { path="../../src/rust/bitbox02-rust-c", features=["simulator-graphical"], optional = true }
-bitbox02 = { path="../../src/rust/bitbox02", features=["simulator-graphical"], optional = true }
-bitbox-platform-host = { path = "../../src/rust/bitbox-platform-host", features = ["simulator-graphical"] }
+bitbox02-rust = { path="../../src/rust/bitbox02-rust", features=["simulator"] }
+bitbox02-rust-c = { path="../../src/rust/bitbox02-rust-c", features=["simulator"], optional = true }
+bitbox02 = { path="../../src/rust/bitbox02", features=["simulator"], optional = true }
+bitbox-platform-host = { path = "../../src/rust/bitbox-platform-host", features = ["simulator"] }
 winit = "0.30.13"
 tracing = { version = "0.1.45", default-features = false, features = ["std", "log"] }
 image = { version = "0.25.10", default-features = false, features = ["png"] }

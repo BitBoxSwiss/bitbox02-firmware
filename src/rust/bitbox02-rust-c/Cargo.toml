@@ -81,7 +81,7 @@ testing = ["bitbox02-rust/testing", "bitbox02/testing"]
 # Active when the Rust code is compiled to be linked into the C unit tests and simulator.
 c-unit-testing = ["bitbox02-rust/c-unit-testing", "bitbox02/c-unit-testing", "util/c-unit-testing"]
 
-simulator-graphical = ["firmware"]
+simulator = ["bitbox02-rust/simulator", "bitbox02/simulator", "firmware"]
 
 app-ethereum = [
   # enable this feature in the deps

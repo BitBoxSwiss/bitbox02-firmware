@@ -21,7 +21,7 @@ pub mod i18n;
 pub mod keystore;
 #[cfg(all(
     feature = "firmware",
-    not(any(feature = "c-unit-testing", feature = "simulator-graphical"))
+    not(any(feature = "c-unit-testing", feature = "simulator"))
 ))]
 pub mod main_loop;
 pub mod reset;

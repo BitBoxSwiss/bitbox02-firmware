@@ -18,6 +18,26 @@ impl Server {
         Ok(Self(listener))
     }
 
+    pub fn poll_fd(&self, connection: Option<&Connection>, started: bool) -> libc::pollfd {
+        let (fd, events) = match connection {
+            None => (self.0.as_raw_fd(), libc::POLLIN),
+            // Host reports remain unread until the user chooses the orientation.
+            Some(_) if !started => (-1, 0),
+            Some(client) => {
+                let mut events = libc::POLLIN;
+                if client.output.is_some() {
+                    events |= libc::POLLOUT;
+                }
+                (client.stream.as_raw_fd(), events)
+            }
+        };
+        libc::pollfd {
+            fd,
+            events,
+            revents: 0,
+        }
+    }
+
     pub fn try_accept(&self) -> io::Result<Option<Connection>> {
         match self.0.accept() {
             Ok((stream, _)) => {

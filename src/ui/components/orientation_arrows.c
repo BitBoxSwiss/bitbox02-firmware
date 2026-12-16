@@ -22,6 +22,7 @@
 #define SCALE 2 // Divide `count` by scale to slow down motion
 #define COUNT_CHANGE_DIRECTION (SCREEN_WIDTH / 2 + IMAGE_DEFAULT_ARROW_HEIGHT - 2)
 #define COUNT_SHOW_TEXT (COUNT_CHANGE_DIRECTION + SCREEN_HEIGHT / 2 + 24)
+#define COUNT_READY (COUNT_SHOW_TEXT + SCALE * 12)
 
 /**
  * The orientation data.
@@ -88,7 +89,7 @@ static void _render(component_t* component)
         y = position - COUNT_CHANGE_DIRECTION + SCREEN_HEIGHT / 2;
         image_arrow(x, y, height, ARROW_DOWN);
         image_arrow(x, SCREEN_HEIGHT - y - height, height, ARROW_UP);
-    } else if (position < COUNT_SHOW_TEXT + SCALE * 12) {
+    } else if (position < COUNT_READY) {
         // Zoom in to rotate arrow
         uint8_t r;
         r =
@@ -198,9 +199,15 @@ component_t* orientation_arrows_create(void (*done_callback)(bool, void*), void*
 }
 
 #ifdef TESTING
-void orientation_arrows_set_ready_callback(component_t* component, void (*on_ready)(void))
+void orientation_arrows_configure_simulator(
+    component_t* component,
+    bool skip_animation,
+    void (*on_ready)(void))
 {
     orientation_data_t* data = (orientation_data_t*)component->data;
+    if (skip_animation) {
+        data->screen_count = COUNT_READY * SCALE;
+    }
     data->on_ready = on_ready;
 }
 #endif

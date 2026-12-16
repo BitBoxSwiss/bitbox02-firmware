@@ -221,7 +221,13 @@ impl Backend {
         Ok(())
     }
 
-    pub fn init_headless(&mut self, _hal: &mut SimulatorHal) {}
+    pub fn input_fd(&self) -> Option<std::os::fd::RawFd> {
+        self.input.as_ref().and_then(Input::idle_fd)
+    }
+
+    pub fn init_headless(&mut self, _hal: &mut SimulatorHal, tickless: bool) {
+        bitbox02::ui::set_tickless(tickless);
+    }
 
     pub fn init_display(
         &mut self,
@@ -373,6 +379,10 @@ impl Backend {
     pub fn process_screen(&mut self, now: Instant) -> std::io::Result<()> {
         if let Some(input) = &mut self.input {
             input.poll(now)?;
+        }
+        if bitbox02::ui::is_tickless() {
+            // The screensaver counts loop iterations, which have no wall-clock duration here.
+            bitbox02::screen_saver::screen_saver_disable();
         }
         bitbox02::screen::process(bitbox02_rust::async_usb::is_processing_request());
         Ok(())

@@ -50,8 +50,9 @@ cross, slide left, and hold both sliders at their right ends for two seconds.
 {"event":"pinch","duration_ms":2000}
 ```
 
-A pinch holds subsequent input until it ends. By default, `duration_ms` is
-wall time. Short holds can fail to confirm.
+At 60 Hz the arrows meet after about 1.5 seconds. A pinch holds subsequent
+input for the full `duration_ms`. With `--tickless`, a pinch completes
+immediately regardless of `duration_ms`.
 
 ## Touchscreen input
 
@@ -91,6 +92,18 @@ For example, to slide the confirmation control to the right, send
 {"event":"touch","x":435,"y":725,"pressed":false}
 ```
 
+## Tickless mode
+
+For faster headless tests, add `--tickless` to `--nogui`. This removes the
+60 Hz frame limit and skips status delays. Screen events and required
+gestures stay the same. On BitBox03, the LVGL clock advances by one
+simulated frame per iteration so queued touches can run back to back.
+On BitBox02 and Nova, tickless mode also disables the screensaver and
+skips the orientation and unlock animations and the startup logo.
+
+When idle, the simulator waits for socket activity for up to 20 ms so
+firmware tasks and protocol timeouts still progress.
+
 ## Screen log
 
 Debug and release builds write JSON Lines to stdout in both graphical and headless modes.
@@ -107,7 +120,7 @@ Capture the stream directly from the executable for CI.
 
 ```sh
 make simulator DEBUG=no
-test/simulator/target/release/simulator --nogui --input-port 15424 > screens.jsonl
+test/simulator/target/release/simulator --nogui --tickless --input-port 15424 > screens.jsonl
 ```
 
 Use only test wallets when screen logging is enabled. Both the simulator and ARM

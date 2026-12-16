@@ -3,6 +3,7 @@
 use bitbox02::event::{emit_event, event_slider_data_t, event_t, event_types};
 use serde::Deserialize;
 use std::io;
+use std::os::fd::RawFd;
 use std::time::{Duration, Instant};
 
 use crate::input_socket::InputSocket;
@@ -36,6 +37,12 @@ enum Gesture {
     Pinch { duration_ms: u16 },
 }
 
+fn emit_pinch(id: event_types) {
+    for slider in [Slider::Top, Slider::Bottom] {
+        slider.emit(id, 255, 0);
+    }
+}
+
 impl Gesture {
     fn apply(self, now: Instant) -> Option<Instant> {
         use event_types::*;
@@ -51,10 +58,12 @@ impl Gesture {
                 slider.emit(EVENT_SLIDE_RELEASED, to, 0);
             }
             Self::Pinch { duration_ms } => {
-                for slider in [Slider::Top, Slider::Bottom] {
-                    slider.emit(EVENT_CONTINUOUS_TAP, 255, 0);
+                emit_pinch(EVENT_CONTINUOUS_TAP);
+                if !bitbox02::ui::is_tickless() {
+                    return Some(now + Duration::from_millis(duration_ms.into()));
                 }
-                return Some(now + Duration::from_millis(duration_ms.into()));
+                emit_pinch(EVENT_LONG_TAP);
+                emit_pinch(EVENT_SLIDE_RELEASED);
             }
         }
         None
@@ -74,14 +83,16 @@ impl Input {
         })
     }
 
+    pub fn idle_fd(&self) -> Option<RawFd> {
+        self.socket.idle_fd()
+    }
+
     pub fn poll(&mut self, now: Instant) -> io::Result<()> {
         if let Some(deadline) = self.release_at {
             if now < deadline {
                 return Ok(());
             }
-            for slider in [Slider::Top, Slider::Bottom] {
-                slider.emit(event_types::EVENT_SLIDE_RELEASED, 255, 0);
-            }
+            emit_pinch(event_types::EVENT_SLIDE_RELEASED);
             self.release_at = None;
         }
         if let Some(gesture) = self.socket.poll::<Gesture>()? {

@@ -40,6 +40,16 @@ bool confirm_gesture_is_active(component_t* component)
     return data->active_top || data->bottom_arrow_slidein != 0;
 }
 
+static void _confirm(confirm_data_t* data)
+{
+    if (!data->confirmed) {
+        if (data->callback) {
+            data->callback(data->user_data);
+        }
+        data->confirmed = true;
+    }
+}
+
 /**
  * Renders a confirm marker.
  * @param[IN] component The confirm component.
@@ -79,11 +89,8 @@ static void _render(component_t* component)
     }
 
     // The user confirms when the top and bottom arrows touch
-    if (y0 + arrow_height > y1 && !data->confirmed) {
-        if (data->callback) {
-            data->callback(data->user_data);
-        }
-        data->confirmed = true;
+    if (y0 + arrow_height > y1) {
+        _confirm(data);
     }
 }
 
@@ -97,6 +104,14 @@ static void _on_event(const event_t* event, component_t* component)
     confirm_data_t* data = (confirm_data_t*)component->data;
 
     switch (event->id) {
+#ifdef TESTING
+    // The tickless simulator completes a pinch without rendering the arrow animation.
+    case EVENT_LONG_TAP:
+        if (data->active_top && data->active_bottom) {
+            _confirm(data);
+        }
+        break;
+#endif
     case EVENT_SLIDE_RELEASED:
         if (event->data.source == top_slider) {
             data->active_top = false;

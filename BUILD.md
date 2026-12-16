@@ -342,6 +342,8 @@ Pass `--input-port 15424` to control the simulator over TCP with
 
 The simulator starts with a graphical UI and no seed. On all products, pass
 `--nogui --input-port 15424` to run without a display server or OpenGL.
+Headless mode uses the same 60 Hz timing as the window. Add
+[`--tickless`](test/simulator/README.md#tickless-mode) to speed up automated tests.
 On BitBox02 and Nova, choose the orientation over the input port before connecting
 a client. On BitBox03, connect the client once the welcome screen appears.
 `make simulator-graphical` and `make run-simulator-graphical` remain aliases for

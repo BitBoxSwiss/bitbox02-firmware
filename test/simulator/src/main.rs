@@ -38,6 +38,10 @@ pub struct Args {
     #[arg(long, requires = "input_port")]
     nogui: bool,
 
+    /// Run headless without the 60 Hz frame limit or UI delays.
+    #[arg(long, requires = "nogui")]
+    tickless: bool,
+
     /// Listen for JSON Lines input (slider or touchscreen) on this localhost TCP port.
     #[arg(long, value_parser = clap::value_parser!(u16).range(1..))]
     input_port: Option<u16>,

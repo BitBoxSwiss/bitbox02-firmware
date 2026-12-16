@@ -9,6 +9,7 @@ use bitbox_lvgl::{self as lvgl, LvDisplayRenderMode};
 use bitbox03::io::touchscreen::{TouchScreen, TouchScreenEvent};
 use femtovg::{Canvas, ImageFlags, ImageId, ImageSource, Paint, Path, renderer::OpenGl};
 use image::{DynamicImage, Rgba, RgbaImage};
+use std::cell::Cell;
 use std::ptr::NonNull;
 use std::rc::Rc;
 use std::sync::LazyLock;
@@ -107,7 +108,14 @@ impl FrameBuffer {
     }
 }
 
+thread_local! {
+    static TICKLESS_FRAME: Cell<Option<u64>> = const { Cell::new(None) };
+}
+
 extern "C" fn get_current_time_ms() -> u32 {
+    if let Some(frame) = TICKLESS_FRAME.get() {
+        return (frame * 1000 / u64::from(crate::core::TICKS_PER_SECOND)) as u32;
+    }
     static INIT: LazyLock<Instant> = LazyLock::new(|| Instant::now());
     INIT.elapsed().as_millis() as u32
 }
@@ -164,6 +172,12 @@ impl Backend {
         Ok(())
     }
 
+    pub fn input_fd(&self) -> Option<std::os::fd::RawFd> {
+        self.touch_input
+            .as_ref()
+            .and_then(touch::TouchInput::idle_fd)
+    }
+
     fn init_lvgl() -> lvgl::LvDisplay {
         lvgl::system::init();
         lvgl::log::register_print_cb(|level, buf| {
@@ -190,7 +204,10 @@ impl Backend {
         self.touchscreen = Some(TouchScreen::new());
     }
 
-    pub fn init_headless(&mut self, hal: &mut SimulatorHal) {
+    pub fn init_headless(&mut self, hal: &mut SimulatorHal, tickless: bool) {
+        if tickless {
+            TICKLESS_FRAME.set(Some(0));
+        }
         let disp = Self::init_lvgl();
         let buf = Box::leak(vec![Argb([0; 4]); SCREEN_PIXELS].into_boxed_slice());
         disp.set_buffers(
@@ -312,6 +329,10 @@ impl Backend {
     pub fn process_screen(&mut self, _now: Instant) -> std::io::Result<()> {
         if let (Some(input), Some(touchscreen)) = (&mut self.touch_input, &mut self.touchscreen) {
             input.poll(|event| touchscreen.push(event))?;
+        }
+        // LVGL reads the touchscreen on a timer, even when frames run back to back.
+        if let Some(frame) = TICKLESS_FRAME.get() {
+            TICKLESS_FRAME.set(Some(frame + 1));
         }
         lvgl::timer::handler();
         Ok(())

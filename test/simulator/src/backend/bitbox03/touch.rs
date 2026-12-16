@@ -25,6 +25,10 @@ impl TouchInput {
         })
     }
 
+    pub fn idle_fd(&self) -> Option<std::os::fd::RawFd> {
+        self.socket.idle_fd()
+    }
+
     pub fn poll(&mut self, mut push: impl FnMut(TouchScreenEvent)) -> io::Result<()> {
         let Some(gesture) = self.socket.poll::<Gesture>()? else {
             if !self.socket.connected()

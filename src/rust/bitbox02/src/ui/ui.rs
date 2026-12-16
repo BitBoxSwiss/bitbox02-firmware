@@ -109,6 +109,10 @@ pub struct UnlockAnimation {
 
 impl UnlockAnimation {
     pub async fn play(self) {
+        #[cfg(feature = "simulator")]
+        if is_tickless() {
+            return;
+        }
         let _no_screensaver = crate::screen_saver::ScreensaverInhibitor::new();
         unsafe {
             bitbox02_sys::unlock_animation_play(self.component.component);
@@ -900,6 +904,21 @@ pub fn unlock_animation_create() -> UnlockAnimation {
     }
 }
 
+#[cfg(feature = "simulator")]
+std::thread_local! {
+    static TICKLESS: core::cell::Cell<bool> = const { core::cell::Cell::new(false) };
+}
+
+#[cfg(feature = "simulator")]
+pub fn set_tickless(tickless: bool) {
+    TICKLESS.set(tickless);
+}
+
+#[cfg(feature = "simulator")]
+pub fn is_tickless() -> bool {
+    TICKLESS.get()
+}
+
 pub async fn choose_orientation() -> bool {
     log_screen!(simple("orientation"));
     // Shared between the async context and the c callback
@@ -933,7 +952,13 @@ pub async fn choose_orientation() -> bool {
         extern "C" fn on_ready() {
             log_screen!(simple("orientation_ready"));
         }
-        unsafe { bitbox02_sys::orientation_arrows_set_ready_callback(component, Some(on_ready)) };
+        unsafe {
+            bitbox02_sys::orientation_arrows_configure_simulator(
+                component,
+                is_tickless(),
+                Some(on_ready),
+            )
+        };
     }
 
     let mut component = Component {

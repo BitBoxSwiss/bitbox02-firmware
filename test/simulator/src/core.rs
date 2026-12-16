@@ -11,7 +11,8 @@ use std::rc::Rc;
 use std::time::{Duration, Instant};
 use util::bb02_async::{Task, block_on};
 
-const TICK_INTERVAL: Duration = Duration::from_nanos(1_000_000_000 / 60);
+pub const TICKS_PER_SECOND: u32 = 60;
+const TICK_INTERVAL: Duration = Duration::from_nanos(1_000_000_000 / TICKS_PER_SECOND as u64);
 pub const MNEMONIC: &str = "boring mistake dish oyster truth pigeon viable emerge sort crash wire portion cannon couple enact box walk height pull today solid off enable tide";
 
 thread_local! {
@@ -115,10 +116,50 @@ impl<H: Hal + Default + 'static> SimulatorLoop<H> {
         }
     }
 
+    pub fn wait_for_activity(&self, input_fd: Option<std::os::fd::RawFd>) -> io::Result<bool> {
+        let Some(fd) = input_fd else {
+            return Ok(true);
+        };
+        let mut fds = [
+            self.server
+                .poll_fd(self.connection.as_ref(), self.startup_task.is_none()),
+            libc::pollfd {
+                fd,
+                events: libc::POLLIN,
+                revents: 0,
+            },
+        ];
+        // Firmware futures and HID timeouts must progress even with no socket traffic.
+        const MAX_WAIT_MS: libc::c_int = 20;
+        let ready = unsafe { libc::poll(fds.as_mut_ptr(), fds.len() as libc::nfds_t, MAX_WAIT_MS) };
+        if ready == -1 {
+            let err = io::Error::last_os_error();
+            if err.kind() != io::ErrorKind::Interrupted {
+                return Err(err);
+            }
+        }
+        Ok(ready != 0)
+    }
+
     pub fn poll(
         &mut self,
         process_screen: impl FnOnce(Instant) -> io::Result<()>,
     ) -> io::Result<Option<Instant>> {
+        let now = Instant::now();
+        if now < self.next_tick {
+            return Ok(Some(self.next_tick));
+        }
+        self.next_tick = next_tick(self.next_tick, now);
+        Ok(self
+            .poll_once(now, process_screen)?
+            .then_some(self.next_tick))
+    }
+
+    pub fn poll_once(
+        &mut self,
+        now: Instant,
+        process_screen: impl FnOnce(Instant) -> io::Result<()>,
+    ) -> io::Result<bool> {
         if crate::signals::quitting() {
             if let Some(connection) = self.connection.as_ref() {
                 tracing::info!("Got term/int signal, exiting");
@@ -126,13 +167,8 @@ impl<H: Hal + Default + 'static> SimulatorLoop<H> {
             } else {
                 tracing::info!("Got signal, exiting");
             }
-            return Ok(None);
+            return Ok(false);
         }
-        let now = Instant::now();
-        if now < self.next_tick {
-            return Ok(Some(self.next_tick));
-        }
-        self.next_tick = next_tick(self.next_tick, now);
         let now_ms = now.duration_since(self.started_at).as_millis() as u64;
         // Leave additional clients queued until the current connection closes.
         if self.connection.is_none() {
@@ -164,14 +200,14 @@ impl<H: Hal + Default + 'static> SimulatorLoop<H> {
             hal.eeprom().setup();
             hal.eeprom().init();
             Backend::show_startup_screen();
-            return Ok(Some(self.next_tick));
+            return Ok(true);
         }
         if let Some(connection) = self.connection.as_mut()
             && connection.write(&mut self.transport).is_err()
         {
             self.disconnect();
         }
-        Ok(Some(self.next_tick))
+        Ok(true)
     }
 }
 

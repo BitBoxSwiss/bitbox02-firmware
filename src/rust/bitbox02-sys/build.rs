@@ -138,7 +138,7 @@ const ALLOWLIST_FNS: &[&str] = &[
     "memory_spi_get_active_ble_firmware_version",
     "menu_create",
     "orientation_arrows_create",
-    "orientation_arrows_set_ready_callback",
+    "orientation_arrows_configure_simulator",
     "platform_product",
     "progress_create",
     "progress_set_fraction",

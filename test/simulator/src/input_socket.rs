@@ -3,6 +3,7 @@
 use serde::de::DeserializeOwned;
 use std::io::{self, BufRead, BufReader, Read};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
+use std::os::fd::{AsRawFd, RawFd};
 
 pub const MAX_LINE_BYTES: usize = 1024;
 
@@ -22,6 +23,14 @@ impl InputSocket {
             client: None,
             line: Vec::new(),
         })
+    }
+
+    pub fn idle_fd(&self) -> Option<RawFd> {
+        match &self.client {
+            None => Some(self.listener.as_raw_fd()),
+            Some(client) if client.buffer().is_empty() => Some(client.get_ref().as_raw_fd()),
+            Some(_) => None,
+        }
     }
 
     #[cfg(test)]

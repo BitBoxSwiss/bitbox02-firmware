@@ -2,7 +2,9 @@
 
 //! BitBox03 charging and USB input-current policy.
 
-use bitbox_npm1300::{ChargeCurrent, TerminationVoltage, UsbCurrentAdvertisement, UsbInputLimit};
+use bitbox_npm1300::{
+    ChargeCurrent, GpioPin, TerminationVoltage, UsbCurrentAdvertisement, UsbInputLimit,
+};
 use embedded_hal::i2c::I2c;
 
 /// Standard charge settings for the 1200 mAh CS-NK5CHL pack.
@@ -12,10 +14,19 @@ pub fn configure_battery_charging<I: I2c>(i2c: &mut I) -> Result<(), I::Error> {
 
 pub fn init_charger<I: I2c>(i2c: &mut I) -> Result<(), I::Error> {
     configure_battery_charging(i2c)?;
+    bitbox_npm1300::configure_interrupt_output(i2c, GpioPin::Gpio1)?;
+    bitbox_npm1300::clear_usb_events(i2c)?;
+    bitbox_npm1300::enable_usb_interrupts(i2c)?;
     update_usb_input_limit(i2c)?;
     // Test-board R5 fixes the NTC reading. Bench use assumes the pack stays at room
     // temperature (15–25 °C) throughout charging; the CS-NK5CHL permits charging at 0–45 °C.
     bitbox_npm1300::enable_charging(i2c)
+}
+
+pub fn handle_power_event<I: I2c>(i2c: &mut I) -> Result<(), I::Error> {
+    // Clear first so a change during the status read can raise another interrupt.
+    bitbox_npm1300::clear_usb_events(i2c)?;
+    update_usb_input_limit(i2c)
 }
 
 pub fn update_usb_input_limit<I: I2c>(i2c: &mut I) -> Result<(), I::Error> {
@@ -31,7 +42,9 @@ pub fn update_usb_input_limit<I: I2c>(i2c: &mut I) -> Result<(), I::Error> {
 
 #[cfg(test)]
 mod tests {
-    use super::{configure_battery_charging, init_charger, update_usb_input_limit};
+    use super::{
+        configure_battery_charging, handle_power_event, init_charger, update_usb_input_limit,
+    };
     use alloc::vec::Vec;
     use bitbox_npm1300::{GpioPin, configure_interrupt_output};
     use embedded_hal::i2c::{ErrorKind, ErrorType, I2c, Operation};
@@ -100,6 +113,39 @@ mod tests {
         let mut bus = FakeBus::default();
         bitbox_npm1300::clear_usb_events(&mut bus).unwrap();
         assert_eq!(bus.writes, [[0, 0x17, 0x01], [0, 0x1b, 0x30]]);
+    }
+
+    #[test]
+    fn test_handle_power_event() {
+        let mut bus = FakeBus {
+            vbus_status: 1,
+            ..Default::default()
+        };
+        // VBUS can arrive before the CC advertisement is available.
+        handle_power_event(&mut bus).unwrap();
+        assert_eq!(
+            bus.writes,
+            [[0, 0x17, 1], [0, 0x1b, 0x30], [2, 1, 1], [2, 0, 1]]
+        );
+
+        bus.writes.clear();
+        bus.cc_status = 0x0c; // 3 A on CC2.
+        handle_power_event(&mut bus).unwrap();
+        assert_eq!(
+            bus.writes,
+            [[0, 0x17, 1], [0, 0x1b, 0x30], [2, 1, 15], [2, 0, 1]]
+        );
+    }
+
+    #[test]
+    fn test_handle_power_event_clear_error() {
+        let mut bus = FakeBus {
+            vbus_status: 1,
+            fail_write: Some([0, 0x1b]),
+            ..Default::default()
+        };
+        assert_eq!(handle_power_event(&mut bus), Err(ErrorKind::Bus));
+        assert_eq!(bus.writes, [[0, 0x17, 1], [0, 0x1b, 0x30]]);
     }
 
     #[test]
@@ -177,6 +223,13 @@ mod tests {
                 [3, 8, 60],
                 [3, 9, 0],
                 [3, 12, 8],
+                [6, 0x0b, 0],
+                [6, 0x10, 0],
+                [6, 0x01, 5],
+                [0, 0x17, 1],
+                [0, 0x1b, 0x30],
+                [0, 0x18, 1],
+                [0, 0x1c, 0x30],
                 [2, 1, 15],
                 [2, 0, 1],
                 [3, 4, 1]

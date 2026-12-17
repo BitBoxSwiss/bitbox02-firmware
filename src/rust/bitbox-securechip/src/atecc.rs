@@ -379,6 +379,7 @@ impl<I: I2c, T: Timer> Atecc<I, T> {
 
     pub async fn attestation_sign(&mut self, challenge: &[u8; 32]) -> Result<[u8; 64], Error> {
         self.authorize().await?;
+        // Keep the device RNG seeded before loading the external digest.
         self.random_once().await?;
         const PASSTHROUGH_TO_DIGEST_BUFFER: u8 = 0x43;
         const SIGN_EXTERNAL_DIGEST_BUFFER: u8 = 0xa0;
@@ -833,6 +834,26 @@ mod tests {
             assert!(driver.random_once().await.is_err());
             assert!(driver.i2c.0.is_empty());
         }
+    }
+
+    #[async_test::test]
+    async fn test_random_once_device_error_idles_and_releases_chip() {
+        let mut steps = VecDeque::new();
+        wake(&mut steps);
+        command(&mut steps);
+        let mut error = alloc::vec![0; 35];
+        error[..4].copy_from_slice(&hex!("040f2342"));
+        steps.push_back(Step::Read(error, Ok(())));
+        idle(&mut steps);
+        wake(&mut steps);
+        command(&mut steps);
+        steps.push_back(Step::Read(response(), Ok(())));
+        idle(&mut steps);
+
+        let mut driver = driver(steps);
+        assert_eq!(driver.random_once().await, Err(Error::Status(0xf4)));
+        driver.random_once().await.unwrap();
+        assert!(driver.i2c.0.is_empty());
     }
 
     #[async_test::test]

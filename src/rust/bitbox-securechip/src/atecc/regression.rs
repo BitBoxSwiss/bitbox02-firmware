@@ -69,26 +69,30 @@ impl Emulator {
         let data = &bytes[6..end];
         self.commands.push((opcode, mode, param));
         match opcode {
-            0x1b => self.reply(&[0x55; 32]),
+            0x1b => {
+                assert_eq!(bytes, hex!("03071b00000024cd"));
+                self.reply(&[0x55; 32]);
+            }
             0x1c => {
                 assert!(self.authorized);
-                assert_eq!((mode, param, data.len()), (0, 3, 0));
+                assert_eq!(bytes, hex!("03071c000300054d"));
                 self.roll_key = [0x77; 32];
                 self.reply(&[0]);
             }
             0x15 => {
                 assert!(self.authorized);
-                assert_eq!(data, hex!("15020200"));
+                assert_eq!(bytes, hex!("030b1502020015020200b12c"));
                 self.temp = self.slot_digest(&self.keys[2], data, &self.temp);
                 self.reply(&[0]);
             }
             0x02 if mode == 0x82 => {
-                assert_eq!(param, 9 << 3);
+                assert_eq!(bytes, hex!("0307028248000a44"));
                 let encrypted: [u8; 32] =
                     core::array::from_fn(|i| self.u2f_block[i] ^ self.temp[i]);
                 self.reply(&encrypted);
             }
             0x12 if mode == 0xc2 => {
+                assert_eq!(data.len(), 64);
                 let block = core::array::from_fn(|i| data[i] ^ self.temp[i]);
                 assert_eq!(
                     data[32..],
@@ -105,12 +109,16 @@ impl Emulator {
                 self.reply(&[0]);
             }
             0x02 => {
-                assert_eq!(mode, 0x80);
+                assert_eq!((mode, data.len()), (0x80, 0));
+                assert!(matches!(param, 0 | 8 | 16 | 24));
                 let offset = usize::from(param) * 4;
                 let block: [u8; 32] = self.config[offset..offset + 32].try_into().unwrap();
                 self.reply(&block);
             }
-            0x30 => self.reply(&hex!("00006003")),
+            0x30 => {
+                assert_eq!(bytes, hex!("030730000000035d"));
+                self.reply(&hex!("00006003"));
+            }
             0x16 if mode == 0x43 => {
                 assert!(self.authorized);
                 assert_eq!(
@@ -132,7 +140,7 @@ impl Emulator {
                 self.reply(&[0x55; 64]);
             }
             0x16 => {
-                assert_eq!((mode, param), (0, 0));
+                assert_eq!((mode, param, data.len()), (0, 0, 20));
                 let random: Vec<u8> = (0..32).collect();
                 let mut input = random.clone();
                 input.extend_from_slice(data);
@@ -142,6 +150,8 @@ impl Emulator {
             }
             0x28 => {
                 assert_eq!((mode, param, data.len()), (1, 1, 77));
+                assert_eq!(data[..32], [0; 32]);
+                assert_eq!(data[64..], [0; 13]);
                 let mut input = [0; 88];
                 input[..32].copy_from_slice(&self.keys[1]);
                 input[32..64].copy_from_slice(&self.temp);
@@ -154,7 +164,7 @@ impl Emulator {
             }
             0x56 => {
                 assert!(self.authorized);
-                assert_eq!(mode, 0x56);
+                assert_eq!((mode, data.len()), (0x56, 36));
                 assert_eq!(&data[..4], &hex!("02000020"));
                 let mut result = [0; 64];
                 let key = match param {
@@ -177,7 +187,7 @@ impl Emulator {
                 self.reply(&result);
             }
             0x24 => {
-                assert_eq!((mode, param), (0, 0));
+                assert_eq!(bytes, hex!("0307240000000cfd"));
                 self.reply(&self.counter.to_le_bytes());
             }
             0x12 => {

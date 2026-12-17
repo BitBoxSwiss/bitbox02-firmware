@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
 
+#[cfg_attr(test, path = "imp/atecc.rs")]
 mod atecc;
 
 use self::atecc::ATECC;
 #[cfg(any(feature = "app-u2f", feature = "factory-setup"))]
 use crate::hal::random::BitBox02Random;
+#[cfg(test)]
+use crate::securechip as optiga;
 use alloc::boxed::Box;
 use bitbox_hal::{Memory, Random};
-use bitbox_securechip::{Error, Model, PasswordStretchAlgo, optiga};
+#[cfg(not(test))]
+use bitbox_securechip::optiga;
+use bitbox_securechip::{Error, Model, PasswordStretchAlgo};
 use util::bb02_async::block_on;
 use util::cell::SyncCell;
 use zeroize::Zeroizing;
@@ -200,5 +205,75 @@ pub async fn gen_attestation_key() -> Result<[u8; 64], ()> {
                 .then_some(pubkey)
                 .ok_or(())
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use embedded_hal_async::i2c::{ErrorType, I2c, Operation};
+    use hex_lit::hex;
+    use util::bb02_async::{Task, spin};
+
+    pub(super) struct TestTimer;
+
+    impl bitbox_hal::Timer for TestTimer {
+        async fn delay_for(_: core::time::Duration) {
+            futures_lite::future::yield_now().await;
+        }
+    }
+
+    pub(super) struct TestBus(pub(super) usize);
+
+    impl ErrorType for TestBus {
+        type Error = core::convert::Infallible;
+    }
+
+    impl I2c for TestBus {
+        async fn transaction(
+            &mut self,
+            address: u8,
+            operations: &mut [Operation<'_>],
+        ) -> Result<(), Self::Error> {
+            assert_eq!(address, 0x60);
+            self.0 += 1;
+            match (self.0, operations) {
+                (1 | 4, [Operation::Read(data)]) => {
+                    data.copy_from_slice(&hex!("04113343"));
+                }
+                (2 | 5, [Operation::Write(data)]) => assert_eq!(*data, hex!("03071b00000024cd")),
+                (3, [Operation::Write([1])]) => (),
+                (6, [Operation::Read(data)]) => {
+                    data.copy_from_slice(&hex!(
+                        "2355555555555555555555555555555555555555555555555555555555555555557553"
+                    ));
+                }
+                (7, [Operation::Write([2])]) => (),
+                (step, _) => panic!("unexpected transaction at step {step}"),
+            }
+            Ok(())
+        }
+    }
+
+    #[async_test::test]
+    async fn test_random_contention_and_cancel() {
+        BACKEND.write(Some(Backend::Atecc));
+        let mut first: Task<_> = Box::pin(random());
+        // Cancel after the command has been sent, before its response is read.
+        assert!(spin(&mut first).is_pending());
+        assert!(spin(&mut first).is_pending());
+        assert!(ATECC.try_lock().is_err());
+        assert_eq!(model(), Err(()));
+        assert_eq!(run_sync(async { Ok::<_, ()>(()) }), Err(()));
+
+        let mut second: Task<_> = Box::pin(random());
+        assert!(spin(&mut second).is_pending());
+        drop(first);
+        assert!(ATECC.try_lock().is_ok());
+        assert!(spin(&mut second).is_pending());
+        assert!(ATECC.try_lock().is_err());
+        assert_eq!(second.await.unwrap().as_slice(), [0x55; 32]);
+        assert!(ATECC.try_lock().is_ok());
+        assert_eq!(run_sync(async { Ok::<_, ()>(()) }), Ok(()));
     }
 }

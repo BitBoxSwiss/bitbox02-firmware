@@ -19,6 +19,11 @@ mod imp;
 
 pub(crate) use imp::*;
 
+#[cfg(test)]
+#[allow(dead_code)]
+#[path = "securechip/imp.rs"]
+mod production;
+
 #[cfg(not(any(
     test,
     feature = "testing",

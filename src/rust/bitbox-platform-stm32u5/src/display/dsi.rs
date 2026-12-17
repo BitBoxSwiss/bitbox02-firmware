@@ -86,22 +86,22 @@ impl Dsi {
     }
 
     pub(super) fn start(&mut self, command_mode: bool) -> Result<(), Error> {
-        log::info!("DSI start: command_mode={command_mode}, selecting PLL3");
+        log::trace!("DSI start: command_mode={command_mode}, selecting PLL3");
         // DSI register access needs PLL3 while the host is stopped.
         RCC.ccipr2().modify(|w| w.set_dsisel(Dsisel::PLL3_P));
         cortex_m::asm::dsb();
-        log::info!("DSI stopping host");
+        log::trace!("DSI stopping host");
         check(unsafe { ffi::HAL_DSI_Stop(&mut self.0) }, "DSI stop")?;
-        log::info!("DSI configuring mode");
+        log::trace!("DSI configuring mode");
         DSIHOST.mcr().modify(|w| w.set_cmdm(command_mode));
         DSIHOST.wcfgr().modify(|w| w.set_dsim(command_mode));
         DSIHOST.wcr().modify(|w| w.set_ltdcen(!command_mode));
-        log::info!("DSI starting host");
+        log::trace!("DSI starting host");
         check(unsafe { ffi::HAL_DSI_Start(&mut self.0) }, "DSI start")?;
-        log::info!("DSI host started; selecting PHY clock");
+        log::trace!("DSI host started; selecting PHY clock");
         RCC.ccipr2().modify(|w| w.set_dsisel(Dsisel::DSI_PHY));
         cortex_m::asm::dsb();
-        log::info!("DSI PHY clock selected");
+        log::trace!("DSI PHY clock selected");
         Ok(())
     }
 
@@ -135,7 +135,7 @@ impl Dsi {
     }
 
     pub(super) fn log_config(&self) {
-        log::info!(
+        log::trace!(
             "DSI video: HSA={}, HBP={}, HLINE={}, VSA={}, VBP={}, VFP={}, VACT={}, packet={}, chunks={}",
             DSIHOST.vhsacr().read().0,
             DSIHOST.vhbpcr().read().0,
@@ -147,14 +147,14 @@ impl Dsi {
             DSIHOST.vpcr().read().0,
             DSIHOST.vccr().read().0,
         );
-        log::info!(
+        log::trace!(
             "DSI link: WRPCR={:#x}, CLTCR={:#x}, DLTCR={:#x}, VMCR={:#x}",
             DSIHOST.wrpcr().read().0,
             DSIHOST.cltcr().read().0,
             DSIHOST.dltcr().read().0,
             DSIHOST.vmcr().read().0,
         );
-        self.log_status(log::Level::Info);
+        self.log_status(log::Level::Trace);
     }
 
     pub(super) fn set_low_power_reads(&mut self, enable: bool) {
@@ -181,7 +181,7 @@ impl Dsi {
             self.log_status(log::Level::Info);
         }
         check(status, "DSI panel ID")?;
-        log::info!("Display ID received; waiting for bus turnaround");
+        log::trace!("Display ID received; waiting for bus turnaround");
         self.wait_idle()?;
         Ok(id)
     }

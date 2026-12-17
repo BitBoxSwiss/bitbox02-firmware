@@ -24,7 +24,7 @@ extern "C" fn assert_failed(_file: *mut u8, line: u32) -> ! {
 pub fn init() -> bitbox_platform_stm32u5::Peripherals {
     // Reading through this HAL API also clears the sticky flags for the next failure.
     let reset = unsafe { bitbox_platform_stm32u5_sys::HAL_RCC_GetResetSource() };
-    log::info!("Reset flags: {reset:#010x}");
+    log::trace!("Reset flags: {reset:#010x}");
     let mut config = bitbox_platform_stm32u5::Config::default();
     config.rcc.hse = Some(embassy_stm32::rcc::Hse {
         freq: embassy_stm32::time::Hertz(bitbox_platform_stm32u5_sys::HSE_VALUE),

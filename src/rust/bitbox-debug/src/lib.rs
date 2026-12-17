@@ -15,7 +15,7 @@ pub fn rtt_logger_init() {
     let channels = rtt_target::rtt_init! {
         up: {
             0: {
-                size: 1024,
+                size: 4096,
                 mode: rtt_target::ChannelMode::NoBlockSkip,
                 name: "Terminal",
                 section: ".segger_rtt_buf",

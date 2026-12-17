@@ -57,6 +57,13 @@ check_firmware() {
 
     check_symbols \
         "$elf" \
+        "RustCrypto SHA-256" \
+        "sha26sha256|sha2::(sha256::|(core_api|block_api)::Sha256VarCore|OidSha256|Sha256)" \
+        "RustCrypto SHA-256 duplicates the bitcoin_hashes backend already linked in firmware." \
+        "Use util::sha256::Sha256 or bitcoin::hashes::sha256 instead."
+
+    check_symbols \
+        "$elf" \
         "sha2::Sha512" \
         "sha26sha512|sha2::sha512" \
         "sha2::Sha512 adds significant binary bloat." \
@@ -82,6 +89,18 @@ check_firmware() {
         "num_bigint::biguint::(multiplication::(mac3|mul3)|division::div_rem_core)" \
         "General BigUint multiplication and division add significant binary bloat." \
         "Use scalar arithmetic where possible, as in Ethereum's parse_fee()."
+}
+
+check_factory_setup() {
+    local elf=$1
+    checked=1
+
+    check_symbols \
+        "$elf" \
+        "Bitcoin SHA-256" \
+        "bitcoin_hashes::sha256::" \
+        "Bitcoin SHA-256 adds unnecessary size to factory setup." \
+        "Leave util/bitcoin-sha256 disabled for this image."
 }
 
 check_bootloader() {
@@ -117,6 +136,10 @@ check_bootloader() {
 shopt -s nullglob
 for firmware_elf in build-bitbox02*-cmake-*/bin/firmware.elf build-bitbox02*-cmake-*/bin/firmware-btc.elf; do
     check_firmware "$firmware_elf"
+done
+
+for factory_setup_elf in build-bitbox02*-cmake-*/bin/factory-setup.elf; do
+    check_factory_setup "$factory_setup_elf"
 done
 
 for bootloader_elf in build-bitbox02*-cmake-*/bin/bootloader-stage0-*.elf build-bitbox02*-cmake-*/bin/bootloader-stage1-*.elf; do

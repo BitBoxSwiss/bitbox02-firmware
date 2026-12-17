@@ -8,6 +8,12 @@ edition = "2024"
 description = "BitBox02 noise protocol primitives"
 license = "Apache-2.0"
 
+[dependencies.util]
+path = "../util"
+
+[dependencies.digest]
+workspace = true
+
 [dependencies.bitbox-hal]
 path = "../bitbox-hal"
 
@@ -27,9 +33,6 @@ version = "0.5.2"
 default-features = false
 features = ["zeroize"]
 
-[dependencies.sha2]
-workspace = true
-
 [dependencies.zeroize]
 workspace = true
 
@@ -39,4 +42,7 @@ default-features = false
 features = ["static_secrets", "zeroize"]
 
 [dev-dependencies.hex_lit]
+workspace = true
+
+[dev-dependencies.sha2]
 workspace = true

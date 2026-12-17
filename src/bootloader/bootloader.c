@@ -24,7 +24,7 @@
 #include <ui/components/ui_images.h>
 #include <ui/fonts/regular_fonts.h>
 #include <ui/graphics/graphics.h>
-#include <ui/oled/oled.h>
+#include <ui/oled/oled_spi.h>
 #include <ui/ugui/ugui.h>
 #include <usb/usb.h>
 #include <usb/usb_packet.h>
@@ -187,6 +187,11 @@ static void _binary_exec(void)
     util_log("Jumping to firmware");
     util_log_flush();
     _render_bootloader_finished_marker();
+    oled_spi_disable();
+    // Firmware startup reuses the RAM holding the bootloader's DMA descriptors.
+    hri_dmac_clear_CTRL_DMAENABLE_bit(DMAC);
+    while (hri_dmac_get_CTRL_DMAENABLE_bit(DMAC)) {
+    }
 
     int i;
 

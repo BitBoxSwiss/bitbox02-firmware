@@ -62,6 +62,8 @@ if(CMAKE_CROSSCOMPILING)
     asf4-drivers/hpl/spi/spi_lite.c
   )
 
+  # Stage0 has no DMA interrupt vectors and uses SPI Lite.
+  target_compile_definitions(asf4-drivers-stage0 PUBLIC CONF_DMAC_ENABLE=0)
   target_compile_options(asf4-drivers-stage0 PRIVATE
     -flto
     -ffat-lto-objects
@@ -98,7 +100,7 @@ if(CMAKE_CROSSCOMPILING)
   )
 
   # Advanced Software Framework Drivers
-  # Only drivers needed for bootloader (minimal set)
+  # Drivers shared by stage1 and firmware
   add_library(asf4-drivers-min STATIC
     asf4-drivers/hal/utils/src/utils_list.c
     asf4-drivers/hal/src/hal_atomic.c
@@ -112,6 +114,8 @@ if(CMAKE_CROSSCOMPILING)
     asf4-drivers/hal/src/hal_pac.c
     asf4-drivers/hal/src/hal_io.c
     asf4-drivers/hal/src/hal_sha_sync.c
+    asf4-drivers/hal/src/hal_spi_m_dma.c
+    asf4-drivers/hpl/dmac/hpl_dmac.c
     asf4-drivers/hpl/systick/hpl_systick.c
     asf4-drivers/hal/src/hal_usart_async.c
     asf4-drivers/hal/utils/src/utils_ringbuffer.c
@@ -172,7 +176,6 @@ if(CMAKE_CROSSCOMPILING)
     asf4-drivers/hal/src/hal_mci_sync.c
     asf4-drivers/hal/src/hal_i2c_m_sync.c
     asf4-drivers/hpl/sdhc/hpl_sdhc.c
-    asf4-drivers/hpl/sercom/hpl_sercom.c
     asf4-drivers/sd_mmc/sd_mmc.c
     asf4-drivers/diskio/sdmmc_diskio.c
   )

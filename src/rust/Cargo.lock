@@ -251,6 +251,8 @@ dependencies = [
 name = "bitbox-hal"
 version = "0.1.0"
 dependencies = [
+ "rtt-target",
+ "tracing",
  "zeroize",
 ]
 

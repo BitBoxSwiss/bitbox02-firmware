@@ -16,8 +16,18 @@ use std::sync::Once;
 mod random;
 mod system;
 
+pub struct UiTimer;
+
+impl hal::timer::Timer for UiTimer {
+    async fn delay_for(duration: std::time::Duration) {
+        if super::TICKLESS_FRAME.get().is_none() {
+            HostTimer::delay_for(duration).await;
+        }
+    }
+}
+
 struct BitBox03State {
-    ui: ui::BitBox03Ui<HostTimer>,
+    ui: ui::BitBox03Ui<UiTimer>,
     random: random::BitBox03Random,
     sd: FakeSd,
     securechip: FakeSecureChip,
@@ -84,7 +94,7 @@ impl BitBox03 {
 }
 
 impl hal::Hal for BitBox03 {
-    type Ui = ui::BitBox03Ui<HostTimer>;
+    type Ui = ui::BitBox03Ui<UiTimer>;
     type Random = random::BitBox03Random;
     type Sd = FakeSd;
     type SecureChip = FakeSecureChip;

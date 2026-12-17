@@ -139,6 +139,12 @@ pub async fn confirm(
     );
     hal.ui()
         .confirm(&ConfirmParams {
+            id: bitbox_hal::screen_id!(
+                "multisig",
+                coin = params.coin.as_str_name(),
+                threshold = multisig.threshold,
+                count = multisig.xpubs.len()
+            ),
             title,
             body: &body,
             accept_is_nextarrow: true,
@@ -147,6 +153,7 @@ pub async fn confirm(
         .await?;
     hal.ui()
         .confirm(&ConfirmParams {
+            id: bitbox_hal::screen_id!("multisig_name", value = name),
             title,
             body: name,
             scrollable: true,

@@ -3,6 +3,21 @@
 use alloc::string::String;
 use core::time::Duration;
 
+#[cfg(any(
+    feature = "simulator",
+    all(debug_assertions, feature = "rtt", target_os = "none")
+))]
+pub mod log;
+
+#[cfg(not(any(
+    feature = "simulator",
+    all(debug_assertions, feature = "rtt", target_os = "none")
+)))]
+#[macro_export]
+macro_rules! log_screen {
+    ($($args:tt)*) => {};
+}
+
 /// Maximum confirmation body length in bytes that can be displayed without truncation.
 /// Longer bodies are truncated and suffixed with `...`.
 /// Keep this in sync with `src/ui/components/label.h:MAX_LABEL_SIZE`.
@@ -45,8 +60,78 @@ pub enum ConfirmKind {
     Address,
 }
 
+// Keep identifiers, argument formatting and storage out of device builds.
+#[derive(Clone, Default)]
+pub struct ScreenId {
+    #[cfg(feature = "screen-ids")]
+    pub name: Option<&'static str>,
+    #[cfg(feature = "screen-ids")]
+    pub args: alloc::collections::BTreeMap<&'static str, String>,
+}
+
+impl ScreenId {
+    pub fn message_page(
+        &self,
+        _value: &str,
+        _encoding: &str,
+        _index: usize,
+        _count: usize,
+    ) -> Self {
+        #[cfg(feature = "screen-ids")]
+        if let Some(id) = self.name {
+            return crate::screen_id!(
+                id,
+                value = _value,
+                encoding = _encoding,
+                index = _index,
+                count = _count
+            );
+        }
+        Self::default()
+    }
+}
+
+#[cfg(feature = "screen-ids")]
+#[macro_export]
+macro_rules! screen_id {
+    ($id:expr $(, $key:ident = $value:expr)* $(,)?) => {
+        $crate::ui::ScreenId {
+            name: Some($id),
+            args: [$( (stringify!($key), alloc::string::ToString::to_string(&$value)) ),*].into(),
+        }
+    };
+}
+
+#[cfg(not(feature = "screen-ids"))]
+#[macro_export]
+macro_rules! screen_id {
+    ($($args:tt)*) => {
+        $crate::ui::ScreenId::default()
+    };
+}
+
+#[derive(Default)]
+pub struct SelfTransfer {
+    #[cfg(feature = "screen-ids")]
+    pub address: Option<String>,
+    #[cfg(feature = "screen-ids")]
+    pub account: Option<String>,
+}
+
+impl SelfTransfer {
+    pub fn new(_address: &str, _account: Option<&str>) -> Self {
+        Self {
+            #[cfg(feature = "screen-ids")]
+            address: Some(_address.into()),
+            #[cfg(feature = "screen-ids")]
+            account: _account.map(String::from),
+        }
+    }
+}
+
 #[derive(Default)]
 pub struct ConfirmParams<'a> {
+    pub id: ScreenId,
     /// The confirmation title of the screen. Max 200 chars, otherwise **panic**.
     pub title: &'a str,
     pub title_autowrap: bool,
@@ -126,7 +211,17 @@ pub trait Ui {
     /// Returns `Ok(())` if the user accepts the swap, `Err(UserAbort)` if the user rejects it.
     async fn confirm_swap(&mut self, title: &str, from: &str, to: &str) -> Result<(), UserAbort>;
 
-    async fn verify_recipient(&mut self, recipient: &str, amount: &str) -> Result<(), UserAbort>;
+    async fn verify_recipient(&mut self, recipient: &str, amount: &str) -> Result<(), UserAbort> {
+        self.verify_recipient_with_transfer(recipient, amount, SelfTransfer::default())
+            .await
+    }
+
+    async fn verify_recipient_with_transfer(
+        &mut self,
+        recipient: &str,
+        amount: &str,
+        transfer: SelfTransfer,
+    ) -> Result<(), UserAbort>;
 
     async fn verify_total_fee(
         &mut self,
@@ -139,7 +234,12 @@ pub trait Ui {
 
     async fn unlock_animation_play(&mut self, animation: Self::UnlockAnimation);
 
-    async fn status(&mut self, body: &str, status_success: bool);
+    async fn status(&mut self, body: &str, status_success: bool) {
+        self.status_with_id(body, status_success, ScreenId::default())
+            .await
+    }
+
+    async fn status_with_id(&mut self, body: &str, status_success: bool, id: ScreenId);
 
     /// Display a message without controls until this future is dropped. Dropping it removes
     /// the screen, including when the enclosing workflow is cancelled.

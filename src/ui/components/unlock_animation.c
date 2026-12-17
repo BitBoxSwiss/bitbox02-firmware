@@ -21,7 +21,7 @@
 // (1.1f * (2048*2 / ((float)LOCK_ANIMATION_N_FRAMES * (float)SCREEN_FRAME_RATE)))
 // 10% is added so the animation takes a bit longer than the actual unlock.
 // The above value is 3.95, we simply round up to 4.
-#define SLOWDOWN_FACTOR (4)
+#define SLOWDOWN_FACTOR UI_ANIMATION_FRAMES(4)
 
 #define LOCK_ANIMATION_FRAME_WIDTH (28)
 #define LOCK_ANIMATION_FRAME_HEIGHT (25)

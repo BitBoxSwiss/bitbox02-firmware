@@ -18,7 +18,8 @@
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d"
+              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -28,25 +29,26 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 400.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "400.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
+              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -56,40 +58,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 400.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "400.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "1.00000000 TBTC",
-              "fee": "0.80000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 400.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -126,7 +102,8 @@
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d"
+              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -136,25 +113,26 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 900.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "900.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
+              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -164,40 +142,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 900.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "900.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "2.00000000 TBTC",
-              "fee": "1.80000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 900.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -244,8 +196,11 @@
           "screens": [
             {
               "type": "confirm",
-              "title": "OP_RETURN",
-              "body": "hello world",
+              "id": "op_return",
+              "count": "1",
+              "encoding": "text",
+              "index": "1",
+              "value": "hello world",
               "longtouch": false
             },
             {
@@ -256,7 +211,7 @@
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -301,20 +256,23 @@
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "1-of-2\nBTC Testnet multisig",
+              "id": "multisig",
+              "coin": "TBTC",
+              "count": "2",
+              "threshold": "1",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "test wsh multisig",
+              "id": "multisig_name",
+              "value": "test wsh multisig",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d"
+              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -324,37 +282,40 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "1-of-2\nBTC Testnet multisig",
+              "id": "multisig",
+              "coin": "TBTC",
+              "count": "2",
+              "threshold": "1",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "test wsh multisig",
+              "id": "multisig_name",
+              "value": "test wsh multisig",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
+              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -364,52 +325,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "confirm",
-              "title": "Spend from",
-              "body": "1-of-2\nBTC Testnet multisig",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Spend from",
-              "body": "test wsh multisig",
-              "longtouch": false
-            },
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 TBTC",
-              "fee": "0.10000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 50.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -474,44 +397,51 @@
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n2 keys",
+              "id": "policy_summary",
+              "coin": "TBTC",
+              "count": "2",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Name",
-              "body": "test wsh policy",
+              "id": "policy_name",
+              "value": "test wsh policy",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
+              "id": "show_policy_details",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Policy",
-              "body": "wsh(or_b(pk(@0/<0;1>/*),s:pk(@1/<0;1>/*)))",
+              "id": "policy",
+              "value": "wsh(or_b(pk(@0/<0;1>/*),s:pk(@1/<0;1>/*)))",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 1/2",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
+              "id": "policy_key",
+              "count": "2",
+              "index": "1",
+              "role": "device",
+              "value": "[4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 2/2",
-              "body": "tpubDFgycCkexSxkdZfeyaasDHityE97kiYM1BeCNoivDHvydGugKtoNobt4vEX6YSHNPy2cqmWQHKjKxciJuocepsGPGxcDZVmiMBnxgA1JKQk",
+              "id": "policy_key",
+              "count": "2",
+              "index": "2",
+              "role": "external",
+              "value": "tpubDFgycCkexSxkdZfeyaasDHityE97kiYM1BeCNoivDHvydGugKtoNobt4vEX6YSHNPy2cqmWQHKjKxciJuocepsGPGxcDZVmiMBnxgA1JKQk",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d"
+              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -521,61 +451,68 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n2 keys",
+              "id": "policy_summary",
+              "coin": "TBTC",
+              "count": "2",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Name",
-              "body": "test wsh policy",
+              "id": "policy_name",
+              "value": "test wsh policy",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
+              "id": "show_policy_details",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Policy",
-              "body": "wsh(or_b(pk(@0/<0;1>/*),s:pk(@1/<0;1>/*)))",
+              "id": "policy",
+              "value": "wsh(or_b(pk(@0/<0;1>/*),s:pk(@1/<0;1>/*)))",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 1/2",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
+              "id": "policy_key",
+              "count": "2",
+              "index": "1",
+              "role": "device",
+              "value": "[4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 2/2",
-              "body": "tpubDFgycCkexSxkdZfeyaasDHityE97kiYM1BeCNoivDHvydGugKtoNobt4vEX6YSHNPy2cqmWQHKjKxciJuocepsGPGxcDZVmiMBnxgA1JKQk",
+              "id": "policy_key",
+              "count": "2",
+              "index": "2",
+              "role": "external",
+              "value": "tpubDFgycCkexSxkdZfeyaasDHityE97kiYM1BeCNoivDHvydGugKtoNobt4vEX6YSHNPy2cqmWQHKjKxciJuocepsGPGxcDZVmiMBnxgA1JKQk",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
+              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -585,76 +522,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n2 keys",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Name",
-              "body": "test wsh policy",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Policy",
-              "body": "wsh(or_b(pk(@0/<0;1>/*),s:pk(@1/<0;1>/*)))",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Key 1/2",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Key 2/2",
-              "body": "tpubDFgycCkexSxkdZfeyaasDHityE97kiYM1BeCNoivDHvydGugKtoNobt4vEX6YSHNPy2cqmWQHKjKxciJuocepsGPGxcDZVmiMBnxgA1JKQk",
-              "longtouch": false
-            },
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 TBTC",
-              "fee": "0.10000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 50.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -725,38 +600,42 @@
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n1 keys",
+              "id": "policy_summary",
+              "coin": "TBTC",
+              "count": "1",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Name",
-              "body": "test tr keyspend policy",
+              "id": "policy_name",
+              "value": "test tr keyspend policy",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
+              "id": "show_policy_details",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Policy",
-              "body": "tr(@0/<0;1>/*)",
+              "id": "policy",
+              "value": "tr(@0/<0;1>/*)",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 1/1",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
+              "id": "policy_key",
+              "count": "1",
+              "index": "1",
+              "role": "device",
+              "value": "[4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d"
+              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -766,55 +645,59 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n1 keys",
+              "id": "policy_summary",
+              "coin": "TBTC",
+              "count": "1",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Name",
-              "body": "test tr keyspend policy",
+              "id": "policy_name",
+              "value": "test tr keyspend policy",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
+              "id": "show_policy_details",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Policy",
-              "body": "tr(@0/<0;1>/*)",
+              "id": "policy",
+              "value": "tr(@0/<0;1>/*)",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 1/1",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
+              "id": "policy_key",
+              "count": "1",
+              "index": "1",
+              "role": "device",
+              "value": "[4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
+              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -824,70 +707,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n1 keys",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Name",
-              "body": "test tr keyspend policy",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Policy",
-              "body": "tr(@0/<0;1>/*)",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Key 1/1",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
-              "longtouch": false
-            },
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 TBTC",
-              "fee": "0.10000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 50.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -958,44 +785,51 @@
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n2 keys",
+              "id": "policy_summary",
+              "coin": "TBTC",
+              "count": "2",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Name",
-              "body": "test tr scriptspend policy",
+              "id": "policy_name",
+              "value": "test tr scriptspend policy",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
+              "id": "show_policy_details",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Policy",
-              "body": "tr(@0/<0;1>/*,pk(@1/<0;1>/*))",
+              "id": "policy",
+              "value": "tr(@0/<0;1>/*,pk(@1/<0;1>/*))",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 1/2",
-              "body": "tpubDFgycCkexSxkdZfeyaasDHityE97kiYM1BeCNoivDHvydGugKtoNobt4vEX6YSHNPy2cqmWQHKjKxciJuocepsGPGxcDZVmiMBnxgA1JKQk",
+              "id": "policy_key",
+              "count": "2",
+              "index": "1",
+              "role": "external",
+              "value": "tpubDFgycCkexSxkdZfeyaasDHityE97kiYM1BeCNoivDHvydGugKtoNobt4vEX6YSHNPy2cqmWQHKjKxciJuocepsGPGxcDZVmiMBnxgA1JKQk",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 2/2",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
+              "id": "policy_key",
+              "count": "2",
+              "index": "2",
+              "role": "device",
+              "value": "[4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d"
+              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -1005,61 +839,68 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n2 keys",
+              "id": "policy_summary",
+              "coin": "TBTC",
+              "count": "2",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Name",
-              "body": "test tr scriptspend policy",
+              "id": "policy_name",
+              "value": "test tr scriptspend policy",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
+              "id": "show_policy_details",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Policy",
-              "body": "tr(@0/<0;1>/*,pk(@1/<0;1>/*))",
+              "id": "policy",
+              "value": "tr(@0/<0;1>/*,pk(@1/<0;1>/*))",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 1/2",
-              "body": "tpubDFgycCkexSxkdZfeyaasDHityE97kiYM1BeCNoivDHvydGugKtoNobt4vEX6YSHNPy2cqmWQHKjKxciJuocepsGPGxcDZVmiMBnxgA1JKQk",
+              "id": "policy_key",
+              "count": "2",
+              "index": "1",
+              "role": "external",
+              "value": "tpubDFgycCkexSxkdZfeyaasDHityE97kiYM1BeCNoivDHvydGugKtoNobt4vEX6YSHNPy2cqmWQHKjKxciJuocepsGPGxcDZVmiMBnxgA1JKQk",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 2/2",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
+              "id": "policy_key",
+              "count": "2",
+              "index": "2",
+              "role": "device",
+              "value": "[4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
+              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -1069,76 +910,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n2 keys",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Name",
-              "body": "test tr scriptspend policy",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Policy",
-              "body": "tr(@0/<0;1>/*,pk(@1/<0;1>/*))",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Key 1/2",
-              "body": "tpubDFgycCkexSxkdZfeyaasDHityE97kiYM1BeCNoivDHvydGugKtoNobt4vEX6YSHNPy2cqmWQHKjKxciJuocepsGPGxcDZVmiMBnxgA1JKQk",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Key 2/2",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
-              "longtouch": false
-            },
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 TBTC",
-              "fee": "0.10000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 50.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -1189,7 +968,8 @@
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d"
+              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -1199,25 +979,26 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 400.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "400.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
+              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -1227,40 +1008,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 400.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "400.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "1.00000000 TBTC",
-              "fee": "0.80000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 400.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -1310,7 +1065,8 @@
             {
               "type": "transaction_address",
               "amount": "0.20000000 BTC",
-              "address": "sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv"
+              "address": "sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -1320,25 +1076,26 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 900.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "900.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "transaction_address",
               "amount": "0.20000000 BTC",
-              "address": "sp1q qgst e7k9 hx0q ftg6 qmwl kqtw uy6c ycya vzmz j85c 6qdf hjdp djtd gqju exzk 6mur w56s uy3e 0rd2 cgqv ycxt tddw svgx e2us fpxu mr70 xc9p kqwv"
+              "address": "sp1q qgst e7k9 hx0q ftg6 qmwl kqtw uy6c ycya vzmz j85c 6qdf hjdp djtd gqju exzk 6mur w56s uy3e 0rd2 cgqv ycxt tddw svgx e2us fpxu mr70 xc9p kqwv",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -1348,40 +1105,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 900.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "900.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 BTC",
-              "address": "sp1q qgst e7k9 hx0q ftg6 qmwl kqtw uy6c ycya vzmz j85c 6qdf hjdp djtd gqju exzk 6mur w56s uy3e 0rd2 cgqv ycxt tddw svgx e2us fpxu mr70 xc9p kqwv"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "2.00000000 BTC",
-              "fee": "1.80000000 BTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 900.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -1421,41 +1152,14 @@
       "expectations": [
         {
           "min_version": "9.20.0",
-          "max_version_exclusive": "9.22.0",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "This BitBox02: tb1ql34ny8mcpgjqr0ngsnjmlpzjpgncyz2ygh2gye"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.50000000 TBTC",
-              "fee": "0.30000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 150.0%\nthe send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.22.0",
           "max_version_exclusive": "9.26.0",
           "outcome": "success",
           "screens": [
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "This BitBox (same account): tb1ql34ny8mcpgjqr0ngsnjmlpzjpgncyz2ygh2gye"
+              "address": "tb1ql34ny8mcpgjqr0ngsnjmlpzjpgncyz2ygh2gye",
+              "self_transfer": true
             },
             {
               "type": "transaction_fee",
@@ -1465,25 +1169,26 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 150.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "150.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "This BitBox (same account): tb1q l34n y8mc pgjq r0ng snjm lpzj pgnc yz2y gh2g ye"
+              "address": "tb1q l34n y8mc pgjq r0ng snjm lpzj pgnc yz2y gh2g ye",
+              "self_transfer": true
             },
             {
               "type": "transaction_fee",
@@ -1493,40 +1198,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 150.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "150.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "This BitBox (same account): tb1q l34n y8mc pgjq r0ng snjm lpzj pgnc yz2y gh2g ye"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.50000000 TBTC",
-              "fee": "0.30000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 150.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -1557,7 +1236,8 @@
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1qvrcm2akp30d7ecnqdjk8qdu09962ak005rcp6j"
+              "address": "tb1qvrcm2akp30d7ecnqdjk8qdu09962ak005rcp6j",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -1567,13 +1247,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 150.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "150.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
@@ -1585,7 +1266,9 @@
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "This BitBox (account #2): tb1qvrcm2akp30d7ecnqdjk8qdu09962ak005rcp6j"
+              "address": "tb1qvrcm2akp30d7ecnqdjk8qdu09962ak005rcp6j",
+              "self_transfer": true,
+              "account": "2"
             },
             {
               "type": "transaction_fee",
@@ -1595,25 +1278,27 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 150.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "150.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "This BitBox (account #2): tb1q vrcm 2akp 30d7 ecnq djk8 qdu0 9962 ak00 5rcp 6j"
+              "address": "tb1q vrcm 2akp 30d7 ecnq djk8 qdu0 9962 ak00 5rcp 6j",
+              "self_transfer": true,
+              "account": "2"
             },
             {
               "type": "transaction_fee",
@@ -1623,40 +1308,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 150.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "150.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "This BitBox (account #2): tb1q vrcm 2akp 30d7 ecnq djk8 qdu0 9962 ak00 5rcp 6j"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.50000000 TBTC",
-              "fee": "0.30000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 150.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -1706,30 +1365,36 @@
         },
         {
           "min_version": "9.24.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "Test Merchant"
+              "address": "Test Merchant",
+              "self_transfer": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Memo from\n\nTest Merchant",
+              "id": "memo_from",
+              "value": "Test Merchant",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Memo 1/2",
-              "body": "TextMemo line1",
+              "id": "memo",
+              "count": "2",
+              "encoding": "text",
+              "index": "1",
+              "value": "TextMemo line1",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Memo 2/2",
-              "body": "TextMemo line2",
+              "id": "memo",
+              "count": "2",
+              "encoding": "text",
+              "index": "2",
+              "value": "TextMemo line2",
               "longtouch": false
             },
             {
@@ -1740,58 +1405,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 150.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "150.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "Test Merchant"
-            },
-            {
-              "type": "confirm",
-              "title": "",
-              "body": "Memo from: Test Merchant",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Memo 1/2",
-              "body": "TextMemo line1",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Memo 2/2",
-              "body": "TextMemo line2",
-              "longtouch": false
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.50000000 TBTC",
-              "fee": "0.30000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 150.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -1847,24 +1468,31 @@
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "Test Merchant"
+              "address": "Test Merchant",
+              "self_transfer": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Memo from\n\nTest Merchant",
+              "id": "memo_from",
+              "value": "Test Merchant",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Memo 1/2",
-              "body": "TextMemo line1",
+              "id": "memo",
+              "count": "2",
+              "encoding": "text",
+              "index": "1",
+              "value": "TextMemo line1",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Memo 2/2",
-              "body": "TextMemo line2",
+              "id": "memo",
+              "count": "2",
+              "encoding": "text",
+              "index": "2",
+              "value": "TextMemo line2",
               "longtouch": false
             },
             {
@@ -1875,13 +1503,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
@@ -1917,27 +1546,31 @@
             {
               "type": "transaction_address",
               "amount": "1.00000000 BTC",
-              "address": "12ZEw5Hcv1hTb6YUQJ69y1V7uhcoDz92PH"
+              "address": "12ZEw5Hcv1hTb6YUQJ69y1V7uhcoDz92PH",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "12.34567890 BTC",
-              "address": "34oVnh4gNviJGMnNvgquMeLAxvXJuaRVMZ"
+              "address": "34oVnh4gNviJGMnNvgquMeLAxvXJuaRVMZ",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "0.00006000 BTC",
-              "address": "bc1qxvenxvenxvenxvenxvenxvenxvenxven2ymjt8"
+              "address": "bc1qxvenxvenxvenxvenxvenxvenxvenxven2ymjt8",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "0.00007000 BTC",
-              "address": "bc1qg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zqd8sxw4"
+              "address": "bc1qg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zqd8sxw4",
+              "self_transfer": false
             },
             {
               "type": "confirm",
-              "title": "Warning",
-              "body": "There are 2\nchange outputs.\nProceed?",
+              "id": "multiple_change_outputs",
+              "count": "2",
               "longtouch": false
             },
             {
@@ -1948,7 +1581,7 @@
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
@@ -1959,27 +1592,31 @@
             {
               "type": "transaction_address",
               "amount": "1.00000000 BTC",
-              "address": "12ZE w5Hc v1hT b6YU QJ69 y1V7 uhco Dz92 PH"
+              "address": "12ZE w5Hc v1hT b6YU QJ69 y1V7 uhco Dz92 PH",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "12.34567890 BTC",
-              "address": "34oV nh4g NviJ GMnN vgqu MeLA xvXJ uaRV MZ"
+              "address": "34oV nh4g NviJ GMnN vgqu MeLA xvXJ uaRV MZ",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "0.00006000 BTC",
-              "address": "bc1q xven xven xven xven xven xven xven xven 2ymj t8"
+              "address": "bc1q xven xven xven xven xven xven xven xven 2ymj t8",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "0.00007000 BTC",
-              "address": "bc1q g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zq d8sx w4"
+              "address": "bc1q g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zq d8sx w4",
+              "self_transfer": false
             },
             {
               "type": "confirm",
-              "title": "Warning",
-              "body": "There are 2\nchange outputs.\nProceed?",
+              "id": "multiple_change_outputs",
+              "count": "2",
               "longtouch": false
             },
             {
@@ -1990,7 +1627,7 @@
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -2024,27 +1661,31 @@
             {
               "type": "transaction_address",
               "amount": "100000000 sat",
-              "address": "12ZEw5Hcv1hTb6YUQJ69y1V7uhcoDz92PH"
+              "address": "12ZEw5Hcv1hTb6YUQJ69y1V7uhcoDz92PH",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "1234567890 sat",
-              "address": "34oVnh4gNviJGMnNvgquMeLAxvXJuaRVMZ"
+              "address": "34oVnh4gNviJGMnNvgquMeLAxvXJuaRVMZ",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "6000 sat",
-              "address": "bc1qxvenxvenxvenxvenxvenxvenxvenxven2ymjt8"
+              "address": "bc1qxvenxvenxvenxvenxvenxvenxvenxven2ymjt8",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "7000 sat",
-              "address": "bc1qg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zqd8sxw4"
+              "address": "bc1qg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zqd8sxw4",
+              "self_transfer": false
             },
             {
               "type": "confirm",
-              "title": "Warning",
-              "body": "There are 2\nchange outputs.\nProceed?",
+              "id": "multiple_change_outputs",
+              "count": "2",
               "longtouch": false
             },
             {
@@ -2055,7 +1696,7 @@
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
@@ -2066,27 +1707,31 @@
             {
               "type": "transaction_address",
               "amount": "100000000 sat",
-              "address": "12ZE w5Hc v1hT b6YU QJ69 y1V7 uhco Dz92 PH"
+              "address": "12ZE w5Hc v1hT b6YU QJ69 y1V7 uhco Dz92 PH",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "1234567890 sat",
-              "address": "34oV nh4g NviJ GMnN vgqu MeLA xvXJ uaRV MZ"
+              "address": "34oV nh4g NviJ GMnN vgqu MeLA xvXJ uaRV MZ",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "6000 sat",
-              "address": "bc1q xven xven xven xven xven xven xven xven 2ymj t8"
+              "address": "bc1q xven xven xven xven xven xven xven xven 2ymj t8",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "7000 sat",
-              "address": "bc1q g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zq d8sx w4"
+              "address": "bc1q g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zq d8sx w4",
+              "self_transfer": false
             },
             {
               "type": "confirm",
-              "title": "Warning",
-              "body": "There are 2\nchange outputs.\nProceed?",
+              "id": "multiple_change_outputs",
+              "count": "2",
               "longtouch": false
             },
             {
@@ -2097,7 +1742,7 @@
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -2128,27 +1773,31 @@
             {
               "type": "transaction_address",
               "amount": "1.00000000 LTC",
-              "address": "LLnCCHbSzfwWquEdaS5TF2Yt7uz5Qb1SZ1"
+              "address": "LLnCCHbSzfwWquEdaS5TF2Yt7uz5Qb1SZ1",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "12.34567890 LTC",
-              "address": "MB1e6aUeL3Zj4s4H2ZqFBHaaHd7kvvzTco"
+              "address": "MB1e6aUeL3Zj4s4H2ZqFBHaaHd7kvvzTco",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "0.00006000 LTC",
-              "address": "ltc1qxvenxvenxvenxvenxvenxvenxvenxvenwcpknh"
+              "address": "ltc1qxvenxvenxvenxvenxvenxvenxvenxvenwcpknh",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "0.00007000 LTC",
-              "address": "ltc1qg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zqwr7k5s"
+              "address": "ltc1qg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zqwr7k5s",
+              "self_transfer": false
             },
             {
               "type": "confirm",
-              "title": "Warning",
-              "body": "There are 2\nchange outputs.\nProceed?",
+              "id": "multiple_change_outputs",
+              "count": "2",
               "longtouch": false
             },
             {
@@ -2159,7 +1808,7 @@
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
@@ -2170,27 +1819,31 @@
             {
               "type": "transaction_address",
               "amount": "1.00000000 LTC",
-              "address": "LLnC CHbS zfwW quEd aS5T F2Yt 7uz5 Qb1S Z1"
+              "address": "LLnC CHbS zfwW quEd aS5T F2Yt 7uz5 Qb1S Z1",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "12.34567890 LTC",
-              "address": "MB1e 6aUe L3Zj 4s4H 2ZqF BHaa Hd7k vvzT co"
+              "address": "MB1e 6aUe L3Zj 4s4H 2ZqF BHaa Hd7k vvzT co",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "0.00006000 LTC",
-              "address": "ltc1 qxve nxve nxve nxve nxve nxve nxve nxve nwcp knh"
+              "address": "ltc1 qxve nxve nxve nxve nxve nxve nxve nxve nwcp knh",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "0.00007000 LTC",
-              "address": "ltc1 qg3z yg3z yg3z yg3z yg3z yg3z yg3z yg3z yg3z yg3z yg3z yg3z yg3z qwr7 k5s"
+              "address": "ltc1 qg3z yg3z yg3z yg3z yg3z yg3z yg3z yg3z yg3z yg3z yg3z yg3z yg3z qwr7 k5s",
+              "self_transfer": false
             },
             {
               "type": "confirm",
-              "title": "Warning",
-              "body": "There are 2\nchange outputs.\nProceed?",
+              "id": "multiple_change_outputs",
+              "count": "2",
               "longtouch": false
             },
             {
@@ -2201,7 +1854,7 @@
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -2232,27 +1885,31 @@
             {
               "type": "transaction_address",
               "amount": "1.00000000 BTC",
-              "address": "12ZEw5Hcv1hTb6YUQJ69y1V7uhcoDz92PH"
+              "address": "12ZEw5Hcv1hTb6YUQJ69y1V7uhcoDz92PH",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "10.34567890 BTC",
-              "address": "34oVnh4gNviJGMnNvgquMeLAxvXJuaRVMZ"
+              "address": "34oVnh4gNviJGMnNvgquMeLAxvXJuaRVMZ",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "0.00006000 BTC",
-              "address": "bc1qxvenxvenxvenxvenxvenxvenxvenxven2ymjt8"
+              "address": "bc1qxvenxvenxvenxvenxvenxvenxvenxven2ymjt8",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "0.00007000 BTC",
-              "address": "bc1qg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zqd8sxw4"
+              "address": "bc1qg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zyg3zqd8sxw4",
+              "self_transfer": false
             },
             {
               "type": "confirm",
-              "title": "Warning",
-              "body": "There are 2\nchange outputs.\nProceed?",
+              "id": "multiple_change_outputs",
+              "count": "2",
               "longtouch": false
             },
             {
@@ -2263,45 +1920,49 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 18.1%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "18.1",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "transaction_address",
               "amount": "1.00000000 BTC",
-              "address": "12ZE w5Hc v1hT b6YU QJ69 y1V7 uhco Dz92 PH"
+              "address": "12ZE w5Hc v1hT b6YU QJ69 y1V7 uhco Dz92 PH",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "10.34567890 BTC",
-              "address": "34oV nh4g NviJ GMnN vgqu MeLA xvXJ uaRV MZ"
+              "address": "34oV nh4g NviJ GMnN vgqu MeLA xvXJ uaRV MZ",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "0.00006000 BTC",
-              "address": "bc1q xven xven xven xven xven xven xven xven 2ymj t8"
+              "address": "bc1q xven xven xven xven xven xven xven xven 2ymj t8",
+              "self_transfer": false
             },
             {
               "type": "transaction_address",
               "amount": "0.00007000 BTC",
-              "address": "bc1q g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zq d8sx w4"
+              "address": "bc1q g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zq d8sx w4",
+              "self_transfer": false
             },
             {
               "type": "confirm",
-              "title": "Warning",
-              "body": "There are 2\nchange outputs.\nProceed?",
+              "id": "multiple_change_outputs",
+              "count": "2",
               "longtouch": false
             },
             {
@@ -2312,61 +1973,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 18.1%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "18.1",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "transaction_address",
-              "amount": "1.00000000 BTC",
-              "address": "12ZE w5Hc v1hT b6YU QJ69 y1V7 uhco Dz92 PH"
-            },
-            {
-              "type": "transaction_address",
-              "amount": "10.34567890 BTC",
-              "address": "34oV nh4g NviJ GMnN vgqu MeLA xvXJ uaRV MZ"
-            },
-            {
-              "type": "transaction_address",
-              "amount": "0.00006000 BTC",
-              "address": "bc1q xven xven xven xven xven xven xven xven 2ymj t8"
-            },
-            {
-              "type": "transaction_address",
-              "amount": "0.00007000 BTC",
-              "address": "bc1q g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zy g3zq d8sx w4"
-            },
-            {
-              "type": "confirm",
-              "title": "Warning",
-              "body": "There are 2\nchange outputs.\nProceed?",
-              "longtouch": false
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "13.39999900 BTC",
-              "fee": "2.05419010 BTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 18.1%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -2425,23 +2039,23 @@
             {
               "type": "transaction_address",
               "amount": "0.20000000 BTC",
-              "address": "Test Merchant"
+              "address": "Test Merchant",
+              "self_transfer": false
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "transaction_address",
               "amount": "0.20000000 BTC",
-              "address": "Test Merchant"
+              "address": "Test Merchant",
+              "self_transfer": false
             },
             {
               "type": "swap",
-              "title": "Swap",
               "from": "0.20000000 BTC",
               "to": "0.25 ETH"
             },
@@ -2453,46 +2067,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 BTC",
-              "address": "Test Merchant"
-            },
-            {
-              "type": "swap",
-              "title": "Swap",
-              "from": "0.20000000 BTC",
-              "to": "0.25 ETH"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 BTC",
-              "fee": "0.10000000 BTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 50.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -2551,7 +2133,8 @@
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "Test Merchant"
+              "address": "Test Merchant",
+              "self_transfer": false
             }
           ]
         },
@@ -2579,7 +2162,8 @@
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d"
+              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -2589,25 +2173,26 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
+              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -2617,40 +2202,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 TBTC",
-              "fee": "0.10000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 50.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -2681,7 +2240,8 @@
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d"
+              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -2691,25 +2251,26 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
+              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -2719,40 +2280,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 TBTC",
-              "fee": "0.10000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 50.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -2783,7 +2318,8 @@
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d"
+              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -2793,25 +2329,26 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
+              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -2821,40 +2358,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 TBTC",
-              "fee": "0.10000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 50.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -2885,12 +2396,14 @@
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d"
+              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d",
+              "self_transfer": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Locktime on block:\n10\nTransaction is not RBF",
+              "id": "locktime",
+              "rbf": "false",
+              "value": "10",
               "longtouch": false
             },
             {
@@ -2901,13 +2414,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
@@ -2919,12 +2433,14 @@
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
+              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d",
+              "self_transfer": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Locktime on block:\n10\nTransaction is not RBF",
+              "id": "locktime",
+              "rbf": "false",
+              "value": "10",
               "longtouch": false
             },
             {
@@ -2935,30 +2451,31 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.27.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
+              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d",
+              "self_transfer": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Locktime on block:\n10",
+              "id": "locktime",
+              "value": "10",
               "longtouch": false
             },
             {
@@ -2969,46 +2486,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
-            },
-            {
-              "type": "confirm",
-              "title": "",
-              "body": "Locktime on block:\n10",
-              "longtouch": false
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 TBTC",
-              "fee": "0.10000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 50.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -3039,12 +2524,14 @@
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d"
+              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d",
+              "self_transfer": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Locktime on block:\n10\nTransaction is RBF",
+              "id": "locktime",
+              "rbf": "true",
+              "value": "10",
               "longtouch": false
             },
             {
@@ -3055,13 +2542,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
@@ -3073,12 +2561,14 @@
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
+              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d",
+              "self_transfer": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Locktime on block:\n10\nTransaction is RBF",
+              "id": "locktime",
+              "rbf": "true",
+              "value": "10",
               "longtouch": false
             },
             {
@@ -3089,30 +2579,31 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.27.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
+              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d",
+              "self_transfer": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Locktime on block:\n10",
+              "id": "locktime",
+              "value": "10",
               "longtouch": false
             },
             {
@@ -3123,46 +2614,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
-            },
-            {
-              "type": "confirm",
-              "title": "",
-              "body": "Locktime on block:\n10",
-              "longtouch": false
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 TBTC",
-              "fee": "0.10000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 50.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -3193,12 +2652,13 @@
             {
               "type": "transaction_address",
               "amount": "0.20000000 LTC",
-              "address": "ltc1qw508d6qejxtdg4y5r3zarvary0c5xw7kgmn4n9"
+              "address": "ltc1qw508d6qejxtdg4y5r3zarvary0c5xw7kgmn4n9",
+              "self_transfer": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Locktime on block:\n10\n",
+              "id": "locktime",
+              "value": "10",
               "longtouch": false
             },
             {
@@ -3209,30 +2669,31 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.0",
           "outcome": "success",
           "screens": [
             {
               "type": "transaction_address",
               "amount": "0.20000000 LTC",
-              "address": "ltc1 qw50 8d6q ejxt dg4y 5r3z arva ry0c 5xw7 kgmn 4n9"
+              "address": "ltc1 qw50 8d6q ejxt dg4y 5r3z arva ry0c 5xw7 kgmn 4n9",
+              "self_transfer": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Locktime on block:\n10\n",
+              "id": "locktime",
+              "value": "10",
               "longtouch": false
             },
             {
@@ -3243,80 +2704,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.0",
-          "max_version_exclusive": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 LTC",
-              "address": "ltc1 qw50 8d6q ejxt dg4y 5r3z arva ry0c 5xw7 kgmn 4n9"
-            },
-            {
-              "type": "confirm",
-              "title": "",
-              "body": "Locktime on block:\n10",
-              "longtouch": false
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 LTC",
-              "fee": "0.10000000 LTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 LTC",
-              "address": "ltc1 qw50 8d6q ejxt dg4y 5r3z arva ry0c 5xw7 kgmn 4n9"
-            },
-            {
-              "type": "confirm",
-              "title": "",
-              "body": "Locktime on block:\n10",
-              "longtouch": false
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 LTC",
-              "fee": "0.10000000 LTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 50.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -3347,12 +2742,13 @@
             {
               "type": "transaction_address",
               "amount": "0.20000000 LTC",
-              "address": "ltc1qw508d6qejxtdg4y5r3zarvary0c5xw7kgmn4n9"
+              "address": "ltc1qw508d6qejxtdg4y5r3zarvary0c5xw7kgmn4n9",
+              "self_transfer": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Locktime on block:\n10\n",
+              "id": "locktime",
+              "value": "10",
               "longtouch": false
             },
             {
@@ -3363,30 +2759,31 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.0",
           "outcome": "success",
           "screens": [
             {
               "type": "transaction_address",
               "amount": "0.20000000 LTC",
-              "address": "ltc1 qw50 8d6q ejxt dg4y 5r3z arva ry0c 5xw7 kgmn 4n9"
+              "address": "ltc1 qw50 8d6q ejxt dg4y 5r3z arva ry0c 5xw7 kgmn 4n9",
+              "self_transfer": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Locktime on block:\n10\n",
+              "id": "locktime",
+              "value": "10",
               "longtouch": false
             },
             {
@@ -3397,80 +2794,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.0",
-          "max_version_exclusive": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 LTC",
-              "address": "ltc1 qw50 8d6q ejxt dg4y 5r3z arva ry0c 5xw7 kgmn 4n9"
-            },
-            {
-              "type": "confirm",
-              "title": "",
-              "body": "Locktime on block:\n10",
-              "longtouch": false
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 LTC",
-              "fee": "0.10000000 LTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 LTC",
-              "address": "ltc1 qw50 8d6q ejxt dg4y 5r3z arva ry0c 5xw7 kgmn 4n9"
-            },
-            {
-              "type": "confirm",
-              "title": "",
-              "body": "Locktime on block:\n10",
-              "longtouch": false
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 LTC",
-              "fee": "0.10000000 LTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 50.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -3501,7 +2832,8 @@
             {
               "type": "transaction_address",
               "amount": "0.20000000 BTC",
-              "address": "bc1pmg5dhafms6h9nts4dtehgkanym6yeccfmk5hx3ts3jxnm4zh2knqv80ha5"
+              "address": "bc1pmg5dhafms6h9nts4dtehgkanym6yeccfmk5hx3ts3jxnm4zh2knqv80ha5",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -3511,25 +2843,26 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "transaction_address",
               "amount": "0.20000000 BTC",
-              "address": "bc1p mg5d hafm s6h9 nts4 dteh gkan ym6y eccf mk5h x3ts 3jxn m4zh 2knq v80h a5"
+              "address": "bc1p mg5d hafm s6h9 nts4 dteh gkan ym6y eccf mk5h x3ts 3jxn m4zh 2knq v80h a5",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -3539,40 +2872,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 BTC",
-              "address": "bc1p mg5d hafm s6h9 nts4 dteh gkan ym6y eccf mk5h x3ts 3jxn m4zh 2knq v80h a5"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 BTC",
-              "fee": "0.10000000 BTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 50.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -3610,41 +2917,14 @@
         },
         {
           "min_version": "9.21.0",
-          "max_version_exclusive": "9.22.0",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 BTC",
-              "address": "This BitBox02: sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 BTC",
-              "fee": "0.10000000 BTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.22.0",
           "max_version_exclusive": "9.26.0",
           "outcome": "success",
           "screens": [
             {
               "type": "transaction_address",
               "amount": "0.20000000 BTC",
-              "address": "This BitBox (same account): sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv"
+              "address": "sp1qqgste7k9hx0qftg6qmwlkqtwuy6cycyavzmzj85c6qdfhjdpdjtdgqjuexzk6murw56suy3e0rd2cgqvycxttddwsvgxe2usfpxumr70xc9pkqwv",
+              "self_transfer": true
             },
             {
               "type": "transaction_fee",
@@ -3654,13 +2934,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
@@ -3672,7 +2953,8 @@
             {
               "type": "transaction_address",
               "amount": "0.20000000 BTC",
-              "address": "This BitBox (same account): sp1q qgst e7k9 hx0q ftg6 qmwl kqtw uy6c ycya vzmz j85c 6qdf hjdp djtd gqju exzk 6mur w56s uy3e 0rd2 cgqv ycxt tddw svgx e2us fpxu mr70 xc9p kqwv"
+              "address": "sp1q qgst e7k9 hx0q ftg6 qmwl kqtw uy6c ycya vzmz j85c 6qdf hjdp djtd gqju exzk 6mur w56s uy3e 0rd2 cgqv ycxt tddw svgx e2us fpxu mr70 xc9p kqwv",
+              "self_transfer": true
             },
             {
               "type": "transaction_fee",
@@ -3682,13 +2964,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
@@ -3729,14 +3012,18 @@
           "screens": [
             {
               "type": "confirm",
-              "title": "OP_RETURN\ndata (hex)",
-              "body": "0102030405",
+              "id": "op_return",
+              "count": "1",
+              "encoding": "hex",
+              "index": "1",
+              "value": "0102030405",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d"
+              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -3746,31 +3033,35 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "confirm",
-              "title": "OP_RETURN\ndata (hex)",
-              "body": "0102030405",
+              "id": "op_return",
+              "count": "1",
+              "encoding": "hex",
+              "index": "1",
+              "value": "0102030405",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
+              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -3780,46 +3071,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "confirm",
-              "title": "OP_RETURN\ndata (hex)",
-              "body": "0102030405",
-              "longtouch": false
-            },
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 TBTC",
-              "fee": "0.10000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 50.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -3948,13 +3207,12 @@
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.27.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
@@ -3965,35 +3223,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 70.0%\nof all inputs.\nProceed?",
+              "id": "high_fee",
+              "basis": "total_inputs",
+              "percent": "70.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "transaction_fee",
-              "amount": "0.70000000 BTC",
-              "fee": "0.70000000 BTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 70.0%\nof all inputs.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -4029,8 +3266,11 @@
           "screens": [
             {
               "type": "confirm",
-              "title": "OP_RETURN",
-              "body": "metadata",
+              "id": "op_return",
+              "count": "1",
+              "encoding": "text",
+              "index": "1",
+              "value": "metadata",
               "longtouch": false
             },
             {
@@ -4041,19 +3281,21 @@
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.27.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "confirm",
-              "title": "OP_RETURN",
-              "body": "metadata",
+              "id": "op_return",
+              "count": "1",
+              "encoding": "text",
+              "index": "1",
+              "value": "metadata",
               "longtouch": false
             },
             {
@@ -4064,41 +3306,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 70.0%\nof all inputs.\nProceed?",
+              "id": "high_fee",
+              "basis": "total_inputs",
+              "percent": "70.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "confirm",
-              "title": "OP_RETURN",
-              "body": "metadata",
-              "longtouch": false
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.70000000 BTC",
-              "fee": "0.70000000 BTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 70.0%\nof all inputs.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -4133,7 +3348,7 @@
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -4208,20 +3423,23 @@
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "1-of-2\nBTC Testnet multisig",
+              "id": "multisig",
+              "coin": "TBTC",
+              "count": "2",
+              "threshold": "1",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "test sh-wsh multisig",
+              "id": "multisig_name",
+              "value": "test sh-wsh multisig",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d"
+              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -4231,37 +3449,40 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "1-of-2\nBTC Testnet multisig",
+              "id": "multisig",
+              "coin": "TBTC",
+              "count": "2",
+              "threshold": "1",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "test sh-wsh multisig",
+              "id": "multisig_name",
+              "value": "test sh-wsh multisig",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
+              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -4271,52 +3492,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "confirm",
-              "title": "Spend from",
-              "body": "1-of-2\nBTC Testnet multisig",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Spend from",
-              "body": "test sh-wsh multisig",
-              "longtouch": false
-            },
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 TBTC",
-              "fee": "0.10000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 50.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -4390,20 +3573,23 @@
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "7-of-15\nBTC Testnet multisig",
+              "id": "multisig",
+              "coin": "TBTC",
+              "count": "15",
+              "threshold": "7",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "test large multisig",
+              "id": "multisig_name",
+              "value": "test large multisig",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d"
+              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -4413,37 +3599,40 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "7-of-15\nBTC Testnet multisig",
+              "id": "multisig",
+              "coin": "TBTC",
+              "count": "15",
+              "threshold": "7",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "test large multisig",
+              "id": "multisig_name",
+              "value": "test large multisig",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
+              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -4453,52 +3642,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "confirm",
-              "title": "Spend from",
-              "body": "7-of-15\nBTC Testnet multisig",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Spend from",
-              "body": "test large multisig",
-              "longtouch": false
-            },
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 TBTC",
-              "fee": "0.10000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 50.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -4582,44 +3733,51 @@
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n2 keys",
+              "id": "policy_summary",
+              "coin": "TBTC",
+              "count": "2",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Name",
-              "body": "test tr tweaked keyspend",
+              "id": "policy_name",
+              "value": "test tr tweaked keyspend",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
+              "id": "show_policy_details",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Policy",
-              "body": "tr(@0/**,pk(@1/**))",
+              "id": "policy",
+              "value": "tr(@0/**,pk(@1/**))",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 1/2",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
+              "id": "policy_key",
+              "count": "2",
+              "index": "1",
+              "role": "device",
+              "value": "[4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 2/2",
-              "body": "tpubDFfyBnQAERJZWHv4W5rrhkpKJnPjycGzBpv8H1WgFjpkK7bVpuKw6JkeNvXqJix6csrQP3QgPZ19Yed2kbc7sniVHtNiQkX3cHsBxEqnz7Y",
+              "id": "policy_key",
+              "count": "2",
+              "index": "2",
+              "role": "external",
+              "value": "tpubDFfyBnQAERJZWHv4W5rrhkpKJnPjycGzBpv8H1WgFjpkK7bVpuKw6JkeNvXqJix6csrQP3QgPZ19Yed2kbc7sniVHtNiQkX3cHsBxEqnz7Y",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d"
+              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -4629,61 +3787,68 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n2 keys",
+              "id": "policy_summary",
+              "coin": "TBTC",
+              "count": "2",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Name",
-              "body": "test tr tweaked keyspend",
+              "id": "policy_name",
+              "value": "test tr tweaked keyspend",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
+              "id": "show_policy_details",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Policy",
-              "body": "tr(@0/**,pk(@1/**))",
+              "id": "policy",
+              "value": "tr(@0/**,pk(@1/**))",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 1/2",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
+              "id": "policy_key",
+              "count": "2",
+              "index": "1",
+              "role": "device",
+              "value": "[4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 2/2",
-              "body": "tpubDFfyBnQAERJZWHv4W5rrhkpKJnPjycGzBpv8H1WgFjpkK7bVpuKw6JkeNvXqJix6csrQP3QgPZ19Yed2kbc7sniVHtNiQkX3cHsBxEqnz7Y",
+              "id": "policy_key",
+              "count": "2",
+              "index": "2",
+              "role": "external",
+              "value": "tpubDFfyBnQAERJZWHv4W5rrhkpKJnPjycGzBpv8H1WgFjpkK7bVpuKw6JkeNvXqJix6csrQP3QgPZ19Yed2kbc7sniVHtNiQkX3cHsBxEqnz7Y",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
+              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -4693,76 +3858,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n2 keys",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Name",
-              "body": "test tr tweaked keyspend",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Policy",
-              "body": "tr(@0/**,pk(@1/**))",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Key 1/2",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Key 2/2",
-              "body": "tpubDFfyBnQAERJZWHv4W5rrhkpKJnPjycGzBpv8H1WgFjpkK7bVpuKw6JkeNvXqJix6csrQP3QgPZ19Yed2kbc7sniVHtNiQkX3cHsBxEqnz7Y",
-              "longtouch": false
-            },
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 TBTC",
-              "fee": "0.10000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 50.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -4839,50 +3942,60 @@
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n3 keys",
+              "id": "policy_summary",
+              "coin": "TBTC",
+              "count": "3",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Name",
-              "body": "test unspendable policy",
+              "id": "policy_name",
+              "value": "test unspendable policy",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
+              "id": "show_policy_details",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Policy",
-              "body": "tr(@0/<0;1>/*,multi_a(2,@1/<0;1>/*,@2/<0;1>/*))",
+              "id": "policy",
+              "value": "tr(@0/<0;1>/*,multi_a(2,@1/<0;1>/*,@2/<0;1>/*))",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 1/3",
-              "body": "Provably unspendable: tpubD6NzVbkrYhZ4XnyFMCH9qsN7VhcUSwyj5MN4juKrFBbgE9e3qCpEQsHSmq4zHA2FAkSwBQEzFGKjvXtb2xrRLioqRdqAkqN3Y9WrBf7yNj8",
+              "id": "policy_key",
+              "count": "3",
+              "index": "1",
+              "role": "unspendable",
+              "value": "tpubD6NzVbkrYhZ4XnyFMCH9qsN7VhcUSwyj5MN4juKrFBbgE9e3qCpEQsHSmq4zHA2FAkSwBQEzFGKjvXtb2xrRLioqRdqAkqN3Y9WrBf7yNj8",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 2/3",
-              "body": "tpubDF93VcTYKK2grTowjbqJMst4gS19G6rtWTNKcBnxCpQfs2BaFShNYoBDisxqhTsBWj4YhigxVArhhZN43NyWBH4E3puXS7tCrHsbjb2dvBi",
+              "id": "policy_key",
+              "count": "3",
+              "index": "2",
+              "role": "external",
+              "value": "tpubDF93VcTYKK2grTowjbqJMst4gS19G6rtWTNKcBnxCpQfs2BaFShNYoBDisxqhTsBWj4YhigxVArhhZN43NyWBH4E3puXS7tCrHsbjb2dvBi",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 3/3",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
+              "id": "policy_key",
+              "count": "3",
+              "index": "3",
+              "role": "device",
+              "value": "[4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d"
+              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -4892,67 +4005,77 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n3 keys",
+              "id": "policy_summary",
+              "coin": "TBTC",
+              "count": "3",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Name",
-              "body": "test unspendable policy",
+              "id": "policy_name",
+              "value": "test unspendable policy",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
+              "id": "show_policy_details",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Policy",
-              "body": "tr(@0/<0;1>/*,multi_a(2,@1/<0;1>/*,@2/<0;1>/*))",
+              "id": "policy",
+              "value": "tr(@0/<0;1>/*,multi_a(2,@1/<0;1>/*,@2/<0;1>/*))",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 1/3",
-              "body": "Provably unspendable: tpubD6NzVbkrYhZ4XnyFMCH9qsN7VhcUSwyj5MN4juKrFBbgE9e3qCpEQsHSmq4zHA2FAkSwBQEzFGKjvXtb2xrRLioqRdqAkqN3Y9WrBf7yNj8",
+              "id": "policy_key",
+              "count": "3",
+              "index": "1",
+              "role": "unspendable",
+              "value": "tpubD6NzVbkrYhZ4XnyFMCH9qsN7VhcUSwyj5MN4juKrFBbgE9e3qCpEQsHSmq4zHA2FAkSwBQEzFGKjvXtb2xrRLioqRdqAkqN3Y9WrBf7yNj8",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 2/3",
-              "body": "tpubDF93VcTYKK2grTowjbqJMst4gS19G6rtWTNKcBnxCpQfs2BaFShNYoBDisxqhTsBWj4YhigxVArhhZN43NyWBH4E3puXS7tCrHsbjb2dvBi",
+              "id": "policy_key",
+              "count": "3",
+              "index": "2",
+              "role": "external",
+              "value": "tpubDF93VcTYKK2grTowjbqJMst4gS19G6rtWTNKcBnxCpQfs2BaFShNYoBDisxqhTsBWj4YhigxVArhhZN43NyWBH4E3puXS7tCrHsbjb2dvBi",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 3/3",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
+              "id": "policy_key",
+              "count": "3",
+              "index": "3",
+              "role": "device",
+              "value": "[4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
+              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -4962,82 +4085,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n3 keys",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Name",
-              "body": "test unspendable policy",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Policy",
-              "body": "tr(@0/<0;1>/*,multi_a(2,@1/<0;1>/*,@2/<0;1>/*))",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Key 1/3",
-              "body": "Provably unspendable: tpubD6NzVbkrYhZ4XnyFMCH9qsN7VhcUSwyj5MN4juKrFBbgE9e3qCpEQsHSmq4zHA2FAkSwBQEzFGKjvXtb2xrRLioqRdqAkqN3Y9WrBf7yNj8",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Key 2/3",
-              "body": "tpubDF93VcTYKK2grTowjbqJMst4gS19G6rtWTNKcBnxCpQfs2BaFShNYoBDisxqhTsBWj4YhigxVArhhZN43NyWBH4E3puXS7tCrHsbjb2dvBi",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Key 3/3",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
-              "longtouch": false
-            },
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 TBTC",
-              "fee": "0.10000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 50.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -5120,50 +4175,60 @@
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n3 keys",
+              "id": "policy_summary",
+              "coin": "TBTC",
+              "count": "3",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Name",
-              "body": "test complex unspendable",
+              "id": "policy_name",
+              "value": "test complex unspendable",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
+              "id": "show_policy_details",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Policy",
-              "body": "tr(@0/<0;1>/*,{and_v(v:multi_a(1,@1/<2;3>/*,@2/<2;3>/*),older(2)),multi_a(2,@1/<0;1>/*,@2/<0;1>/*)})",
+              "id": "policy",
+              "value": "tr(@0/<0;1>/*,{and_v(v:multi_a(1,@1/<2;3>/*,@2/<2;3>/*),older(2)),multi_a(2,@1/<0;1>/*,@2/<0;1>/*)})",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 1/3",
-              "body": "Provably unspendable: tpubD6NzVbkrYhZ4YRYppNDw8BpfEz6cSU8qt45Eoqpj8YtPLFXoZsb3dYdAyLFp32GeY3b5ccVdtr45ajBGBDHgapb53xT9kMBcpHSF7yA8kXm",
+              "id": "policy_key",
+              "count": "3",
+              "index": "1",
+              "role": "unspendable",
+              "value": "tpubD6NzVbkrYhZ4YRYppNDw8BpfEz6cSU8qt45Eoqpj8YtPLFXoZsb3dYdAyLFp32GeY3b5ccVdtr45ajBGBDHgapb53xT9kMBcpHSF7yA8kXm",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 2/3",
-              "body": "[4040280c/48'/1'/0'/2']tpubDEWR7iVng7GH7BhbVBa6avnELDTSWEWHtAethvSrYYLEFm1XB1qT4Fb9xkPGZ9S7zU1FFrpVc6wRSo5BRNYvDAP7Edr5a6FJSjeCt7tWgQR",
+              "id": "policy_key",
+              "count": "3",
+              "index": "2",
+              "role": "external",
+              "value": "[4040280c/48'/1'/0'/2']tpubDEWR7iVng7GH7BhbVBa6avnELDTSWEWHtAethvSrYYLEFm1XB1qT4Fb9xkPGZ9S7zU1FFrpVc6wRSo5BRNYvDAP7Edr5a6FJSjeCt7tWgQR",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 3/3",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
+              "id": "policy_key",
+              "count": "3",
+              "index": "3",
+              "role": "device",
+              "value": "[4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d"
+              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -5173,67 +4238,77 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n3 keys",
+              "id": "policy_summary",
+              "coin": "TBTC",
+              "count": "3",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Name",
-              "body": "test complex unspendable",
+              "id": "policy_name",
+              "value": "test complex unspendable",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
+              "id": "show_policy_details",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Policy",
-              "body": "tr(@0/<0;1>/*,{and_v(v:multi_a(1,@1/<2;3>/*,@2/<2;3>/*),older(2)),multi_a(2,@1/<0;1>/*,@2/<0;1>/*)})",
+              "id": "policy",
+              "value": "tr(@0/<0;1>/*,{and_v(v:multi_a(1,@1/<2;3>/*,@2/<2;3>/*),older(2)),multi_a(2,@1/<0;1>/*,@2/<0;1>/*)})",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 1/3",
-              "body": "Provably unspendable: tpubD6NzVbkrYhZ4YRYppNDw8BpfEz6cSU8qt45Eoqpj8YtPLFXoZsb3dYdAyLFp32GeY3b5ccVdtr45ajBGBDHgapb53xT9kMBcpHSF7yA8kXm",
+              "id": "policy_key",
+              "count": "3",
+              "index": "1",
+              "role": "unspendable",
+              "value": "tpubD6NzVbkrYhZ4YRYppNDw8BpfEz6cSU8qt45Eoqpj8YtPLFXoZsb3dYdAyLFp32GeY3b5ccVdtr45ajBGBDHgapb53xT9kMBcpHSF7yA8kXm",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 2/3",
-              "body": "[4040280c/48'/1'/0'/2']tpubDEWR7iVng7GH7BhbVBa6avnELDTSWEWHtAethvSrYYLEFm1XB1qT4Fb9xkPGZ9S7zU1FFrpVc6wRSo5BRNYvDAP7Edr5a6FJSjeCt7tWgQR",
+              "id": "policy_key",
+              "count": "3",
+              "index": "2",
+              "role": "external",
+              "value": "[4040280c/48'/1'/0'/2']tpubDEWR7iVng7GH7BhbVBa6avnELDTSWEWHtAethvSrYYLEFm1XB1qT4Fb9xkPGZ9S7zU1FFrpVc6wRSo5BRNYvDAP7Edr5a6FJSjeCt7tWgQR",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 3/3",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
+              "id": "policy_key",
+              "count": "3",
+              "index": "3",
+              "role": "device",
+              "value": "[4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
+              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -5243,82 +4318,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n3 keys",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Name",
-              "body": "test complex unspendable",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Policy",
-              "body": "tr(@0/<0;1>/*,{and_v(v:multi_a(1,@1/<2;3>/*,@2/<2;3>/*),older(2)),multi_a(2,@1/<0;1>/*,@2/<0;1>/*)})",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Key 1/3",
-              "body": "Provably unspendable: tpubD6NzVbkrYhZ4YRYppNDw8BpfEz6cSU8qt45Eoqpj8YtPLFXoZsb3dYdAyLFp32GeY3b5ccVdtr45ajBGBDHgapb53xT9kMBcpHSF7yA8kXm",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Key 2/3",
-              "body": "[4040280c/48'/1'/0'/2']tpubDEWR7iVng7GH7BhbVBa6avnELDTSWEWHtAethvSrYYLEFm1XB1qT4Fb9xkPGZ9S7zU1FFrpVc6wRSo5BRNYvDAP7Edr5a6FJSjeCt7tWgQR",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Key 3/3",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
-              "longtouch": false
-            },
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 TBTC",
-              "fee": "0.10000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 50.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -5389,48 +4396,51 @@
         },
         {
           "min_version": "9.27.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n1 keys",
+              "id": "policy_summary",
+              "coin": "TBTC",
+              "count": "1",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Name",
-              "body": "test timestamp locktime",
+              "id": "policy_name",
+              "value": "test timestamp locktime",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
+              "id": "show_policy_details",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Policy",
-              "body": "wsh(and_v(v:pk(@0/**),after(1800000000)))",
+              "id": "policy",
+              "value": "wsh(and_v(v:pk(@0/**),after(1800000000)))",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 1/1",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
+              "id": "policy_key",
+              "count": "1",
+              "index": "1",
+              "role": "device",
+              "value": "[4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
+              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d",
+              "self_transfer": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Locktime (UTC):\n2027-01-15\n08:00:00",
+              "id": "locktime",
+              "value": "1800000000",
               "longtouch": false
             },
             {
@@ -5441,76 +4451,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n1 keys",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Name",
-              "body": "test timestamp locktime",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Policy",
-              "body": "wsh(and_v(v:pk(@0/**),after(1800000000)))",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Key 1/1",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
-              "longtouch": false
-            },
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
-            },
-            {
-              "type": "confirm",
-              "title": "",
-              "body": "Locktime (UTC):\n2027-01-15\n08:00:00",
-              "longtouch": false
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 TBTC",
-              "fee": "0.10000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 50.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -5575,44 +4523,51 @@
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n2 keys",
+              "id": "policy_summary",
+              "coin": "TBTC",
+              "count": "2",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Name",
-              "body": "test multipath policy",
+              "id": "policy_name",
+              "value": "test multipath policy",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
+              "id": "show_policy_details",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Policy",
-              "body": "wsh(multi(2,@0/<10;11>/*,@1/<20;21>/*))",
+              "id": "policy",
+              "value": "wsh(multi(2,@0/<10;11>/*,@1/<20;21>/*))",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 1/2",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
+              "id": "policy_key",
+              "count": "2",
+              "index": "1",
+              "role": "device",
+              "value": "[4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 2/2",
-              "body": "tpubDFfyBnQAERJZWHv4W5rrhkpKJnPjycGzBpv8H1WgFjpkK7bVpuKw6JkeNvXqJix6csrQP3QgPZ19Yed2kbc7sniVHtNiQkX3cHsBxEqnz7Y",
+              "id": "policy_key",
+              "count": "2",
+              "index": "2",
+              "role": "external",
+              "value": "tpubDFfyBnQAERJZWHv4W5rrhkpKJnPjycGzBpv8H1WgFjpkK7bVpuKw6JkeNvXqJix6csrQP3QgPZ19Yed2kbc7sniVHtNiQkX3cHsBxEqnz7Y",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d"
+              "address": "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -5622,61 +4577,68 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         },
         {
           "min_version": "9.26.0",
-          "max_version_exclusive": "9.27.2",
           "outcome": "success",
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n2 keys",
+              "id": "policy_summary",
+              "coin": "TBTC",
+              "count": "2",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Name",
-              "body": "test multipath policy",
+              "id": "policy_name",
+              "value": "test multipath policy",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
+              "id": "show_policy_details",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Policy",
-              "body": "wsh(multi(2,@0/<10;11>/*,@1/<20;21>/*))",
+              "id": "policy",
+              "value": "wsh(multi(2,@0/<10;11>/*,@1/<20;21>/*))",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 1/2",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
+              "id": "policy_key",
+              "count": "2",
+              "index": "1",
+              "role": "device",
+              "value": "[4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 2/2",
-              "body": "tpubDFfyBnQAERJZWHv4W5rrhkpKJnPjycGzBpv8H1WgFjpkK7bVpuKw6JkeNvXqJix6csrQP3QgPZ19Yed2kbc7sniVHtNiQkX3cHsBxEqnz7Y",
+              "id": "policy_key",
+              "count": "2",
+              "index": "2",
+              "role": "external",
+              "value": "tpubDFfyBnQAERJZWHv4W5rrhkpKJnPjycGzBpv8H1WgFjpkK7bVpuKw6JkeNvXqJix6csrQP3QgPZ19Yed2kbc7sniVHtNiQkX3cHsBxEqnz7Y",
               "longtouch": false
             },
             {
               "type": "transaction_address",
               "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
+              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d",
+              "self_transfer": false
             },
             {
               "type": "transaction_fee",
@@ -5686,76 +4648,14 @@
             },
             {
               "type": "confirm",
-              "title": "High fee",
-              "body": "The fee is 50.0%\nthe send amount.\nProceed?",
+              "id": "high_fee",
+              "basis": "send_amount",
+              "percent": "50.0",
               "longtouch": true
             },
             {
               "type": "status",
-              "body": "Transaction\nconfirmed"
-            }
-          ]
-        },
-        {
-          "min_version": "9.27.2",
-          "outcome": "success",
-          "screens": [
-            {
-              "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n2 keys",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Name",
-              "body": "test multipath policy",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Policy",
-              "body": "wsh(multi(2,@0/<10;11>/*,@1/<20;21>/*))",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Key 1/2",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "Key 2/2",
-              "body": "tpubDFfyBnQAERJZWHv4W5rrhkpKJnPjycGzBpv8H1WgFjpkK7bVpuKw6JkeNvXqJix6csrQP3QgPZ19Yed2kbc7sniVHtNiQkX3cHsBxEqnz7Y",
-              "longtouch": false
-            },
-            {
-              "type": "transaction_address",
-              "amount": "0.20000000 TBTC",
-              "address": "tb1p ff8v kq80 pu2c gtu7 ttga d2zn w62v 2lgu hw6p trpp wns6 nrpq au2q cuz3 7d"
-            },
-            {
-              "type": "transaction_fee",
-              "amount": "0.30000000 TBTC",
-              "fee": "0.10000000 TBTC",
-              "longtouch": false
-            },
-            {
-              "type": "confirm",
-              "title": "High fee",
-              "body": "Fee is 50.0%\nof the send amount.\nProceed?",
-              "longtouch": true
-            },
-            {
-              "type": "status",
-              "body": "Transaction\nconfirmed"
+              "id": "transaction_confirmed"
             }
           ]
         }
@@ -5821,38 +4721,44 @@
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n2 keys",
+              "id": "policy_summary",
+              "coin": "TBTC",
+              "count": "2",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Name",
-              "body": "test policy account",
+              "id": "policy_name",
+              "value": "test policy account",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
+              "id": "show_policy_details",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Policy",
-              "body": "wsh(multi(2,@0/**,@1/**))",
+              "id": "policy",
+              "value": "wsh(multi(2,@0/**,@1/**))",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 1/2",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
+              "id": "policy_key",
+              "count": "2",
+              "index": "1",
+              "role": "device",
+              "value": "[4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 2/2",
-              "body": "tpubDFfyBnQAERJZWHv4W5rrhkpKJnPjycGzBpv8H1WgFjpkK7bVpuKw6JkeNvXqJix6csrQP3QgPZ19Yed2kbc7sniVHtNiQkX3cHsBxEqnz7Y",
+              "id": "policy_key",
+              "count": "2",
+              "index": "2",
+              "role": "external",
+              "value": "tpubDFfyBnQAERJZWHv4W5rrhkpKJnPjycGzBpv8H1WgFjpkK7bVpuKw6JkeNvXqJix6csrQP3QgPZ19Yed2kbc7sniVHtNiQkX3cHsBxEqnz7Y",
               "longtouch": false
             }
           ]
@@ -5911,38 +4817,44 @@
           "screens": [
             {
               "type": "confirm",
-              "title": "Spend from",
-              "body": "BTC Testnet\npolicy with\n2 keys",
+              "id": "policy_summary",
+              "coin": "TBTC",
+              "count": "2",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Name",
-              "body": "test policy account",
+              "id": "policy_name",
+              "value": "test policy account",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "",
-              "body": "Show policy\ndetails?",
+              "id": "show_policy_details",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Policy",
-              "body": "wsh(multi(2,@0/**,@1/**))",
+              "id": "policy",
+              "value": "wsh(multi(2,@0/**,@1/**))",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 1/2",
-              "body": "This device: [4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
+              "id": "policy_key",
+              "count": "2",
+              "index": "1",
+              "role": "device",
+              "value": "[4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv",
               "longtouch": false
             },
             {
               "type": "confirm",
-              "title": "Key 2/2",
-              "body": "tpubDFfyBnQAERJZWHv4W5rrhkpKJnPjycGzBpv8H1WgFjpkK7bVpuKw6JkeNvXqJix6csrQP3QgPZ19Yed2kbc7sniVHtNiQkX3cHsBxEqnz7Y",
+              "id": "policy_key",
+              "count": "2",
+              "index": "2",
+              "role": "external",
+              "value": "tpubDFfyBnQAERJZWHv4W5rrhkpKJnPjycGzBpv8H1WgFjpkK7bVpuKw6JkeNvXqJix6csrQP3QgPZ19Yed2kbc7sniVHtNiQkX3cHsBxEqnz7Y",
               "longtouch": false
             }
           ]

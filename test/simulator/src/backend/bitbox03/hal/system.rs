@@ -2,6 +2,7 @@
 
 use bitbox_hal as hal;
 
+#[derive(Default)]
 pub struct BitBox03System;
 
 impl hal::system::System for BitBox03System {
@@ -13,6 +14,10 @@ impl hal::system::System for BitBox03System {
 
     fn reboot(&mut self) -> ! {
         todo!()
+    }
+
+    fn reboot_after_reset(&mut self) {
+        crate::core::request_reset();
     }
 
     fn reboot_to_bootloader(&mut self) -> ! {

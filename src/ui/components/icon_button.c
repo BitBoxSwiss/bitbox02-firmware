@@ -15,7 +15,7 @@
 #include <stdint.h>
 #include <string.h>
 
-#define SCALE 4 // Divide active_count by scale to slow down motion
+#define SCALE UI_ANIMATION_FRAMES(4) // Divide active_count by scale to slow down motion
 
 typedef struct {
     uint8_t location;

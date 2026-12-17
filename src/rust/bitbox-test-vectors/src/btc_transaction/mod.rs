@@ -82,13 +82,17 @@ pub enum Outcome {
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum Screen {
     Confirm {
-        title: String,
-        body: String,
+        id: String,
+        #[serde(flatten)]
+        args: BTreeMap<String, String>,
         longtouch: bool,
     },
     TransactionAddress {
         amount: String,
         address: String,
+        self_transfer: bool,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        account: Option<String>,
     },
     TransactionFee {
         amount: String,
@@ -96,10 +100,9 @@ pub enum Screen {
         longtouch: bool,
     },
     Status {
-        body: String,
+        id: String,
     },
     Swap {
-        title: String,
         from: String,
         to: String,
     },
@@ -455,49 +458,21 @@ mod tests {
     }
 
     #[test]
-    fn test_test_vectors_high_fee_wording() {
+    fn test_test_vectors_high_fee() {
         let file = super::test_vectors();
         for (id, version, expected) in [
-            (
-                "high-fee-rounding",
-                "9.20.0",
-                Some("The fee is 18.1%\nthe send amount.\nProceed?"),
-            ),
-            (
-                "high-fee-rounding",
-                "9.26.0",
-                Some("The fee is 18.1%\nthe send amount.\nProceed?"),
-            ),
-            (
-                "high-fee-rounding",
-                "9.27.1",
-                Some("The fee is 18.1%\nthe send amount.\nProceed?"),
-            ),
-            (
-                "high-fee-rounding",
-                "9.27.2",
-                Some("Fee is 18.1%\nof the send amount.\nProceed?"),
-            ),
-            (
-                "high-fee-rounding",
-                "10.0.0",
-                Some("Fee is 18.1%\nof the send amount.\nProceed?"),
-            ),
+            ("high-fee-rounding", "9.20.0", Some(("18.1", "send_amount"))),
+            ("high-fee-rounding", "10.0.0", Some(("18.1", "send_amount"))),
             ("all-change-high-fee", "9.26.0", None),
             (
                 "all-change-high-fee",
                 "9.27.1",
-                Some("The fee is 70.0%\nof all inputs.\nProceed?"),
-            ),
-            (
-                "all-change-high-fee",
-                "9.27.2",
-                Some("Fee is 70.0%\nof all inputs.\nProceed?"),
+                Some(("70.0", "total_inputs")),
             ),
             (
                 "payment-request-owned-output",
                 "9.26.2",
-                Some("The fee is 50.0%\nthe send amount.\nProceed?"),
+                Some(("50.0", "send_amount")),
             ),
             ("payment-request-owned-output", "9.26.3", None),
         ] {
@@ -523,12 +498,12 @@ mod tests {
                 .iter()
                 .filter_map(|screen| match screen {
                     super::Screen::Confirm {
-                        title,
-                        body,
+                        id,
+                        args,
                         longtouch,
-                    } if title == "High fee" => {
+                    } if id == "high_fee" => {
                         assert!(longtouch);
-                        Some(body.as_str())
+                        Some((args["percent"].as_str(), args["basis"].as_str()))
                     }
                     _ => None,
                 })

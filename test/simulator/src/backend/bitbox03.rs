@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 
 mod hal;
+mod touch;
 
 use super::Geometry;
+use bitbox_hal::Hal;
 use bitbox_lvgl::{self as lvgl, LvDisplayRenderMode};
 use bitbox03::io::touchscreen::{TouchScreen, TouchScreenEvent};
 use femtovg::{Canvas, ImageFlags, ImageId, ImageSource, Paint, Path, renderer::OpenGl};
 use image::{DynamicImage, Rgba, RgbaImage};
+use std::cell::Cell;
 use std::ptr::NonNull;
 use std::rc::Rc;
 use std::sync::LazyLock;
+use std::time::Instant;
 use tracing::debug;
 use winit::{
     event::{ElementState, MouseButton, WindowEvent},
@@ -17,6 +21,7 @@ use winit::{
 };
 
 pub type SimulatorHal = hal::BitBox03;
+pub const PRODUCT: &str = "bitbox03";
 pub const NAME: &str = "BitBox03";
 pub const BG: &[u8] = include_bytes!("bitbox03/bg.png");
 pub const GEOMETRY: Geometry = Geometry {
@@ -103,8 +108,14 @@ impl FrameBuffer {
     }
 }
 
+thread_local! {
+    static TICKLESS_FRAME: Cell<Option<u64>> = const { Cell::new(None) };
+}
+
 extern "C" fn get_current_time_ms() -> u32 {
-    use std::time::Instant;
+    if let Some(frame) = TICKLESS_FRAME.get() {
+        return (frame * 1000 / u64::from(crate::core::TICKS_PER_SECOND)) as u32;
+    }
     static INIT: LazyLock<Instant> = LazyLock::new(|| Instant::now());
     INIT.elapsed().as_millis() as u32
 }
@@ -142,6 +153,7 @@ fn my_flush_cb(display: lvgl::LvDisplay, _area: &lvgl::LvArea, _px_map: *mut u8)
 pub struct Backend {
     framebuffer: Option<NonNull<FrameBuffer>>,
     touchscreen: Option<TouchScreen>,
+    touch_input: Option<touch::TouchInput>,
     touch_active: bool,
     touch_pos: Option<(i32, i32)>,
 }
@@ -151,12 +163,22 @@ impl Backend {
         Ok(SimulatorHal::new())
     }
 
-    pub fn init_display(
-        &mut self,
-        canvas: &mut Canvas<OpenGl>,
-        window: Rc<Window>,
-        hal: &mut SimulatorHal,
-    ) {
+    pub fn show_startup_screen() {
+        SimulatorHal::new().ui().show_welcome();
+    }
+
+    pub fn listen_for_input(&mut self, port: u16) -> std::io::Result<()> {
+        self.touch_input = Some(touch::TouchInput::bind(port)?);
+        Ok(())
+    }
+
+    pub fn input_fd(&self) -> Option<std::os::fd::RawFd> {
+        self.touch_input
+            .as_ref()
+            .and_then(touch::TouchInput::idle_fd)
+    }
+
+    fn init_lvgl() -> lvgl::LvDisplay {
         lvgl::system::init();
         lvgl::log::register_print_cb(|level, buf| {
             if let Ok(s) = buf.to_str() {
@@ -174,12 +196,41 @@ impl Backend {
         });
         lvgl::tick::set_cb(Some(get_current_time_ms));
 
+        lvgl::LvDisplay::new(SCREEN_WIDTH as i32, SCREEN_HEIGHT as i32).expect("create display")
+    }
+
+    fn init_ui(&mut self, hal: &mut SimulatorHal, disp: lvgl::LvDisplay) {
+        hal.init(disp);
+        self.touchscreen = Some(TouchScreen::new());
+    }
+
+    pub fn init_headless(&mut self, hal: &mut SimulatorHal, tickless: bool) {
+        if tickless {
+            TICKLESS_FRAME.set(Some(0));
+        }
+        let disp = Self::init_lvgl();
+        let buf = Box::leak(vec![Argb([0; 4]); SCREEN_PIXELS].into_boxed_slice());
+        disp.set_buffers(
+            buf,
+            None,
+            LvDisplayRenderMode::LV_DISPLAY_RENDER_MODE_DIRECT,
+        )
+        .expect("display set buffers");
+        disp.set_flush_cb(|_, _, _| {});
+        self.init_ui(hal, disp);
+    }
+
+    pub fn init_display(
+        &mut self,
+        canvas: &mut Canvas<OpenGl>,
+        window: Rc<Window>,
+        hal: &mut SimulatorHal,
+    ) {
+        let disp = Self::init_lvgl();
         let buf1 = Box::leak(vec![Argb([0, 0, 0, 0]); SCREEN_PIXELS].into_boxed_slice());
         let buf2 = Box::leak(vec![Argb([0, 0, 0, 0]); SCREEN_PIXELS].into_boxed_slice());
         let buf1_ptr = NonNull::new(buf1.as_mut_ptr()).unwrap();
         let buf2_ptr = NonNull::new(buf2.as_mut_ptr()).unwrap();
-        let disp = lvgl::LvDisplay::new(SCREEN_WIDTH as i32, SCREEN_HEIGHT as i32)
-            .expect("create display");
         disp.set_buffers(
             buf1,
             Some(buf2),
@@ -197,11 +248,7 @@ impl Backend {
         let framebuffer_ptr = NonNull::from(&mut *framebuffer);
         disp.set_user_data(Some(framebuffer));
 
-        hal.init(disp);
-
-        let touchscreen = TouchScreen::new();
-
-        self.touchscreen.replace(touchscreen);
+        self.init_ui(hal, disp);
         self.framebuffer.replace(framebuffer_ptr);
     }
 
@@ -279,8 +326,25 @@ impl Backend {
         }
     }
 
-    pub fn poll(&mut self, _canvas: &mut Canvas<OpenGl>, _window: &Window) {
+    pub fn process_screen(&mut self, _now: Instant) -> std::io::Result<()> {
+        if let (Some(input), Some(touchscreen)) = (&mut self.touch_input, &mut self.touchscreen) {
+            input.poll(|event| touchscreen.push(event))?;
+        }
+        // LVGL reads the touchscreen on a timer, even when frames run back to back.
+        if let Some(frame) = TICKLESS_FRAME.get() {
+            TICKLESS_FRAME.set(Some(frame + 1));
+        }
         lvgl::timer::handler();
+        Ok(())
+    }
+
+    pub fn poll(
+        &mut self,
+        now: Instant,
+        _canvas: &mut Canvas<OpenGl>,
+        _window: &Window,
+    ) -> std::io::Result<()> {
+        self.process_screen(now)
     }
 
     fn release_touch(&mut self) {

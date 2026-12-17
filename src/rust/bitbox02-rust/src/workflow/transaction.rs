@@ -7,6 +7,24 @@ use crate::i18n::I18n as _;
 
 use alloc::string::String;
 
+pub async fn confirmed(hal: &mut impl crate::hal::Hal) {
+    let body = crate::tr!(hal, "Transaction\nconfirmed");
+    let id = bitbox_hal::screen_id!("transaction_confirmed");
+    hal.ui().status_with_id(&body, true, id).await;
+}
+
+pub async fn canceled(hal: &mut impl crate::hal::Hal) {
+    let body = crate::tr!(hal, "Transaction\ncanceled");
+    let id = bitbox_hal::screen_id!("transaction_canceled");
+    hal.ui().status_with_id(&body, false, id).await;
+}
+
+pub async fn invalid_payment_request(hal: &mut impl crate::hal::Hal) {
+    let body = crate::tr!(hal, "Invalid\npayment request");
+    let id = bitbox_hal::screen_id!("invalid_payment_request");
+    hal.ui().status_with_id(&body, false, id).await;
+}
+
 fn format_percentage(p: f64) -> String {
     let scaled = p * 10.;
     let truncated = scaled as u64;
@@ -77,10 +95,18 @@ pub async fn verify_total_fee_maybe_warn_with_basis(
 
     if let Some(fee_percentage) = fee_percentage {
         let title = crate::tr!(hal, "High fee");
-        let warning_message =
-            fee_percentage_basis.warning_message(hal, &format_percentage(fee_percentage));
+        let percent = format_percentage(fee_percentage);
+        let warning_message = fee_percentage_basis.warning_message(hal, &percent);
         hal.ui()
             .confirm(&ConfirmParams {
+                id: bitbox_hal::screen_id!(
+                    "high_fee",
+                    percent = percent,
+                    basis = match fee_percentage_basis {
+                        FeePercentageBasis::SendAmount => "send_amount",
+                        FeePercentageBasis::TotalInputs => "total_inputs",
+                    }
+                ),
                 title: &title,
                 body: &warning_message,
                 longtouch: true,

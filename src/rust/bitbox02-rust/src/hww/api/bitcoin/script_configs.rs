@@ -33,21 +33,25 @@ pub struct ValidatedScriptConfigWithKeypath<'a> {
 impl ValidatedScriptConfigWithKeypath<'_> {
     /// Get a string representation of the account script config to show to the user when they send
     /// coins to an address belonging to the same keystore.
-    pub fn self_transfer_representation(&self, language: Language) -> Result<String, Error> {
+    pub fn self_transfer_representation(
+        &self,
+        language: Language,
+        address: &str,
+    ) -> Result<(String, bitbox_hal::ui::SelfTransfer), Error> {
         match self {
             ValidatedScriptConfigWithKeypath {
                 keypath,
                 config: ValidatedScriptConfig::SimpleType(_),
             } => {
                 let keypath_account_element = keypath.get(2).ok_or(Error::Generic)?;
-                Ok(bitbox_i18n::format!(
-                    language,
-                    "This BitBox (account #{})",
-                    &[&(keypath_account_element
-                        .checked_sub(HARDENED)
-                        .ok_or(Error::Generic)?
-                        + 1)
-                    .to_string()],
+                let account = (keypath_account_element
+                    .checked_sub(HARDENED)
+                    .ok_or(Error::Generic)?
+                    + 1)
+                .to_string();
+                Ok((
+                    bitbox_i18n::format!(language, "This BitBox (account #{})", &[&account]),
+                    bitbox_hal::ui::SelfTransfer::new(address, Some(&account)),
                 ))
             }
             ValidatedScriptConfigWithKeypath {
@@ -57,7 +61,10 @@ impl ValidatedScriptConfigWithKeypath<'_> {
             | ValidatedScriptConfigWithKeypath {
                 config: ValidatedScriptConfig::Policy { name, .. },
                 ..
-            } => Ok(bitbox_i18n::format!(language, "This BitBox - {}", &[name])),
+            } => Ok((
+                bitbox_i18n::format!(language, "This BitBox - {}", &[name]),
+                bitbox_hal::ui::SelfTransfer::new(address, Some(name)),
+            )),
         }
     }
 }
@@ -78,8 +85,9 @@ mod tests {
             };
             assert_eq!(
                 config
-                    .self_transfer_representation(Language::English)
-                    .unwrap(),
+                    .self_transfer_representation(Language::English, "address")
+                    .unwrap()
+                    .0,
                 "This BitBox (account #11)"
             )
         }
@@ -106,8 +114,9 @@ mod tests {
 
         assert_eq!(
             config
-                .self_transfer_representation(Language::English)
+                .self_transfer_representation(Language::English, "address")
                 .unwrap()
+                .0
                 .as_str(),
             "This BitBox - test multisig account name",
         )
@@ -155,8 +164,9 @@ mod tests {
 
         assert_eq!(
             config
-                .self_transfer_representation(Language::English)
+                .self_transfer_representation(Language::English, "address")
                 .unwrap()
+                .0
                 .as_str(),
             "This BitBox - test policy account name",
         )

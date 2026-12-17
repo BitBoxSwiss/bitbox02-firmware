@@ -235,11 +235,10 @@ jobs:
           - {target: firmware, product: bitbox02, edition: btc-only, embed-stage1: 'yes'}
           - {target: factorysetup, product: bitbox02, edition: multi}
           - {target: firmware, product: bitbox02, edition: multi, debug: 'yes'}
-          - {target: simulator, product: bitbox02, edition: multi}
-          - {target: simulator-graphical, product: bitbox02, edition: multi, debug: 'no'}
-          - {target: simulator-graphical, product: bitbox02nova, edition: btc-only, debug: 'no'}
-          - {target: simulator-graphical, product: bitbox03, edition: multi, debug: 'no'}
-          - {target: simulator-graphical, product: bitbox03, edition: multi, debug: 'yes'}
+          - {target: simulator, product: bitbox02, edition: multi, debug: 'no'}
+          - {target: simulator, product: bitbox02nova, edition: btc-only, debug: 'no'}
+          - {target: simulator, product: bitbox03, edition: multi, debug: 'no'}
+          - {target: simulator, product: bitbox03, edition: multi, debug: 'yes'}
           - {target: bootloader-stage0, product: bitbox03, edition: multi}
           - {target: bootloader-stage1, product: bitbox03, edition: multi}
           - {target: factorysetup, product: bitbox03, edition: multi}
@@ -279,7 +278,7 @@ jobs:
         run: ./.ci/check-unwanted-symbols
 
       - name: Print hashes
-        if: matrix.target != 'simulator-graphical'
+        if: matrix.target != 'simulator'
         run: |
           {
             for dir in build*/bin build-bitbox03-cargo/*/thumbv8m.main-none-eabihf/debug \
@@ -292,7 +291,7 @@ jobs:
           } | xargs -0 -r sha256sum
 
       - name: Upload artifact
-        if: github.event_name == 'push' && matrix.target != 'simulator-graphical' && !cancelled()
+        if: github.event_name == 'push' && matrix.target != 'simulator' && !cancelled()
         uses: actions/upload-artifact@v4
         with:
           name: ${{matrix.product}}${{ matrix.board && format('-{0}', matrix.board) || '' }}-${{matrix.edition}}-${{matrix.target}}${{ matrix.debug == 'yes' && '-debug' || '' }}-locked-${{ matrix.locked || 'no' }}-development-${{ matrix.development || 'yes' }}-embed-stage1-${{ matrix.embed-stage1 || 'no' }}-${{github.sha}}.bin
@@ -300,24 +299,43 @@ jobs:
             build*/bin/*.bin
             build*/bin/*.elf
             build*/bin/*.map
-            build*/bin/simulator*
             build-bitbox03-cargo/*/thumbv8m.main-none-eabihf/debug/bitbox03-*
             build-bitbox03-cargo/*/thumbv8m.main-none-eabihf/release/bitbox03-*
 
-      - name: Package graphical simulator
-        if: matrix.target == 'simulator-graphical'
+      - name: Test headless simulator
+        id: headless
+        if: matrix.target == 'simulator' && matrix.product == 'bitbox02' && matrix.edition == 'multi'
         run: |
-          simulator_dir=test/simulator-graphical/target/${{ matrix.debug == 'yes' && 'debug' || 'release' }}
-          "$simulator_dir/simulator-graphical" --help
-          sha256sum "$simulator_dir/simulator-graphical"
-          tar -czf simulator-graphical-linux-x86_64-${{ matrix.product }}-${{ matrix.edition }}-${{ matrix.debug == 'yes' && 'debug' || 'release' }}.tar.gz -C "$simulator_dir" simulator-graphical
+          PYTHONPATH=py/bitbox02 .venv/bin/python test/simulator/test_simulator.py --jobs 4
+          make simulator DEBUG=yes
+          PYTHONPATH=py/bitbox02 .venv/bin/python test/simulator/test_simulator.py --debug --jobs 4
+          cargo test --locked --manifest-path test/simulator/Cargo.toml -- --test-threads 1
+          simulator_version="$(test/simulator/target/release/simulator --version)"
+          cp test/simulator/target/release/simulator "$simulator_version"
+          echo "filename=$simulator_version" >> "$GITHUB_OUTPUT"
 
-      - name: Upload graphical simulator
-        if: matrix.target == 'simulator-graphical'
+      - name: Test headless BitBox03 simulator
+        if: matrix.target == 'simulator' && matrix.product == 'bitbox03'
+        run: >-
+          PYTHONPATH=py/bitbox02 .venv/bin/python test/simulator/test_simulator.py
+          ${{ matrix.debug == 'yes' && '--debug' || '' }} BitBox03Tests
+
+      - name: Package simulator
+        if: matrix.target == 'simulator'
+        run: |
+          simulator_dir=test/simulator/target/${{ matrix.debug == 'yes' && 'debug' || 'release' }}
+          "$simulator_dir/simulator" --help
+          sha256sum "$simulator_dir/simulator"
+          tar -czf simulator-linux-x86_64-${{ matrix.product }}-${{ matrix.edition }}-${{ matrix.debug == 'yes' && 'debug' || 'release' }}.tar.gz -C "$simulator_dir" simulator
+
+      - name: Upload simulator
+        if: matrix.target == 'simulator'
         uses: actions/upload-artifact@v4
         with:
-          name: simulator-graphical-linux-x86_64-${{ matrix.product }}-${{ matrix.edition }}-${{ matrix.debug == 'yes' && 'debug' || 'release' }}-${{ github.sha }}
-          path: simulator-graphical-linux-x86_64-${{ matrix.product }}-${{ matrix.edition }}-${{ matrix.debug == 'yes' && 'debug' || 'release' }}.tar.gz
+          name: simulator-linux-x86_64-${{ matrix.product }}-${{ matrix.edition }}-${{ matrix.debug == 'yes' && 'debug' || 'release' }}-${{ github.sha }}
+          path: |
+            simulator-linux-x86_64-${{ matrix.product }}-${{ matrix.edition }}-${{ matrix.debug == 'yes' && 'debug' || 'release' }}.tar.gz
+            ${{ steps.headless.outputs.filename }}
           if-no-files-found: error
 
   # Build simulators for macos aarch64
@@ -326,10 +344,9 @@ jobs:
       matrix:
         include:
           - {target: simulator, product: bitbox02, edition: multi, debug: 'no'}
-          - {target: simulator-graphical, product: bitbox02, edition: multi, debug: 'no'}
-          - {target: simulator-graphical, product: bitbox02nova, edition: btc-only, debug: 'no'}
-          - {target: simulator-graphical, product: bitbox03, edition: multi, debug: 'no'}
-          - {target: simulator-graphical, product: bitbox03, edition: multi, debug: 'yes'}
+          - {target: simulator, product: bitbox02nova, edition: btc-only, debug: 'no'}
+          - {target: simulator, product: bitbox03, edition: multi, debug: 'no'}
+          - {target: simulator, product: bitbox03, edition: multi, debug: 'yes'}
     runs-on: macos-15
     steps:
       - name: Clone the repo
@@ -362,32 +379,27 @@ jobs:
       - name: Build ${{ matrix.target }}
         run: make -j$(($(sysctl -n hw.ncpu)+1)) ${{ matrix.target }}
 
-      - name: Print hashes
-        if: matrix.target != 'simulator-graphical'
-        run: sha256sum build*/bin/*
-
-      - name: Upload artifact
-        if: github.event_name == 'push' && matrix.target != 'simulator-graphical' && !cancelled()
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{matrix.target}}-apple-aarch64-darwin-${{github.sha}}.bin
-          path: |
-            build*/bin/simulator*
-
-      - name: Package graphical simulator
-        if: matrix.target == 'simulator-graphical'
+      - name: Test headless simulator
+        if: matrix.target == 'simulator' && matrix.product == 'bitbox02' && matrix.edition == 'multi'
         run: |
-          simulator_dir=test/simulator-graphical/target/${{ matrix.debug == 'yes' && 'debug' || 'release' }}
-          "$simulator_dir/simulator-graphical" --help
-          sha256sum "$simulator_dir/simulator-graphical"
-          tar -czf simulator-graphical-macos-aarch64-${{ matrix.product }}-${{ matrix.edition }}-${{ matrix.debug == 'yes' && 'debug' || 'release' }}.tar.gz -C "$simulator_dir" simulator-graphical
+          PYTHONPATH=py/bitbox02 .venv/bin/python test/simulator/test_simulator.py --jobs 4
+          make simulator DEBUG=yes
+          PYTHONPATH=py/bitbox02 .venv/bin/python test/simulator/test_simulator.py --debug --jobs 4
 
-      - name: Upload graphical simulator
-        if: matrix.target == 'simulator-graphical'
+      - name: Package simulator
+        if: matrix.target == 'simulator'
+        run: |
+          simulator_dir=test/simulator/target/${{ matrix.debug == 'yes' && 'debug' || 'release' }}
+          "$simulator_dir/simulator" --help
+          sha256sum "$simulator_dir/simulator"
+          tar -czf simulator-macos-aarch64-${{ matrix.product }}-${{ matrix.edition }}-${{ matrix.debug == 'yes' && 'debug' || 'release' }}.tar.gz -C "$simulator_dir" simulator
+
+      - name: Upload simulator
+        if: matrix.target == 'simulator'
         uses: actions/upload-artifact@v4
         with:
-          name: simulator-graphical-macos-aarch64-${{ matrix.product }}-${{ matrix.edition }}-${{ matrix.debug == 'yes' && 'debug' || 'release' }}-${{ github.sha }}
-          path: simulator-graphical-macos-aarch64-${{ matrix.product }}-${{ matrix.edition }}-${{ matrix.debug == 'yes' && 'debug' || 'release' }}.tar.gz
+          name: simulator-macos-aarch64-${{ matrix.product }}-${{ matrix.edition }}-${{ matrix.debug == 'yes' && 'debug' || 'release' }}-${{ github.sha }}
+          path: simulator-macos-aarch64-${{ matrix.product }}-${{ matrix.edition }}-${{ matrix.debug == 'yes' && 'debug' || 'release' }}.tar.gz
           if-no-files-found: error
 
   doc:

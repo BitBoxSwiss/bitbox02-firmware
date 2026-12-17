@@ -15,4 +15,11 @@
  */
 component_t* orientation_arrows_create(void (*done_callback)(bool, void*), void* cb_param);
 
+#ifdef TESTING
+void orientation_arrows_configure_simulator(
+    component_t* component,
+    bool skip_animation,
+    void (*on_ready)(void));
+#endif
+
 #endif

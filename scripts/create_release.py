@@ -22,7 +22,6 @@ REPOSITORY = "BitBoxSwiss/bitbox02-firmware"
 REPOSITORY_URL = f"https://github.com/{REPOSITORY}"
 
 VERSION_PATTERN = re.compile(r"v?(\d+\.\d+\.\d+)\Z")
-SIMULATOR_ASSET_PATTERN = "bitbox02-multi-{version}-simulator1.0.0-linux-amd64"
 
 FIRMWARE_RELEASE_TEMPLATE = Template(
     """**Release notes:**
@@ -249,9 +248,19 @@ def discover_assets(
     if not resolved_input_dir.is_dir():
         raise ReleaseError(f"Input path is not a directory: {resolved_input_dir}")
 
-    simulator = resolved_input_dir / SIMULATOR_ASSET_PATTERN.format(version=version)
-    if not simulator.exists():
-        raise ReleaseError(f"Required simulator asset is missing: {simulator}")
+    simulator_pattern = re.compile(
+        rf"bitbox02-multi-{re.escape(version)}-simulator\d+\.\d+\.\d+-linux-amd64"
+    )
+    simulators = [
+        path for path in resolved_input_dir.iterdir() if simulator_pattern.fullmatch(path.name)
+    ]
+    if not simulators:
+        raise ReleaseError(
+            f"Required simulator asset for {version} is missing in {resolved_input_dir}"
+        )
+    if len(simulators) > 1:
+        raise ReleaseError(f"Multiple simulator assets for {version} in {resolved_input_dir}")
+    simulator = simulators[0]
     if not simulator.is_file():
         raise ReleaseError(f"Simulator asset is not a regular file: {simulator}")
 

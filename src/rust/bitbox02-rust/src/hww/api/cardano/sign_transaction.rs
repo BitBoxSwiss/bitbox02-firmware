@@ -321,8 +321,7 @@ async fn _process(
         .await?;
     }
 
-    let status = crate::tr!(hal, "Transaction\nconfirmed");
-    hal.ui().status(&status, true).await;
+    transaction::confirmed(hal).await;
 
     let tx_body_hash: [u8; 32] = {
         let mut hasher = Blake2b::new(32);
@@ -353,8 +352,7 @@ pub async fn process(
 ) -> Result<Response, Error> {
     let result = _process(hal, request).await;
     if let Err(Error::UserAbort) = result {
-        let status = crate::tr!(hal, "Transaction\ncanceled");
-        hal.ui().status(&status, false).await;
+        transaction::canceled(hal).await;
     }
     result
 }

@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
+mod hal;
+mod input;
+
 use std::collections::VecDeque;
 use std::rc::Rc;
 use std::sync::{
     LazyLock, Mutex,
     atomic::{AtomicBool, Ordering},
 };
+use std::time::Instant;
 
 use bitbox_hal::{Eeprom, Hal};
 use bitbox02::ui::ugui::UG_COLOR;
@@ -15,12 +19,18 @@ use tracing::{debug, info};
 use winit::{event::WindowEvent, window::Window};
 
 use super::Geometry;
+use input::Input;
 
 // Explicitly link library for its C exports
 extern crate bitbox02_rust_c;
 
-pub type SimulatorHal = bitbox02::hal::BitBox02Hal<bitbox_platform_host::timer::HostTimer>;
+pub use hal::SimulatorHal;
 
+pub const PRODUCT: &str = if cfg!(feature = "product-bitbox02nova") {
+    "bitbox02nova"
+} else {
+    "bitbox02"
+};
 pub const NAME: &str = if cfg!(feature = "product-bitbox02nova") {
     "BitBox02 Nova"
 } else {
@@ -173,6 +183,7 @@ fn emit_slider_event(slider: &mut Slider, updated: SliderUpdate, slider_source: 
 #[derive(Default)]
 pub struct Backend {
     screen: Option<ImageId>,
+    input: Option<Input>,
     slider_top: Slider,
     slider_bottom: Slider,
     pinch: bool,
@@ -187,18 +198,35 @@ impl Backend {
         if !bitbox02::sd::format() {
             return Err("SD card setup failed".into());
         }
-        info!("Sd card setup: success");
+        info!("Sd card setup success");
         bitbox02::testing::mock_memory();
         if cfg!(feature = "product-bitbox02nova") {
             assert!(bitbox02::memory::fake_nova());
         } else {
             bitbox02::memory::fake_bitbox02();
         }
-        info!("Memory setup: success");
-        let mut hal = SimulatorHal::new();
+        info!("Memory setup success");
+        let mut hal = SimulatorHal::default();
         hal.eeprom().setup();
         hal.eeprom().init();
         Ok(hal)
+    }
+
+    pub fn show_startup_screen() {
+        bitbox02::ui::screen_process_waiting_switch_to_lockscreen();
+    }
+
+    pub fn listen_for_input(&mut self, port: u16) -> std::io::Result<()> {
+        self.input = Some(Input::bind(port)?);
+        Ok(())
+    }
+
+    pub fn input_fd(&self) -> Option<std::os::fd::RawFd> {
+        self.input.as_ref().and_then(Input::idle_fd)
+    }
+
+    pub fn init_headless(&mut self, _hal: &mut SimulatorHal, tickless: bool) {
+        bitbox02::ui::set_tickless(tickless);
     }
 
     pub fn init_display(
@@ -348,8 +376,25 @@ impl Backend {
         }
     }
 
-    pub fn poll(&mut self, canvas: &mut Canvas<OpenGl>, window: &Window) {
+    pub fn process_screen(&mut self, now: Instant) -> std::io::Result<()> {
+        if let Some(input) = &mut self.input {
+            input.poll(now)?;
+        }
+        if bitbox02::ui::is_tickless() {
+            // The screensaver counts loop iterations, which have no wall-clock duration here.
+            bitbox02::screen_saver::screen_saver_disable();
+        }
         bitbox02::screen::process(bitbox02_rust::async_usb::is_processing_request());
+        Ok(())
+    }
+
+    pub fn poll(
+        &mut self,
+        now: Instant,
+        canvas: &mut Canvas<OpenGl>,
+        window: &Window,
+    ) -> std::io::Result<()> {
+        self.process_screen(now)?;
         // TODO: We should only update texture and redraw in case screen actually changed.
         // Update opengl texture from "screen_process"
         let screen_fb = &*SCREEN_FB.lock().unwrap();
@@ -362,5 +407,6 @@ impl Backend {
             )
             .unwrap();
         window.request_redraw();
+        Ok(())
     }
 }

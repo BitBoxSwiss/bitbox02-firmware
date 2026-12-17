@@ -21,7 +21,7 @@ board-stm32u5a9j-dk = [
     "dep:bitbox-board-stm32u5a9j-dk",
     "dep:bitbox-board-stm32u5a9j-dk-build",
 ]
-rtt = ["bitbox-debug/rtt"]
+rtt = ["bitbox-debug/rtt", "bitbox-hal/rtt"]
 
 [dependencies]
 bitbox-board-testboard = { path = "../../bitbox-board-testboard", optional = true }

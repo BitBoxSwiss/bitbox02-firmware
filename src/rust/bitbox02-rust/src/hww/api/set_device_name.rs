@@ -14,8 +14,8 @@ pub async fn process(
     pb::SetDeviceNameRequest { name }: &pb::SetDeviceNameRequest,
 ) -> Result<Response, Error> {
     // Simulator-only: a sentinel name shows the navigation-button demo screen instead of setting a
-    // name. Gated behind `simulator-graphical` so it cannot reach production firmware.
-    #[cfg(feature = "simulator-graphical")]
+    // name. Gated behind `simulator` so it cannot reach production firmware.
+    #[cfg(feature = "simulator")]
     if name == "__demo_nav__" {
         hal.ui().show_demo_nav_buttons().await;
         return Ok(Response::Success(pb::Success {}));

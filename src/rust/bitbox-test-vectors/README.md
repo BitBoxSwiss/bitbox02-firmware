@@ -19,9 +19,18 @@ expectation whose `min_version` is the first firmware containing the change. Do 
 existing open-ended range in a way that changes the expected behavior of historical firmware.
 After changing the Rust constructors, regenerate the canonical JSON as described below.
 
-Explicit derivation paths use canonical `m/...` strings rather than protocol-level integer arrays.
-Status screens store the full message in `body`, including line breaks. For older simulators
-that label this message `TITLE`, read all lines of that field into `body`.
+Explicit derivation paths use canonical `m/...` strings.
+Screen expectations use stable identifiers and transaction data. Compare `confirm` and
+`status` by `id` and the fields for that ID. For example, `high_fee` carries `percent` and
+`basis`, and `locktime` carries the consensus value as a decimal string. A `swap` is
+identified by its type and carries `from` and `to`. For `transaction_address`, compare
+the address without a translated prefix, the boolean `self_transfer`, and the account
+number or name when present. Memo contents, account names and OP_RETURN data come
+from the transaction or registration and must still match exactly.
+
+The simulator also emits localized text for inspection. Wording and line wrapping
+alone do not require new version ranges. Clients testing older simulators without
+IDs need to normalize their transcripts to this schema before comparison.
 Confirm and transaction-fee screens include their `longtouch` requirement. Client simulators whose
 stdout protocol omits that flag compare the remaining observable screen fields.
 `expected_signatures` describes the signature slots newly inserted by the signer, not the complete

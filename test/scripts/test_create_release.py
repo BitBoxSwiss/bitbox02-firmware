@@ -120,7 +120,7 @@ class AssetTests(unittest.TestCase):
         version = "v9.26.6"
         with tempfile.TemporaryDirectory() as temp_dir:
             directory = Path(temp_dir)
-            simulator = directory / CREATE_RELEASE.SIMULATOR_ASSET_PATTERN.format(version=version)
+            simulator = directory / f"bitbox02-multi-{version}-simulator1.0.0-linux-amd64"
             simulator.touch()
             selected_products = (CREATE_RELEASE.PRODUCTS[0], CREATE_RELEASE.PRODUCTS[3])
             for product in selected_products:
@@ -142,8 +142,10 @@ class AssetTests(unittest.TestCase):
         version = "v9.26.6"
         with tempfile.TemporaryDirectory() as temp_dir:
             directory = Path(temp_dir)
-            simulator = directory / CREATE_RELEASE.SIMULATOR_ASSET_PATTERN.format(version=version)
+            simulator = directory / f"bitbox02-multi-{version}-simulator2.3.4-linux-amd64"
             simulator.touch()
+            (directory / "bitbox02-multi-v9.26.5-simulator2.3.4-linux-amd64").touch()
+            (directory / f"bitbox02-multi-{version}-simulator-bad-linux-amd64").touch()
 
             actual_simulator, firmware_assets = CREATE_RELEASE.discover_assets(directory, version)
 
@@ -155,6 +157,14 @@ class AssetTests(unittest.TestCase):
             CREATE_RELEASE.ReleaseError
         ):
             CREATE_RELEASE.discover_assets(Path(temp_dir), "v9.26.6")
+
+    def test_discover_assets_rejects_multiple_simulators(self) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            directory = Path(temp_dir)
+            for version in ("1.2.3", "2.0.0"):
+                (directory / f"bitbox02-multi-v9.26.6-simulator{version}-linux-amd64").touch()
+            with self.assertRaisesRegex(CREATE_RELEASE.ReleaseError, "Multiple simulator assets"):
+                CREATE_RELEASE.discover_assets(directory, "v9.26.6")
 
     def test_calculate_sighash_for_every_product(self) -> None:
         firmware = b"test firmware payload"
@@ -305,7 +315,7 @@ class GithubWorkflowTests(unittest.TestCase):
         fetch_tagged_changelog.return_value = "### v9.26.6\n- Release change\n"
         with tempfile.TemporaryDirectory() as temp_dir:
             directory = Path(temp_dir)
-            simulator = directory / CREATE_RELEASE.SIMULATOR_ASSET_PATTERN.format(version="v9.26.6")
+            simulator = directory / "bitbox02-multi-v9.26.6-simulator1.2.3-linux-amd64"
             simulator.touch()
             product = CREATE_RELEASE.PRODUCTS[2]
             firmware = directory / product.asset_name("v9.26.6")

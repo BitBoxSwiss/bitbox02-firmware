@@ -85,11 +85,24 @@ impl Visit for ScreenFields {
                 "menu_item" => Some(&["text"]),
                 "show_mnemonic" => Some(&["words"]),
                 "quiz_mnemonic_word" => Some(&["choices"]),
-                "confirm" => Some(&["title", "body"]),
-                "recipient" => Some(&["recipient", "amount"]),
+                "confirm" => Some(&[
+                    "id",
+                    "title",
+                    "body",
+                    "value",
+                    "index",
+                    "count",
+                    "role",
+                    "coin",
+                    "threshold",
+                    "encoding",
+                    "percent",
+                    "basis",
+                ]),
+                "recipient" => Some(&["recipient", "amount", "self_transfer", "account"]),
                 "total_fee" => Some(&["total", "fee"]),
                 "swap" => Some(&["title", "from", "to"]),
-                "status" => Some(&["body", "success"]),
+                "status" => Some(&["id", "body", "success"]),
                 _ => None,
             };
             self.prompt.orientation = value == "orientation_ready";
@@ -208,7 +221,7 @@ mod tests {
             assert!(Action::Accept {}.take_prompt().is_none());
 
             log::total_fee("1 ETH", "0 ETH", true);
-            log::status("Cancelled", false);
+            log::status("Cancelled", false, &Default::default());
             assert!(Action::Reject {}.take_prompt().is_none());
         });
     }

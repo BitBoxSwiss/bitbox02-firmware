@@ -65,8 +65,7 @@ impl<Timer: bitbox_hal::timer::Timer> hal::ui::Ui for BitBox03Ui<Timer> {
         params: &bitbox_hal::ui::ConfirmParams<'_>,
     ) -> Result<(), bitbox_hal::ui::UserAbort> {
         log_screen!(confirm(params));
-        self.with_result_screen(|responder| confirm::build_confirm_screen(params, responder))
-            .await
+        self.show_confirmation(params).await
     }
 
     async fn show_demo_nav_buttons(&mut self) {
@@ -85,7 +84,8 @@ impl<Timer: bitbox_hal::timer::Timer> hal::ui::Ui for BitBox03Ui<Timer> {
         to: &str,
     ) -> Result<(), bitbox_hal::ui::UserAbort> {
         let body = format!("from\n{from}\n\nto\n{to}");
-        self.confirm(&bitbox_hal::ui::ConfirmParams {
+        log_screen!(swap(title, from, to));
+        self.show_confirmation(&bitbox_hal::ui::ConfirmParams {
             title,
             body: &body,
             ..Default::default()
@@ -93,13 +93,15 @@ impl<Timer: bitbox_hal::timer::Timer> hal::ui::Ui for BitBox03Ui<Timer> {
         .await
     }
 
-    async fn verify_recipient(
+    async fn verify_recipient_with_transfer(
         &mut self,
         recipient: &str,
         amount: &str,
+        _transfer: hal::ui::SelfTransfer,
     ) -> Result<(), bitbox_hal::ui::UserAbort> {
         let body = format!("{amount}\n\n{recipient}");
-        self.confirm(&bitbox_hal::ui::ConfirmParams {
+        log_screen!(recipient(recipient, amount, &_transfer));
+        self.show_confirmation(&bitbox_hal::ui::ConfirmParams {
             title: "Send",
             body: &body,
             accept_is_nextarrow: true,
@@ -115,7 +117,8 @@ impl<Timer: bitbox_hal::timer::Timer> hal::ui::Ui for BitBox03Ui<Timer> {
         longtouch: bool,
     ) -> Result<(), bitbox_hal::ui::UserAbort> {
         let body = format!("Total amount\n{total}\n\nFee\n{fee}");
-        self.confirm(&bitbox_hal::ui::ConfirmParams {
+        log_screen!(total_fee(total, fee, longtouch));
+        self.show_confirmation(&bitbox_hal::ui::ConfirmParams {
             title: "Transaction",
             body: &body,
             longtouch,
@@ -124,8 +127,13 @@ impl<Timer: bitbox_hal::timer::Timer> hal::ui::Ui for BitBox03Ui<Timer> {
         .await
     }
 
-    async fn status(&mut self, body: &str, status_success: bool) {
-        log_screen!(status(body, status_success));
+    async fn status_with_id(
+        &mut self,
+        body: &str,
+        status_success: bool,
+        _id: bitbox_hal::ui::ScreenId,
+    ) {
+        log_screen!(status(body, status_success, &_id));
         let screen = status::build_status_screen(body, status_success);
         let _screen = self.push_guard(screen);
         Timer::delay_for(Duration::from_millis(2000)).await;
@@ -413,6 +421,14 @@ impl<Timer> BitBox03Ui<Timer> {
             display.screen_load(screen);
             unsafe { current.delete() };
         }
+    }
+
+    async fn show_confirmation(
+        &mut self,
+        params: &hal::ui::ConfirmParams<'_>,
+    ) -> Result<(), hal::ui::UserAbort> {
+        self.with_result_screen(|responder| confirm::build_confirm_screen(params, responder))
+            .await
     }
 
     fn push_guard(&mut self, screen: LvObj) -> ScreenGuard<'_, Timer> {

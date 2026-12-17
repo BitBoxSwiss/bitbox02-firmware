@@ -43,6 +43,25 @@ pub async fn verify(
     msg: &[u8],
     is_final: bool,
 ) -> Result<(), Error> {
+    verify_with_id(
+        hal,
+        Default::default(),
+        title_long,
+        title_short,
+        msg,
+        is_final,
+    )
+    .await
+}
+
+pub async fn verify_with_id(
+    hal: &mut impl crate::hal::Hal,
+    id: bitbox_hal::ui::ScreenId,
+    title_long: &str,
+    title_short: &str,
+    msg: &[u8],
+    is_final: bool,
+) -> Result<(), Error> {
     let is_displayable = {
         let ui = hal.ui();
         is_displayable_with_default_font(&*ui, msg)
@@ -70,6 +89,7 @@ pub async fn verify(
                 )
             };
             let params = ConfirmParams {
+                id: id.message_page(page, "text", i + 1, pages.len()),
                 title: &title,
                 body: page,
                 scrollable: true,
@@ -89,6 +109,7 @@ pub async fn verify(
         };
         let title = crate::tr_format!(hal, "{}\ndata (hex)", &[title_base]);
         let params = ConfirmParams {
+            id: id.message_page(&body, "hex", 1, 1),
             title: &title,
             body: &body,
             scrollable: true,

@@ -1076,8 +1076,7 @@ async fn _process(
                         return Err(Error::Disabled);
                     }
                     Err(_) => {
-                        let status = crate::tr!(hal, "Invalid\npayment request");
-                        hal.ui().status(&status, false).await;
+                        transaction::invalid_payment_request(hal).await;
                         return Err(Error::InvalidInput);
                     }
                 }
@@ -1085,8 +1084,9 @@ async fn _process(
                 payment_request_seen = true;
             } else if output_type == pb::BtcOutputType::OpReturn {
                 // OP_RETURN value was validated to be 0 above, so we don't need to show the amount.
-                crate::workflow::verify_message::verify(
+                crate::workflow::verify_message::verify_with_id(
                     hal,
+                    bitbox_hal::screen_id!("op_return"),
                     "OP_RETURN",
                     "OP_RETURN",
                     &tx_output.payload,
@@ -1096,35 +1096,36 @@ async fn _process(
             } else {
                 // When sending coins back to the same account (non-change), or another account of
                 // the same keystore (change or non-change), we show a prefix to let the user know.
-                let prefix: Option<String> = if tx_output.ours {
-                    if let Some(output_script_config_index) = tx_output.output_script_config_index {
+                let address = util::strings::format_address(&address()?);
+                let (recipient, transfer) = if tx_output.ours {
+                    let (prefix, transfer) = if let Some(output_script_config_index) =
+                        tx_output.output_script_config_index
+                    {
                         // Any address belonging to any account of the same keystore.
-                        let output_script_config = validated_output_script_configs
+                        validated_output_script_configs
                             .get(output_script_config_index as usize)
-                            .ok_or(Error::InvalidInput)?;
-                        Some(
-                            output_script_config
-                                .self_transfer_representation(hal.memory().get_device_language())?,
-                        )
+                            .ok_or(Error::InvalidInput)?
+                            .self_transfer_representation(
+                                hal.memory().get_device_language(),
+                                &address,
+                            )?
                     } else {
                         // Non-change output of the same account.
-                        Some(crate::tr!(hal, "This BitBox (same account)").into_owned())
-                    }
+                        (
+                            crate::tr!(hal, "This BitBox (same account)").into_owned(),
+                            bitbox_hal::ui::SelfTransfer::new(&address, None),
+                        )
+                    };
+                    (format!("{prefix}: {address}"), transfer)
                 } else {
                     // Regular outgoing payment, no prefix.
-                    None
-                };
-
-                let address_formatted = util::strings::format_address(&address()?);
-                let recipient = if let Some(prefix) = prefix {
-                    format!("{}: {}", prefix, address_formatted)
-                } else {
-                    address_formatted
+                    (address, Default::default())
                 };
                 hal.ui()
-                    .verify_recipient(
+                    .verify_recipient_with_transfer(
                         &recipient,
                         &format_amount(coin_params, format_unit, tx_output.value)?,
+                        transfer,
                     )
                     .await?;
             }
@@ -1159,6 +1160,7 @@ async fn _process(
         );
         hal.ui()
             .confirm(&ConfirmParams {
+                id: bitbox_hal::screen_id!("multiple_change_outputs", count = num_changes),
                 title: &title,
                 body: &body,
                 accept_is_nextarrow: true,
@@ -1173,6 +1175,7 @@ async fn _process(
         let body = format_locktime(hal, request.locktime)?;
         hal.ui()
             .confirm(&ConfirmParams {
+                id: bitbox_hal::screen_id!("locktime", value = request.locktime),
                 body: &body,
                 accept_is_nextarrow: true,
                 ..Default::default()
@@ -1211,8 +1214,7 @@ async fn _process(
         fee_percentage_basis,
     )
     .await?;
-    let status = crate::tr!(hal, "Transaction\nconfirmed");
-    hal.ui().status(&status, true).await;
+    transaction::confirmed(hal).await;
 
     let hash_outputs = hasher_outputs.finalize();
 
@@ -1391,8 +1393,7 @@ pub async fn process(
 ) -> Result<Response, Error> {
     let result = _process(hal, request).await;
     if let Err(Error::UserAbort) = result {
-        let status = crate::tr!(hal, "Transaction\ncanceled");
-        hal.ui().status(&status, false).await;
+        transaction::canceled(hal).await;
     }
     result
 }

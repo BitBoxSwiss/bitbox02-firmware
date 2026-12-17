@@ -173,6 +173,10 @@ pub async fn user_verify(
                     crate::tr_format!(hal, "Memo from: {}", &[&payment_request.recipient_name]);
                 hal.ui()
                     .confirm(&ConfirmParams {
+                        id: bitbox_hal::screen_id!(
+                            "memo_from",
+                            value = payment_request.recipient_name
+                        ),
                         title: "",
                         body: &body,
                         scrollable: true,
@@ -182,8 +186,15 @@ pub async fn user_verify(
                     .await?;
                 let title = crate::tr!(hal, "Memo");
                 let accept = crate::tr!(hal, "Memo");
-                verify_message::verify(hal, &title, &accept, text_memo.note.as_bytes(), false)
-                    .await?;
+                verify_message::verify_with_id(
+                    hal,
+                    bitbox_hal::screen_id!("memo"),
+                    &title,
+                    &accept,
+                    text_memo.note.as_bytes(),
+                    false,
+                )
+                .await?;
             }
             Memo {
                 memo: Some(memo::Memo::CoinPurchaseMemo(coin_purchase_memo)),

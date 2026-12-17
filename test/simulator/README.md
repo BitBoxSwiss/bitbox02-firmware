@@ -92,12 +92,19 @@ and avoid relying on the exact wording of prompts.
 For example, a BitBox02 transaction review can end with these events.
 
 ```jsonl
-{"level":"INFO","screen":"recipient","recipient":"Test Merchant","amount":"1 ETH","actions":["accept","reject"]}
+{"level":"INFO","screen":"recipient","recipient":"Test Merchant","amount":"1 ETH","self_transfer":false,"actions":["accept","reject"]}
 {"level":"INFO","screen":"total_fee","total":"1.000126 ETH","fee":"0.000126 ETH","actions":["accept","reject"]}
-{"level":"INFO","screen":"status","body":"Transaction\nconfirmed","success":true}
+{"level":"INFO","screen":"status","id":"transaction_confirmed","body":"Transaction\nconfirmed","success":true}
 ```
 
-Swap prompts include the displayed `title` and both amounts in `from` and `to`.
+Transaction confirmations and statuses used by the Bitcoin vectors include a
+language-independent `id`. Use the ID and its data fields for assertions. For example,
+a `high_fee` confirmation includes `percent` and `basis`. Other prompts may omit `id`.
+
+Recipient events use a boolean `self_transfer` and keep the address separate from
+the translated ownership label. When the device identifies a specific account,
+`account` contains its one-based number or registered name. Swap prompts include
+the displayed `title` and both amounts in `from` and `to`.
 
 Capture the stream directly from the executable for CI.
 

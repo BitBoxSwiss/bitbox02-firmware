@@ -182,14 +182,19 @@ impl<Timer: bitbox_hal::timer::Timer> Ui for BitBox02Ui<Timer> {
     }
 
     #[inline(always)]
-    async fn verify_recipient(&mut self, recipient: &str, amount: &str) -> Result<(), UserAbort> {
+    async fn verify_recipient_with_transfer(
+        &mut self,
+        recipient: &str,
+        amount: &str,
+        _transfer: bitbox_hal::ui::SelfTransfer,
+    ) -> Result<(), UserAbort> {
         if !crate::ui::transaction_amount_fits(amount) {
             let title = bitbox_i18n::tr!(crate::memory::get_device_language(), "Amount");
             self.review_value(&title, amount, false).await?;
             let title = bitbox_i18n::tr!(crate::memory::get_device_language(), "Recipient");
             return self.review_value(&title, recipient, false).await;
         }
-        log_screen!(recipient(recipient, amount));
+        log_screen!(recipient(recipient, amount, &_transfer));
         match crate::ui::confirm_transaction_address(amount, recipient).await {
             crate::ui::ConfirmResponse::Approved => Ok(()),
             crate::ui::ConfirmResponse::Cancelled => Err(UserAbort),
@@ -217,8 +222,13 @@ impl<Timer: bitbox_hal::timer::Timer> Ui for BitBox02Ui<Timer> {
     }
 
     #[inline(always)]
-    async fn status(&mut self, body: &str, status_success: bool) {
-        log_screen!(status(body, status_success));
+    async fn status_with_id(
+        &mut self,
+        body: &str,
+        status_success: bool,
+        _id: bitbox_hal::ui::ScreenId,
+    ) {
+        log_screen!(status(body, status_success, &_id));
         let mut component = crate::ui::status_create(body, status_success);
         component.screen_stack_push();
         Timer::delay_for(Duration::from_millis(2000)).await;
@@ -412,6 +422,7 @@ mod tests {
         ];
         for (kind, expected_font) in kinds {
             let input = ConfirmParams {
+                id: Default::default(),
                 title: "title",
                 title_autowrap: true,
                 body: "body",

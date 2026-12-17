@@ -197,8 +197,7 @@ async fn verify_payment_request_recipient(
     {
         Ok(()) => Ok(()),
         Err(_) => {
-            let status = crate::tr!(hal, "Invalid\npayment request");
-            hal.ui().status(&status, false).await;
+            transaction::invalid_payment_request(hal).await;
             Err(Error::InvalidInput)
         }
     }
@@ -658,8 +657,7 @@ pub async fn _process(
         precomputed_standard_hash =
             verify_standard_transaction(hal, request, &params, payment_request).await?;
     }
-    let status = crate::tr!(hal, "Transaction\nconfirmed");
-    hal.ui().status(&status, true).await;
+    transaction::confirmed(hal).await;
 
     let hash: [u8; 32] = match precomputed_standard_hash {
         Some(hash) => hash,
@@ -716,8 +714,7 @@ pub async fn process(
 ) -> Result<Response, Error> {
     let result = _process(hal, request).await;
     if let Err(Error::UserAbort) = result {
-        let status = crate::tr!(hal, "Transaction\ncanceled");
-        hal.ui().status(&status, false).await;
+        transaction::canceled(hal).await;
     }
     result
 }

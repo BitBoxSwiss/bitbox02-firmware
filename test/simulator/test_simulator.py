@@ -331,17 +331,56 @@ class SimulatorTests(SimulatorTestCase):
             self.assertEqual(event["level"], "INFO")
             self.assertIsInstance(event["screen"], str)
         self.assertIn(
-            ("Test Merchant", "1 ETH"),
-            [(e["recipient"], e["amount"]) for e in events if e["screen"] == "recipient"],
+            ("Test Merchant", "1 ETH", False),
+            [
+                (e["recipient"], e["amount"], e["self_transfer"])
+                for e in events
+                if e["screen"] == "recipient"
+            ],
         )
         self.assertIn(
             ("1.000126 ETH", "0.000126 ETH"),
             [(e["total"], e["fee"]) for e in events if e["screen"] == "total_fee"],
         )
-        self.assertIn(
-            ("Transaction\nconfirmed", True),
-            [(e["body"], e["success"]) for e in events if e["screen"] == "status"],
+        status = next(e for e in events if e.get("id") == "transaction_confirmed")
+        self.assertEqual(status["screen"], "status")
+        self.assertIs(status["success"], True)
+        self.assertTrue(status["body"])
+
+    def test_self_transfer(self):
+        if LEGACY:
+            self.skipTest("C simulator does not emit JSON Lines")
+        simulator, api = self.initialized_wallet()
+        account = [0x80000056, 0x80000000, 0x80000000]
+        config = btc_pb2.BTCScriptConfigWithKeypath(
+            script_config=btc_pb2.BTCScriptConfig(simple_type=btc_pb2.BTCScriptConfig.P2TR),
+            keypath=account,
         )
+        api.btc_sign(
+            btc_pb2.BTC,
+            [config],
+            [
+                {
+                    "prev_out_hash": b"\x11" * 32,
+                    "prev_out_index": 0,
+                    "prev_out_value": 100_000_000,
+                    "sequence": 0xFFFFFFFE,
+                    "keypath": account + [0, 0],
+                    "script_config_index": 0,
+                    "prev_tx": None,
+                }
+            ],
+            [bitbox02.BTCOutputInternal(account + [0, 1], 80_000_000, 0)],
+            locktime=10,
+        )
+        events = [json.loads(line) for line in simulator.stop().splitlines()]
+        recipient = next(e for e in events if e["screen"] == "recipient")
+        self.assertIs(recipient["self_transfer"], True)
+        self.assertTrue(recipient["recipient"].startswith("bc1p"))
+        confirms = {e["id"]: e for e in events if e["screen"] == "confirm" and "id" in e}
+        self.assertEqual(confirms["locktime"]["value"], "10")
+        self.assertEqual(confirms["high_fee"]["percent"], "25.0")
+        self.assertEqual(confirms["high_fee"]["basis"], "send_amount")
 
     def test_quiet(self):
         if LEGACY:

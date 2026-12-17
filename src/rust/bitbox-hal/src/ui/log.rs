@@ -15,9 +15,9 @@ macro_rules! log_screen {
 pub const TARGET: &str = "simulator::screen";
 
 macro_rules! screen {
-    ($name:expr $(, $field:ident)*) => {
+    ($name:expr $(, $field:ident)* $(; $($key:ident = $value:expr),* $(,)?)?) => {
         #[cfg(feature = "simulator")]
-        tracing::info!(target: TARGET, screen = $name $(, $field)*);
+        tracing::info!(target: TARGET, screen = $name $(, $field)* $($(, $key = $value)*)?);
         #[cfg(not(feature = "simulator"))]
         rtt_target::rprintln!(
             concat!("INFO screen={}" $(, " ", stringify!($field), "={}")*),
@@ -44,6 +44,8 @@ pub fn confirm(params: &ConfirmParams<'_>) {
         display_size,
         ..
     } = params;
+    #[cfg(feature = "simulator")]
+    let args = &params.id.args;
     screen!(
         "confirm",
         title,
@@ -52,12 +54,22 @@ pub fn confirm(params: &ConfirmParams<'_>) {
         scrollable,
         accept_only,
         accept_is_nextarrow,
-        display_size
+        display_size;
+        id = params.id.name,
+        value = args.get("value").filter(|_| params.body.len() <= MAX_CONFIRM_BODY_SIZE),
+        index = args.get("index"),
+        count = args.get("count"),
+        role = args.get("role"),
+        coin = args.get("coin"),
+        threshold = args.get("threshold"),
+        encoding = args.get("encoding"),
+        percent = args.get("percent"),
+        basis = args.get("basis"),
     );
 }
 
-pub fn status(body: &str, success: bool) {
-    screen!("status", body, success);
+pub fn status(body: &str, success: bool, _id: &super::ScreenId) {
+    screen!("status", body, success; id = _id.name);
 }
 
 pub fn waiting(message: &str) {
@@ -122,8 +134,13 @@ pub fn quiz_mnemonic_word(word_idx: usize, num_words: usize, choices: &[&str]) {
     screen!("quiz_mnemonic_word", word_idx, num_words, choices);
 }
 
-pub fn recipient(recipient: &str, amount: &str) {
-    screen!("recipient", recipient, amount);
+pub fn recipient(recipient: &str, amount: &str, _transfer: &super::SelfTransfer) {
+    #[cfg(feature = "simulator")]
+    let recipient = _transfer.address.as_deref().unwrap_or(recipient);
+    screen!("recipient", recipient, amount;
+        self_transfer = _transfer.address.is_some(),
+        account = _transfer.account.as_deref(),
+    );
 }
 
 pub fn swap(title: &str, from: &str, to: &str) {

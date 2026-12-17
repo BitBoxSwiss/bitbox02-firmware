@@ -453,6 +453,11 @@ impl ParsedPolicy<'_> {
         );
         hal.ui()
             .confirm(&ConfirmParams {
+                id: bitbox_hal::screen_id!(
+                    "policy_summary",
+                    coin = params.coin.as_str_name(),
+                    count = policy.keys.len()
+                ),
                 title,
                 body: &body,
                 accept_is_nextarrow: true,
@@ -464,6 +469,7 @@ impl ParsedPolicy<'_> {
         confirm::confirm_value(
             hal,
             &ConfirmParams {
+                id: bitbox_hal::screen_id!("policy_name", value = name),
                 title: &name_title,
                 body: name,
                 scrollable: true,
@@ -478,6 +484,7 @@ impl ParsedPolicy<'_> {
             if let Err(crate::hal::ui::UserAbort) = hal
                 .ui()
                 .confirm(&ConfirmParams {
+                    id: bitbox_hal::screen_id!("show_policy_details"),
                     body: &body,
                     accept_is_nextarrow: true,
                     ..Default::default()
@@ -492,6 +499,7 @@ impl ParsedPolicy<'_> {
         confirm::confirm_value(
             hal,
             &ConfirmParams {
+                id: bitbox_hal::screen_id!("policy", value = policy.policy),
                 title: &policy_title,
                 body: &policy.policy,
                 scrollable: true,
@@ -534,6 +542,19 @@ impl ParsedPolicy<'_> {
                 }
                 _ => return Err(Error::InvalidInput),
             };
+            let id = bitbox_hal::screen_id!(
+                "policy_key",
+                index = i + 1,
+                count = num_keys,
+                value = key_str,
+                role = if self.is_our_key[i] {
+                    "device"
+                } else if Some(i) == taproot_unspendable_internal_key_index {
+                    "unspendable"
+                } else {
+                    "external"
+                }
+            );
             if self.is_our_key[i] {
                 key_str = crate::tr_format!(hal, "This device: {}", &[&key_str])
             } else if Some(i) == taproot_unspendable_internal_key_index {
@@ -549,6 +570,7 @@ impl ParsedPolicy<'_> {
             );
             hal.ui()
                 .confirm(&ConfirmParams {
+                    id,
                     title: &key_title,
                     body: key_str.as_str(),
                     scrollable: true,

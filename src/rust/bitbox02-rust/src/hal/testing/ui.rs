@@ -83,6 +83,8 @@ type TrinaryChoiceCb<'a> =
 pub struct TestingUi<'a> {
     _abort_nth: Option<usize>,
     pub screens: Vec<Screen>,
+    pub self_transfers: alloc::collections::BTreeMap<usize, bitbox_hal::ui::SelfTransfer>,
+    pub screen_ids: alloc::collections::BTreeMap<usize, bitbox_hal::ui::ScreenId>,
     pub confirm_display_sizes: Vec<usize>,
     pub confirm_scrollable: Vec<bool>,
     progress_screens: Rc<RefCell<Vec<ProgressScreen>>>,
@@ -149,6 +151,8 @@ impl Ui for TestingUi<'_> {
     async fn confirm(&mut self, params: &ConfirmParams<'_>) -> Result<(), UserAbort> {
         self.confirm_display_sizes.push(params.display_size);
         self.confirm_scrollable.push(params.scrollable);
+        self.screen_ids
+            .insert(self.screens.len(), params.id.clone());
         self.screens.push(Screen::Confirm {
             title: params.title.into(),
             body: params.body.into(),
@@ -187,7 +191,13 @@ impl Ui for TestingUi<'_> {
         Ok(())
     }
 
-    async fn verify_recipient(&mut self, recipient: &str, amount: &str) -> Result<(), UserAbort> {
+    async fn verify_recipient_with_transfer(
+        &mut self,
+        recipient: &str,
+        amount: &str,
+        transfer: bitbox_hal::ui::SelfTransfer,
+    ) -> Result<(), UserAbort> {
+        self.self_transfers.insert(self.screens.len(), transfer);
         self.screens.push(Screen::Recipient {
             recipient: recipient.into(),
             amount: amount.into(),
@@ -223,7 +233,13 @@ impl Ui for TestingUi<'_> {
         Ok(())
     }
 
-    async fn status(&mut self, body: &str, status_success: bool) {
+    async fn status_with_id(
+        &mut self,
+        body: &str,
+        status_success: bool,
+        id: bitbox_hal::ui::ScreenId,
+    ) {
+        self.screen_ids.insert(self.screens.len(), id);
         self.screens.push(Screen::Status {
             body: body.into(),
             success: status_success,
@@ -366,6 +382,8 @@ impl<'a> TestingUi<'a> {
     pub fn new() -> Self {
         Self {
             screens: vec![],
+            self_transfers: Default::default(),
+            screen_ids: Default::default(),
             confirm_display_sizes: vec![],
             confirm_scrollable: vec![],
             progress_screens: Rc::new(RefCell::new(vec![])),

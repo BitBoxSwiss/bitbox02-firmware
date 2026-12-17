@@ -14,5 +14,6 @@ zeroize = { workspace = true }
 
 [features]
 rtt = ["dep:rtt-target"]
-simulator = ["dep:tracing"]
+screen-ids = []
+simulator = ["dep:tracing", "screen-ids"]
 app-u2f = []

@@ -15,7 +15,7 @@ const BADGE_SIZE: i32 = 140;
 /// Stroke width of the badge circle (mockup stroke).
 const BADGE_BORDER_WIDTH: i32 = 5;
 
-pub fn build_status_screen(title: &str, status_success: bool) -> LvObj {
+pub fn build_status_screen(body: &str, status_success: bool) -> LvObj {
     let screen = LvObj::new().unwrap();
     screen.set_layout(lvgl::LvLayout::LV_LAYOUT_FLEX);
     screen.set_flex_flow(lvgl::LvFlexFlow::LV_FLEX_FLOW_COLUMN);
@@ -26,7 +26,7 @@ pub fn build_status_screen(title: &str, status_success: bool) -> LvObj {
     screen.set_style_pad_bottom(40, 0);
     screen.set_style_pad_left(50, 0);
     screen.set_style_pad_row(40, 0);
-    // Centre the badge + title block on the screen (equal top/bottom padding keeps it exact).
+    // Centre the badge + body block on the screen (equal top/bottom padding keeps it exact).
     screen.set_style_flex_main_place(lvgl::LvFlexAlign::LV_FLEX_ALIGN_CENTER, 0);
     screen.set_style_flex_cross_place(lvgl::LvFlexAlign::LV_FLEX_ALIGN_CENTER, 0);
 
@@ -51,12 +51,12 @@ pub fn build_status_screen(title: &str, status_success: bool) -> LvObj {
         LvCanvas::new(&badge, data, header.width, header.height).expect("status icon canvas");
     glyph.align(LvAlign::LV_ALIGN_CENTER, 0, 0);
 
-    let title_label = BitboxLabel::new(&screen).unwrap();
-    title_label.set_width(380);
-    title_label.set_long_mode(BitboxLabelLongMode::Wrap);
-    title_label.set_text(title).unwrap();
-    title_label.set_style_text_align(lvgl::LvTextAlign::LV_TEXT_ALIGN_CENTER, 0);
-    title_label.set_style_text_font(
+    let body_label = BitboxLabel::new(&screen).unwrap();
+    body_label.set_width(380);
+    body_label.set_long_mode(BitboxLabelLongMode::Wrap);
+    body_label.set_text(body).unwrap();
+    body_label.set_style_text_align(lvgl::LvTextAlign::LV_TEXT_ALIGN_CENTER, 0);
+    body_label.set_style_text_font(
         lvgl::fonts::INTER_REGULAR_32,
         lvgl::LvState::LV_STATE_DEFAULT as u32,
     );

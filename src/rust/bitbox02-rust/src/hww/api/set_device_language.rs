@@ -79,7 +79,7 @@ mod tests {
                     longtouch: false,
                 },
                 Screen::Status {
-                    title: "Erfolgreich".into(),
+                    body: "Erfolgreich".into(),
                     success: true,
                 },
             ]
@@ -108,7 +108,7 @@ mod tests {
                     longtouch: false,
                 },
                 Screen::Status {
-                    title: "Erfolgreich".into(),
+                    body: "Erfolgreich".into(),
                     success: true,
                 },
                 Screen::Confirm {
@@ -117,7 +117,7 @@ mod tests {
                     longtouch: false,
                 },
                 Screen::Status {
-                    title: "Success".into(),
+                    body: "Success".into(),
                     success: true,
                 },
             ]

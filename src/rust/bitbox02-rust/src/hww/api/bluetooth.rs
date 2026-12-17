@@ -193,12 +193,12 @@ async fn process_toggle_enabled(hal: &mut impl crate::hal::Hal) -> Result<Respon
         .ble_enable(!enabled)
         .map_err(|_| Error::Memory)?;
 
-    let status_text = if enabled {
+    let status_body = if enabled {
         crate::tr!(hal, "Bluetooth\ndisabled")
     } else {
         crate::tr!(hal, "Bluetooth\nenabled")
     };
-    hal.ui().status(&status_text, true).await;
+    hal.ui().status(&status_body, true).await;
 
     Ok(pb::bluetooth_response::Response::Success(
         pb::BluetoothSuccess {},

@@ -102,7 +102,7 @@ mod tests {
                     longtouch: false,
                 },
                 Screen::Status {
-                    title: "Success".into(),
+                    body: "Success".into(),
                     success: true,
                 }
             ]
@@ -168,7 +168,7 @@ mod tests {
                     longtouch: false,
                 },
                 Screen::Status {
-                    title: "Wrong password".into(),
+                    body: "Wrong password".into(),
                     success: false,
                 }
             ]

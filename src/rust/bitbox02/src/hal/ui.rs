@@ -208,8 +208,8 @@ impl<Timer: bitbox_hal::timer::Timer> Ui for BitBox02Ui<Timer> {
     }
 
     #[inline(always)]
-    async fn status(&mut self, title: &str, status_success: bool) {
-        let mut component = crate::ui::status_create(title, status_success);
+    async fn status(&mut self, body: &str, status_success: bool) {
+        let mut component = crate::ui::status_create(body, status_success);
         component.screen_stack_push();
         Timer::delay_for(Duration::from_millis(2000)).await;
     }

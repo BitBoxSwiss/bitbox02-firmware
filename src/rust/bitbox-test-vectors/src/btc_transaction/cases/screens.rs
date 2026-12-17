@@ -125,8 +125,7 @@ fn invalid_input_with_screens(
 
 fn status() -> Screen {
     Screen::Status {
-        title: "Transaction".into(),
-        body: "confirmed".into(),
+        body: "Transaction\nconfirmed".into(),
     }
 }
 

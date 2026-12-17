@@ -80,7 +80,7 @@ mod tests {
                     longtouch: false,
                 },
                 Screen::Status {
-                    title: "Success".into(),
+                    body: "Success".into(),
                     success: true,
                 },
             ]

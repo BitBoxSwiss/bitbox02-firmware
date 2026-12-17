@@ -130,7 +130,7 @@ mod tests {
         assert_eq!(
             mock_hal.ui.screens.last(),
             Some(&Screen::Status {
-                title: "Backup created".into(),
+                body: "Backup created".into(),
                 success: true,
             })
         );
@@ -190,7 +190,7 @@ mod tests {
         assert_eq!(
             mock_hal.ui.screens.last(),
             Some(&Screen::Status {
-                title: "Backup created".into(),
+                body: "Backup created".into(),
                 success: true,
             })
         );
@@ -227,7 +227,7 @@ mod tests {
         assert_eq!(
             mock_hal.ui.screens,
             vec![Screen::Status {
-                title: "Wrong password".into(),
+                body: "Wrong password".into(),
                 success: false,
             }]
         );

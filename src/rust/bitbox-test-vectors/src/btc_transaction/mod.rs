@@ -96,7 +96,6 @@ pub enum Screen {
         longtouch: bool,
     },
     Status {
-        title: String,
         body: String,
     },
     Swap {

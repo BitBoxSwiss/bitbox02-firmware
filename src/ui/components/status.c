@@ -35,7 +35,7 @@ static const component_functions_t _component_functions = {
 
 /********************************** Create Instance **********************************/
 
-component_t* status_create(const char* text, bool status_success)
+component_t* status_create(const char* body, bool status_success)
 {
     component_t* status = malloc(sizeof(component_t));
     if (!status) {
@@ -54,7 +54,7 @@ component_t* status_create(const char* text, bool status_success)
     status->dimension.width = SCREEN_WIDTH;
     status->dimension.height = SCREEN_HEIGHT;
 
-    ui_util_add_sub_component(status, label_create(text, NULL, LEFT_CENTER, status));
+    ui_util_add_sub_component(status, label_create(body, NULL, LEFT_CENTER, status));
 
     return status;
 }

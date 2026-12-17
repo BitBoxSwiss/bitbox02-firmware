@@ -424,7 +424,7 @@ async fn test_process_invalid_host_input_restarts_entry() {
         host.check_wallet("device").await;
         let screens = host.screens();
         assert!(screens.iter().any(
-            |s| matches!(s, Screen::Status { title, success: false } if title == expected_status)
+            |s| matches!(s, Screen::Status { body, success: false } if body == expected_status)
         ));
         assert!(
             !screens

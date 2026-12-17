@@ -44,11 +44,12 @@ pub fn main_loop<H: crate::hal::Hal>(hal: &mut H) -> ! {
     let device_name = hal.memory().get_device_name();
     bitbox_da14531::set_name(&device_name, &mut uart_write_queue);
 
-    // This starts the async startup workflow, which is processed by the loop below.
     spawn(Box::pin(async {
         H::System::startup().await;
         STARTUP_COMPLETE.store(true, Ordering::Relaxed);
     }));
+    // Push the orientation screen before the first frame can show the waiting logo.
+    EXECUTOR.try_tick();
 
     let mut hww_data = None;
     let mut hww_frame: USB_FRAME = unsafe { MaybeUninit::zeroed().assume_init() };

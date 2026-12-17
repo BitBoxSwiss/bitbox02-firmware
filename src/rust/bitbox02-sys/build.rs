@@ -245,6 +245,7 @@ const BITBOX02_SOURCES: &[&str] = &[
     "src/ui/components/confirm_transaction.c",
     "src/ui/components/confirm.c",
     "src/ui/components/confirm_swap.c",
+    "src/ui/components/demo.c",
     "src/ui/components/empty.c",
     "src/ui/components/icon_button.c",
     "src/ui/components/image.c",

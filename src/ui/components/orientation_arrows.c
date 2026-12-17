@@ -2,6 +2,7 @@
 
 #include "orientation_arrows.h"
 #include "button.h"
+#include "demo.h"
 #include "image.h"
 #include "ui_images.h"
 
@@ -29,6 +30,7 @@
 typedef struct {
     bool enable_touch;
     uint16_t screen_count;
+    demo_t demo;
     void (*done_callback)(bool, void*);
     void* cb_param;
 } orientation_data_t;
@@ -69,6 +71,10 @@ static void _render_button(component_t* button, bool rotated)
 static void _render(component_t* component)
 {
     orientation_data_t* data = (orientation_data_t*)component->data;
+    if (demo_render(&data->demo)) {
+        qtouch_force_calibrate();
+        return;
+    }
     int16_t x;
     int16_t y;
     int16_t height = IMAGE_DEFAULT_ARROW_HEIGHT;

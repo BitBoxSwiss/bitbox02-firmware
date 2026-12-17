@@ -64,8 +64,24 @@ pub fn waiting(message: &str) {
     screen!("waiting", message);
 }
 
-pub fn enter_string(title: &str, hidden: bool, wordlist: bool, longtouch: bool) {
-    screen!("enter_string", title, hidden, wordlist, longtouch);
+pub fn enter_string(params: &super::EnterStringParams<'_>, can_cancel: super::CanCancel) {
+    let title = params.title;
+    let hidden = params.hide;
+    let wordlist = params.wordlist.is_some();
+    let longtouch = params.longtouch;
+    let can_cancel = matches!(can_cancel, super::CanCancel::Yes);
+    let pin = params.pin;
+    let passphrase = params.passphrase;
+    screen!(
+        "enter_string",
+        title,
+        hidden,
+        wordlist,
+        longtouch,
+        can_cancel,
+        pin,
+        passphrase
+    );
 }
 
 // BitBox02 firmware disables Debug formatting, so RTT needs Display values.

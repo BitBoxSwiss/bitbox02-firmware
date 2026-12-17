@@ -316,9 +316,10 @@ The following options work on all products.
 - The simulator starts locked. `--unlock` requires `--preseed` and unlocks using an empty BIP39
   passphrase. `--passphrase` enables the optional passphrase prompt for subsequent workflows.
 - `--port` changes the TCP port from the default 15423.
-- `--quiet` limits logging to warnings and errors. Both debug and release simulators write
-  [screen events](test/simulator/README.md#screen-log) as JSON Lines at `INFO` level
-  to stdout by default. Diagnostics go to stderr.
+- Both debug and release simulators write [screen events](test/simulator/README.md#screen-log)
+  as JSON Lines at `INFO` level to stdout. The log covers readiness, prompts and results.
+  Diagnostics go to stderr.
+- `--quiet` suppresses screen events and limits diagnostics to warnings and errors.
 
 For a release build, pass startup options directly to the executable:
 
@@ -336,9 +337,9 @@ For BitBox02/Nova, choose the orientation with the top or bottom slider before c
 client. Move the cursor along the device edges to slide. To pinch, hold the cursor just to
 the right of the screen for about 1.5 seconds.
 For BitBox03, use the left mouse button to tap and drag. Both windows can be resized.
-Pass `--input-port 15424` to control the simulator over TCP with
-[slider events](test/simulator/README.md#slider-input) on BitBox02 and Nova or
-[touchscreen events](test/simulator/README.md#touchscreen-input) on BitBox03.
+Pass `--input-port 15424` to control the simulator over TCP. Read the `actions`
+array on each prompt and send [`{"event":"accept"}` or `{"event":"reject"}`](test/simulator/README.md#client-actions)
+followed by a newline. All products also accept device-specific gestures for UI tests.
 
 The simulator starts with a graphical UI and no seed. On all products, pass
 `--nogui --input-port 15424` to run without a display server or OpenGL.
@@ -488,8 +489,7 @@ Both modes can load the following seed:
 Both modes start without a seed. The flag `--preseed` loads it at startup in either
 mode. Both modes wait for user input, starting with the orientation prompt
 on BitBox02 and Nova. Headless mode requires a separate TCP port for
-[slider](test/simulator/README.md#slider-input) or
-[touchscreen](test/simulator/README.md#touchscreen-input) events in JSON Lines format.
+[client actions](test/simulator/README.md#client-actions) in JSON Lines format.
 
 `--port` selects the TCP port (default: 15423). SIGINT and SIGTERM stop the
 simulator; SIGHUP disconnects the current client while keeping the simulator and

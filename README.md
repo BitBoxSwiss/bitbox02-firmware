@@ -63,9 +63,9 @@ Please also read our [CONTRIBUTING.md](CONTRIBUTING.md) before filing issues and
 
 To test without hardware, build the simulator with `make simulator`. It runs
 with the graphical device UI and no seed by default. For headless operation,
-pass `--nogui --input-port 15424` and send input over TCP. Use
-[slider events](test/simulator/README.md#slider-input) for BitBox02 and Nova or
-[touchscreen events](test/simulator/README.md#touchscreen-input) for BitBox03.
+pass `--nogui --input-port 15424`. Read screen events on stdout and send
+[`accept` or `reject`](test/simulator/README.md#client-actions) over TCP to
+drive the device from a client test.
 Pass `--preseed` to load the simulator seed. See
 [BUILD.md](BUILD.md#build-the-simulator) for details.
 

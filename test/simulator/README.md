@@ -7,6 +7,117 @@ in either mode. The host protocol uses `--port` (default 15423).
 All products support `--nogui` for headless operation. It requires
 `--input-port`, which is optional in graphical mode.
 
+## Client actions
+
+For client tests, start with the unlocked test wallet and use `accept` and
+`reject` to answer prompts on BitBox02, Nova and BitBox03.
+
+```sh
+make simulator DEBUG=no
+test/simulator/target/release/simulator --nogui --tickless --preseed --unlock --input-port 15424
+```
+
+Omit `--preseed --unlock` to test wallet setup. Use only test wallets. Screen
+logs can contain recovery words and passphrases in plain text.
+
+Read JSON Lines from stdout. A screen with an `actions` array is waiting for
+one of the listed responses. Send one JSON object followed by a newline to
+`127.0.0.1:15424`. Use a separate connection for the host protocol on port
+15423. To send responses by hand, run `nc 127.0.0.1 15424` in another terminal.
+
+| Input | Effect |
+| --- | --- |
+| `{"event":"accept"}` | Choose the default orientation, approve a prompt or submit the current text. |
+| `{"event":"reject"}` | Activate the prompt's cancel control. Only available when listed in `actions`. |
+
+On BitBox02 and Nova, send `{"event":"accept"}` when you see
+`{"level":"INFO","screen":"orientation_ready","actions":["accept"]}`.
+Wait for `lockscreen` before connecting the host. On BitBox03, connect the
+host at `welcome`. Accept the pairing prompt on the device and complete
+pairing in the client.
+
+### Test a cancellation
+
+To cancel a BitBox02 transaction at the fee review, accept earlier prompts,
+including the recipient. Wait for the `total_fee` event on stdout.
+
+```json
+{"level":"INFO","screen":"total_fee","total":"1.000126 ETH","fee":"0.000126 ETH","actions":["accept","reject"]}
+```
+
+Send this line on the input connection.
+
+```json
+{"event":"reject"}
+```
+
+Check that the client reports a user cancellation. The simulator performs
+the device gesture, so the firmware handles the result and any follow-up
+prompts. The same test can retry and send `{"event":"accept"}` to sign.
+The simulator handles the required pinch or slide.
+
+A test driver can make this decision for each screen. In this example,
+`screens` is the simulator's stdout stream and `controls` is the connected
+input socket. Run the loop alongside the host client so that it can respond
+while the client waits for the device.
+
+```python
+import json
+
+reject_next = "total_fee"
+for line in screens:
+    event = json.loads(line)
+    actions = event.get("actions", [])
+    if event["screen"] == reject_next and "reject" in actions:
+        controls.sendall(b'{"event":"reject"}\n')
+        reject_next = None
+    elif "accept" in actions:
+        controls.sendall(b'{"event":"accept"}\n')
+```
+
+Respond once per prompt. Unavailable actions produce a warning on stderr.
+To select a menu item or type recovery words, send
+[slider](#slider-input) or [touchscreen](#touchscreen-input) events.
+
+## Screen log
+
+Simulator v2 replaces the v1 text log with JSON Lines. Debug and release builds
+write the log to stdout in both graphical and headless modes.
+The log reports readiness, prompts and success or failure. Each line contains
+`level` and `screen`. Prompts that support `accept` or `reject` list them in
+`actions`. Confirmations keep the displayed `title` and `body` so
+clients can check addresses. Use the transaction fields when available
+and avoid relying on the exact wording of prompts.
+
+For example, a BitBox02 transaction review can end with these events.
+
+```jsonl
+{"level":"INFO","screen":"recipient","recipient":"Test Merchant","amount":"1 ETH","actions":["accept","reject"]}
+{"level":"INFO","screen":"total_fee","total":"1.000126 ETH","fee":"0.000126 ETH","actions":["accept","reject"]}
+{"level":"INFO","screen":"status","body":"Transaction\nconfirmed","success":true}
+```
+
+Swap prompts include the displayed `title` and both amounts in `from` and `to`.
+
+Capture the stream directly from the executable for CI.
+
+```sh
+make simulator DEBUG=no
+test/simulator/target/release/simulator --nogui --tickless --input-port 15424 > screens.jsonl
+```
+
+Diagnostics go to stderr. `RUST_LOG` controls diagnostics independently of the
+screen log. Pass `--quiet` to suppress the screen log and show only warnings and errors.
+Debug ARM firmware logs screens as text over RTT. The `actions` field is
+simulator-only. Release firmware omits screen logging.
+
+A `menu` event is followed by `menu_item` events with the displayed `text`.
+The fields `show_mnemonic.words` and `quiz_mnemonic_word.choices` contain
+space-separated words. The simulator and ARM debug firmware log this content
+in plain text. Use only test wallets.
+
+## Timing and connections
+
 Graphical and headless modes both run at 60 Hz by default, with the same
 animations, delays, screensaver and gesture timing. Use the default mode
 for timing tests.
@@ -15,8 +126,6 @@ Both modes run before the first TCP connection and between clients. The
 simulator handles one host and one input client concurrently. Both connections
 can be idle or reconnect independently.
 
-With `--input-port 15424`, connect to TCP `127.0.0.1:15424` with a test driver
-or `nc 127.0.0.1 15424`. Send one JSON object per line, including a final newline.
 The simulator processes at most one line per frame. Input is one-way. Follow
 the screen log on stdout to decide what to send next. Malformed lines produce
 warnings on stderr. Lines longer than 1024 bytes including the newline close
@@ -24,18 +133,10 @@ the input connection.
 
 ## Slider input
 
-BitBox02 and Nova wait for slider input on each interactive screen.
+For BitBox02 and Nova UI regression tests, the raw equivalent of accepting
+`orientation_ready` is a bottom slider tap.
 
-```sh
-test/simulator/target/release/simulator --nogui --input-port 15424
-```
-
-Both modes wait for an orientation tap. When stdout shows
-`{"level":"INFO","screen":"orientation_ready"}`, tap the
-bottom slider once to keep the default orientation. Wait for the `lockscreen`
-event before starting the host workflow.
-
-```jsonl
+```json
 {"event":"tap","slider":"bottom","position":128}
 ```
 
@@ -103,35 +204,6 @@ skips the orientation and unlock animations and the startup logo.
 
 When idle, the simulator waits for socket activity for up to 20 ms so
 firmware tasks and protocol timeouts still progress.
-
-## Screen log
-
-Debug and release builds write JSON Lines to stdout in both graphical and headless modes.
-Each line contains one `INFO` event with a `screen` name and fields for that screen.
-For example, a transaction review can end with these events.
-
-```jsonl
-{"level":"INFO","screen":"recipient","recipient":"Test Merchant","amount":"1 ETH"}
-{"level":"INFO","screen":"total_fee","total":"1.000126 ETH","fee":"0.000126 ETH","longtouch":true}
-{"level":"INFO","screen":"status","body":"Transaction\nconfirmed","success":true}
-```
-
-Capture the stream directly from the executable for CI.
-
-```sh
-make simulator DEBUG=no
-test/simulator/target/release/simulator --nogui --tickless --input-port 15424 > screens.jsonl
-```
-
-Use only test wallets when screen logging is enabled. Both the simulator and ARM
-debug firmware log confirmation text without redaction, including passphrases
-and recovery words. A `menu` event is followed by its indexed `menu_item` events.
-`show_mnemonic.words` and `quiz_mnemonic_word.choices` contain space-separated words.
-
-Diagnostics go to stderr. `RUST_LOG` controls diagnostics independently of the
-screen log. Pass `--quiet` to suppress the screen log and show only warnings and errors.
-Debug ARM firmware sends the same screen fields as text over RTT. Release firmware
-omits screen logging.
 
 ## Signals
 

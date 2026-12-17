@@ -1,15 +1,40 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use super::{SCREEN_HEIGHT, SCREEN_WIDTH, TouchScreenEvent};
+use crate::actions::{Action, InputEvent, Prompt};
 use crate::input_socket::InputSocket;
+use bitbox_lvgl::LvDisplay;
 use serde::Deserialize;
 use std::io;
 
 #[derive(Deserialize)]
 #[serde(tag = "event", rename_all = "snake_case", deny_unknown_fields)]
 enum Gesture {
-    Tap { x: i32, y: i32 },
-    Touch { x: i32, y: i32, pressed: bool },
+    Tap {
+        x: i32,
+        y: i32,
+    },
+    Touch {
+        x: i32,
+        y: i32,
+        pressed: bool,
+    },
+    #[serde(skip)]
+    SlideToConfirm,
+}
+
+impl Gesture {
+    fn resolve(action: Action, prompt: Prompt) -> Self {
+        // LVGL computes the slider knob's hit area when drawing. An action can
+        // arrive before the first refresh of a newly loaded screen.
+        LvDisplay::get_default().unwrap().refresh_now().unwrap();
+        match action {
+            Action::Accept {} if prompt.longtouch && !prompt.keyboard => Self::SlideToConfirm,
+            Action::Accept {} => Self::Tap { x: 370, y: 725 },
+            Action::Reject {} if prompt.longtouch || prompt.keyboard => Self::Tap { x: 450, y: 30 },
+            Action::Reject {} => Self::Tap { x: 90, y: 725 },
+        }
+    }
 }
 
 pub struct TouchInput {
@@ -30,7 +55,7 @@ impl TouchInput {
     }
 
     pub fn poll(&mut self, mut push: impl FnMut(TouchScreenEvent)) -> io::Result<()> {
-        let Some(gesture) = self.socket.poll::<Gesture>()? else {
+        let Some(event) = self.socket.poll::<InputEvent<Gesture>>()? else {
             if !self.socket.connected()
                 && let Some((x, y)) = self.active.take()
             {
@@ -42,33 +67,49 @@ impl TouchInput {
             }
             return Ok(());
         };
+        if self.active.is_some() && !matches!(event, InputEvent::Gesture(Gesture::Touch { .. })) {
+            tracing::warn!("Cannot tap or slide during an active touch");
+            return Ok(());
+        }
+        let Some(gesture) = event.gesture(Gesture::resolve) else {
+            return Ok(());
+        };
         let (x, y) = match gesture {
+            Gesture::SlideToConfirm => {
+                for x in (60..=420).step_by(60) {
+                    push(TouchScreenEvent {
+                        x,
+                        y: 725,
+                        pressed: true,
+                    });
+                }
+                push(TouchScreenEvent {
+                    x: 420,
+                    y: 725,
+                    pressed: false,
+                });
+                return Ok(());
+            }
             Gesture::Tap { x, y } | Gesture::Touch { x, y, .. } => (x, y),
         };
         if !(0..SCREEN_WIDTH as i32).contains(&x) || !(0..SCREEN_HEIGHT as i32).contains(&y) {
             tracing::warn!("Touch outside screen: ({x}, {y})");
             return Ok(());
         }
-        match gesture {
-            Gesture::Tap { .. } if self.active.is_some() => {
-                tracing::warn!("Cannot tap during an active touch");
-            }
-            Gesture::Tap { .. } => {
-                push(TouchScreenEvent {
-                    x,
-                    y,
-                    pressed: true,
-                });
-                push(TouchScreenEvent {
-                    x,
-                    y,
-                    pressed: false,
-                });
-            }
-            Gesture::Touch { pressed, .. } => {
-                self.active = pressed.then_some((x, y));
-                push(TouchScreenEvent { x, y, pressed });
-            }
+        if let Gesture::Touch { pressed, .. } = gesture {
+            self.active = pressed.then_some((x, y));
+            push(TouchScreenEvent { x, y, pressed });
+        } else {
+            push(TouchScreenEvent {
+                x,
+                y,
+                pressed: true,
+            });
+            push(TouchScreenEvent {
+                x,
+                y,
+                pressed: false,
+            });
         }
         Ok(())
     }

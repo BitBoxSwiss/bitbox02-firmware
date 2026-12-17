@@ -6,6 +6,7 @@ use std::io;
 use std::os::fd::RawFd;
 use std::time::{Duration, Instant};
 
+use crate::actions::{Action, InputEvent, Prompt};
 use crate::input_socket::InputSocket;
 
 #[derive(Clone, Copy, Deserialize)]
@@ -44,6 +45,26 @@ fn emit_pinch(id: event_types) {
 }
 
 impl Gesture {
+    fn resolve(action: Action, prompt: Prompt) -> Self {
+        if prompt.orientation {
+            return Self::Tap {
+                slider: Slider::Bottom,
+                position: 128,
+            };
+        }
+        let position = match action {
+            Action::Accept {} if prompt.longtouch => return Self::Pinch { duration_ms: 1500 },
+            Action::Accept {} => 240,
+            Action::Reject {} => 10,
+        };
+        let slider = if super::MIRROR.load(std::sync::atomic::Ordering::Relaxed) {
+            Slider::Bottom
+        } else {
+            Slider::Top
+        };
+        Self::Tap { slider, position }
+    }
+
     fn apply(self, now: Instant) -> Option<Instant> {
         use event_types::*;
         match self {
@@ -95,7 +116,9 @@ impl Input {
             emit_pinch(event_types::EVENT_SLIDE_RELEASED);
             self.release_at = None;
         }
-        if let Some(gesture) = self.socket.poll::<Gesture>()? {
+        if let Some(event) = self.socket.poll::<InputEvent<Gesture>>()?
+            && let Some(gesture) = event.gesture(Gesture::resolve)
+        {
             self.release_at = gesture.apply(now);
         }
         Ok(())

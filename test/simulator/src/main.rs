@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
+mod actions;
 mod backend;
 mod core;
 mod graphical;
@@ -42,7 +43,7 @@ pub struct Args {
     #[arg(long, requires = "nogui")]
     tickless: bool,
 
-    /// Listen for JSON Lines input (slider or touchscreen) on this localhost TCP port.
+    /// Listen for JSON Lines input (accept, reject, or device gestures) on this localhost TCP port.
     #[arg(long, value_parser = clap::value_parser!(u16).range(1..))]
     input_port: Option<u16>,
 
@@ -91,16 +92,8 @@ fn main() -> Result<(), Box<dyn Error>> {
             .with_default_directive(LevelFilter::INFO.into())
             .from_env_lossy()
     };
-    let screens = fmt::layer()
-        .json()
-        .flatten_event(true)
-        .without_time()
-        .with_target(false)
-        .with_current_span(false)
-        .with_span_list(false)
-        .with_filter(filter_fn(move |meta| {
-            !args.quiet && meta.target() == SCREEN_TARGET
-        }));
+    let screens = actions::ScreenLayer { quiet: args.quiet }
+        .with_filter(filter_fn(|meta| meta.target() == SCREEN_TARGET));
     let diagnostics = fmt::layer()
         .with_writer(std::io::stderr)
         .with_filter(filter_fn(|meta| meta.target() != SCREEN_TARGET))

@@ -258,12 +258,7 @@ impl<Timer: bitbox_hal::timer::Timer> Ui for BitBox02Ui<Timer> {
         can_cancel: CanCancel,
         preset: &str,
     ) -> Result<zeroize::Zeroizing<String>, UserAbort> {
-        log_screen!(enter_string(
-            params.title,
-            params.hide,
-            params.wordlist.is_some(),
-            params.longtouch
-        ));
+        log_screen!(enter_string(params, can_cancel));
         let params = to_bitbox02_trinary_input_string_params(params);
         let can_cancel = match can_cancel {
             CanCancel::Yes => true,

@@ -185,12 +185,7 @@ impl<Timer: bitbox_hal::timer::Timer> hal::ui::Ui for BitBox03Ui<Timer> {
         can_cancel: bitbox_hal::ui::CanCancel,
         preset: &str,
     ) -> Result<zeroize::Zeroizing<alloc::string::String>, bitbox_hal::ui::UserAbort> {
-        log_screen!(enter_string(
-            params.title,
-            params.hide,
-            params.wordlist.is_some(),
-            params.longtouch
-        ));
+        log_screen!(enter_string(params, can_cancel));
         self.with_result_screen(|responder| {
             enter_string::build_enter_string_screen(params, can_cancel, preset, responder)
         })
@@ -203,12 +198,12 @@ impl<Timer: bitbox_hal::timer::Timer> hal::ui::Ui for BitBox03Ui<Timer> {
         wordlist: &[u16],
         preset: &str,
     ) -> Result<zeroize::Zeroizing<alloc::string::String>, bitbox_hal::ui::WordlistEntryAbort> {
-        log_screen!(enter_string(title, false, true, false));
         let params = bitbox_hal::ui::EnterStringParams {
             title,
             wordlist: Some(wordlist),
             ..Default::default()
         };
+        log_screen!(enter_string(&params, hal::ui::CanCancel::Yes));
         self.with_result_screen(|responder| {
             enter_string::build_wordlist_screen(
                 &params,

@@ -53,49 +53,58 @@
 
 #include "oled.h"
 
-#include "oled_writer.h"
+#include "oled_commands.h"
+#include "oled_spi.h"
 #include <driver_init.h>
-#include <hardfault.h>
 #include <memory/memory_shared.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
-#include <ui/oled/sh1107.h>
-#include <ui/oled/ssd1312.h>
 
-static bool _frame_buffer_updated = false;
-static uint8_t _frame_buffer[128 * 8];
+#define OLED_CMD_SET_DISPLAY_ON 0xAF
 
-static volatile bool _enabled = false;
+static void _sh1107_set_pixel(int16_t x, int16_t y, uint8_t c);
+static void _ssd1312_set_pixel(int16_t x, int16_t y, uint8_t c);
 
-struct bb02_display {
-    void (*configure)(uint8_t*);
-    void (*set_pixel)(int16_t x, int16_t y, uint8_t c);
-    void (*update)(void);
-    void (*off)(void);
-    void (*mirror)(bool);
+typedef struct {
+    uint8_t page_size;
+    oled_pixel_fn_t set_pixel;
+    const oled_command_set_t* commands;
+} oled_config_t;
+
+static const oled_config_t _sh1107 = {
+    .page_size = 64,
+    .set_pixel = _sh1107_set_pixel,
+    .commands = &sh1107_commands,
 };
 
-static struct bb02_display bb02_display = {
-    .configure = sh1107_configure,
-    .set_pixel = sh1107_set_pixel,
-    .update = sh1107_update,
-    .off = sh1107_off,
-    .mirror = sh1107_mirror,
+static const oled_config_t _ssd1312 = {
+    .page_size = 128,
+    .set_pixel = _ssd1312_set_pixel,
+    .commands = &ssd1312_commands,
 };
+
+static uint8_t _buffer[OLED_FRAME_SIZE];
+static struct {
+    const oled_config_t* display;
+    uint8_t* draw_buffer;
+    volatile bool enabled;
+} _state = {
+    .display = &_sh1107,
+    .draw_buffer = _buffer,
+};
+
+static void _write_commands(const oled_commands_t* commands)
+{
+    oled_spi_write_commands(commands->data, commands->len);
+}
 
 void oled_init(void)
 {
-    if (memory_get_screen_type() == MEMORY_SCREEN_TYPE_SSD1312) {
-        bb02_display.configure = ssd1312_configure;
-        bb02_display.set_pixel = ssd1312_set_pixel;
-        bb02_display.update = ssd1312_update;
-        bb02_display.off = ssd1312_off;
-        bb02_display.mirror = ssd1312_mirror;
-    }
-    if (_enabled) {
+    if (_state.enabled) {
         return;
     }
+    _state.display = memory_get_screen_type() == MEMORY_SCREEN_TYPE_SSD1312 ? &_ssd1312 : &_sh1107;
     // DC-DC OFF
     gpio_set_pin_level(PIN_OLED_ON, 0);
     delay_us(5);
@@ -106,51 +115,100 @@ void oled_init(void)
     gpio_set_pin_level(PIN_OLED_RES, 1);
     delay_us(5);
 
+    _write_commands(&_state.display->commands->init);
     oled_clear_buffer();
-
-    bb02_display.configure(_frame_buffer);
+    oled_send_buffer();
+    oled_spi_write_cmd(OLED_CMD_SET_DISPLAY_ON);
 
     delay_ms(100);
 
     // DC-DC ON
     gpio_set_pin_level(PIN_OLED_ON, 1);
-    _enabled = true;
+    _state.enabled = true;
+}
+
+static void _select_page(uint8_t page)
+{
+    // Explicitly set column address to 0 during initialization and screen updates to resolve
+    // intermittent ~20px horizontal offset and wrapping, which was experienced on one Nova
+    // device so far. This fixes the symptom, not the underlying issue, as we expect the column
+    // address to be correct if all bytes arrive at the screen.
+    const uint8_t commands[] = {0xb0 | page, 0x00, 0x10};
+    oled_spi_write_commands(commands, sizeof(commands));
 }
 
 void oled_send_buffer(void)
 {
-    bb02_display.update();
+    const uint8_t size = _state.display->page_size;
+    for (size_t offset = 0; offset < OLED_FRAME_SIZE; offset += size) {
+        _select_page(offset / size);
+        oled_spi_write_data(_state.draw_buffer + offset, size);
+    }
 }
 
 void oled_clear_buffer(void)
 {
-    memset(_frame_buffer, 0, sizeof(_frame_buffer));
+    memset(_state.draw_buffer, 0, OLED_FRAME_SIZE);
 }
 
 void oled_mirror(bool mirror)
 {
-    bb02_display.mirror(mirror);
+    const oled_command_set_t* commands = _state.display->commands;
+    _write_commands(mirror ? &commands->mirrored : &commands->normal);
+}
+
+static inline bool _in_bounds(int16_t x, int16_t y)
+{
+    return x >= 0 && x < 128 && y >= 0 && y < 64;
+}
+
+static inline void _set_pixel(size_t index, uint8_t mask, uint8_t c)
+{
+    if (c) {
+        _state.draw_buffer[index] |= mask;
+    } else {
+        _state.draw_buffer[index] &= ~mask;
+    }
+}
+
+// A byte covers eight horizontal pixels on the SH1107 and eight vertical pixels on the SSD1312.
+static void _sh1107_set_pixel(int16_t x, int16_t y, uint8_t c)
+{
+    if (_in_bounds(x, y)) {
+        _set_pixel((x / 8) * _sh1107.page_size + y, 1U << (x % 8), c);
+    }
+}
+
+static void _ssd1312_set_pixel(int16_t x, int16_t y, uint8_t c)
+{
+    if (_in_bounds(x, y)) {
+        _set_pixel((y / 8) * _ssd1312.page_size + x, 1U << (y % 8), c);
+    }
+}
+
+oled_pixel_fn_t oled_get_pixel_fn(void)
+{
+    return _state.display->set_pixel;
 }
 
 void oled_set_pixel(int16_t x, int16_t y, uint8_t c)
 {
-    bb02_display.set_pixel(x, y, c);
-    _frame_buffer_updated = true;
+    _state.display->set_pixel(x, y, c);
 }
 
 void oled_off(void)
 {
-    if (!_enabled) {
+    if (!_state.enabled) {
         return;
     }
-    bb02_display.off();
+    oled_spi_write_cmd(OLED_CMD_SET_DISPLAY_OFF);
     // OFF VCC
     gpio_set_pin_level(PIN_OLED_ON, 0);
-    _enabled = false;
+    _state.enabled = false;
 }
 
 void oled_set_brightness(uint8_t value)
 {
     // brightness uses the same command on all displays 0x81.
-    oled_writer_write_cmd_with_param(0x81, value);
+    oled_spi_write_cmd_with_param(0x81, value);
 }

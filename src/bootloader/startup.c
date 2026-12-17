@@ -69,7 +69,7 @@ int main(void)
     bootloader_init();
     platform_init();
     __stack_chk_guard = rand_sync_read32(&RAND_0);
-    screen_init(oled_set_pixel, oled_mirror, oled_clear_buffer);
+    screen_init(oled_get_pixel_fn(), oled_mirror, oled_clear_buffer);
 #if defined(BOOTLOADER_DEVELOPMENT) || PLATFORM_BITBOX02PLUS == 1
     qtouch_init();
 #endif

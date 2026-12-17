@@ -51,6 +51,8 @@
 #ifndef _OLED_H_
     #define _OLED_H_
 
+    #define OLED_FRAME_SIZE (128 * 64 / 8)
+
 /**
  * Initialize the hardware interface and the OLED controller.
  * When initialization is done, the display is turned on and ready
@@ -77,6 +79,9 @@ void oled_mirror(bool mirror);
  * Turn off oled
  */
 void oled_off(void);
+
+typedef void (*oled_pixel_fn_t)(int16_t x, int16_t y, uint8_t c);
+oled_pixel_fn_t oled_get_pixel_fn(void);
 
 /**
  * Set a screen pixel. This fills the frame buffer

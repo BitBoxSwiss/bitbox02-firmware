@@ -111,7 +111,7 @@ set(DRIVER-SOURCES
   ${CMAKE_SOURCE_DIR}/src/platform/driver_init.c
   ${CMAKE_SOURCE_DIR}/src/platform/sbrk.c
   ${CMAKE_SOURCE_DIR}/src/ui/oled/oled.c
-  ${CMAKE_SOURCE_DIR}/src/ui/oled/oled_writer.c
+  ${CMAKE_SOURCE_DIR}/src/ui/oled/oled_spi.c
 )
 set(DRIVER-SOURCES ${DRIVER-SOURCES} PARENT_SCOPE)
 
@@ -604,7 +604,7 @@ if(CMAKE_CROSSCOMPILING)
       ${CMAKE_SOURCE_DIR}/src/bootloader/stage0/stage0_startup.c
       ${CMAKE_SOURCE_DIR}/src/platform/driver_init.c
       ${CMAKE_SOURCE_DIR}/src/ui/oled/oled.c
-      ${CMAKE_SOURCE_DIR}/src/ui/oled/oled_writer.c
+      ${CMAKE_SOURCE_DIR}/src/ui/oled/oled_spi.c
       ${CMAKE_SOURCE_DIR}/src/ui/oled/sh1107.c
       ${CMAKE_SOURCE_DIR}/src/ui/oled/ssd1312.c
       ${CMAKE_SOURCE_DIR}/src/bootloader_upgrade/stage1_pubkeys.c

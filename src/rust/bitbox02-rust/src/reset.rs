@@ -15,11 +15,8 @@ use crate::i18n::I18n as _;
 pub(crate) async fn reset(hal: &mut impl crate::hal::Hal, status: bool) {
     let status_title = crate::tr!(hal, "Wallet deleted\nfrom this device");
     crate::keystore::lock();
-    // Resetting takes longer than the default 500 ms watchdog. Bump the watchdog timeout to roughly
-    // 7 seconds (longer than needed) so we don't assume communication was lost and this task gets
-    // dropped at an await point.
-    const LONG_TIMEOUT: i16 = -70;
-    hal.system().communication_timeout_reset(LONG_TIMEOUT);
+    // After rotating the keys we must finish erasing memory and reboot even if the host leaves.
+    let _guard = crate::async_usb::prevent_cancellation();
 
     // Reset secure chip keys and U2F counter with retries. We retry in case there are transient
     // errors.

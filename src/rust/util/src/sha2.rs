@@ -66,8 +66,10 @@ pub unsafe extern "C" fn rust_sha256_update(ctx: *mut c_void, data: *const c_voi
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn rust_sha256_finish(ctx: *mut *mut c_void, out: *mut c_uchar) {
     #[allow(clippy::cast_ptr_alignment)] // ctx is properly aligned, see `Box::into_raw`.
-    let hasher = unsafe { Box::from_raw(*ctx as *mut Sha256) }; // dropped at the end
-    let hash = hasher.finalize();
+    let mut hasher = unsafe { Box::from_raw(*ctx as *mut core::mem::MaybeUninit<Sha256>) };
+    // Finalizing moves the hasher out, leaving buffered key material in the allocation.
+    let hash = unsafe { hasher.assume_init_read() }.finalize();
+    zeroize::Zeroize::zeroize(&mut *hasher);
     unsafe { write_output(out, &hash) };
     unsafe { *ctx = core::ptr::null_mut() };
 }

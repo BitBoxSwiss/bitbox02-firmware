@@ -117,7 +117,9 @@ where
         }
         match request {
             HWW_REQ_RESET => {
-                crate::hww::reset_session(&mut self.hal);
+                if !crate::hww::reset_session(&mut self.hal) {
+                    return Ok(vec![HWW_RSP_BUSY]);
+                }
                 self.deadline_ms = None;
                 Ok(vec![HWW_RSP_ACK])
             }
@@ -171,8 +173,8 @@ where
         }
         if let Some(deadline_ms) = self.deadline_ms
             && now_ms > deadline_ms
+            && crate::async_usb::try_cancel()
         {
-            crate::async_usb::cancel();
             self.deadline_ms = None;
         }
     }
@@ -221,7 +223,7 @@ mod tests {
 
     fn test_guard() -> MutexGuard<'static, ()> {
         let guard = TEST_LOCK.lock().unwrap();
-        crate::async_usb::cancel();
+        assert!(crate::async_usb::try_cancel());
         guard
     }
 
@@ -271,7 +273,7 @@ mod tests {
             .unwrap();
         assert_eq!(response, vec![HWW_RSP_NACK]);
         assert!(!crate::async_usb::is_idle());
-        crate::async_usb::cancel();
+        assert!(crate::async_usb::try_cancel());
     }
 
     #[test]
@@ -298,6 +300,55 @@ mod tests {
                 .unwrap(),
             vec![HWW_RSP_NACK],
         );
+    }
+
+    #[async_test::test]
+    async fn test_req_reset_and_timeout_while_guarded() {
+        async fn task(_: Vec<u8>) -> Vec<u8> {
+            let _outer = crate::async_usb::prevent_cancellation();
+            {
+                let _inner = crate::async_usb::prevent_cancellation();
+                futures_lite::future::yield_now().await;
+            }
+            futures_lite::future::yield_now().await;
+            vec![0xaa]
+        }
+
+        let _guard = test_guard();
+        for retry_reset in [false, true] {
+            let mut handler = handler();
+            let _noise = crate::hww::tests::init_noise_ciphers();
+            crate::async_usb::spawn(task, &[]);
+            handler.refresh_timeout(0);
+            let expired = USB_OUTSTANDING_OP_TIMEOUT_MS + 1;
+            for _ in 0..2 {
+                crate::async_usb::spin();
+                assert_eq!(
+                    handler
+                        .handle_vendor_command(1, HWW_CMD, &[HWW_REQ_RESET], expired)
+                        .unwrap(),
+                    vec![HWW_RSP_BUSY]
+                );
+                handler.tick(expired);
+                assert!(crate::async_usb::is_processing_request());
+                assert!(crate::hww::noise::encrypt(b"response", &mut Vec::new()).is_ok());
+            }
+            crate::async_usb::spin();
+            assert!(!crate::async_usb::is_processing_request());
+            if retry_reset {
+                assert_eq!(
+                    handler
+                        .handle_vendor_command(1, HWW_CMD, &[HWW_REQ_RESET], expired)
+                        .unwrap(),
+                    vec![HWW_RSP_ACK]
+                );
+                assert!(crate::hww::noise::encrypt(b"response", &mut Vec::new()).is_err());
+            } else {
+                handler.tick(expired);
+            }
+            assert!(crate::async_usb::is_idle());
+            assert_eq!(handler.deadline_ms, None);
+        }
     }
 
     #[test]
@@ -362,7 +413,7 @@ mod tests {
             vec![HWW_RSP_NACK],
         );
         assert!(!crate::async_usb::is_idle());
-        crate::async_usb::cancel();
+        assert!(crate::async_usb::try_cancel());
     }
 
     #[test]
@@ -402,7 +453,7 @@ mod tests {
     #[test]
     fn test_req_new_routes_follow_up_request() {
         let _guard = test_guard();
-        crate::async_usb::cancel();
+        assert!(crate::async_usb::try_cancel());
         crate::async_usb::spawn(next_request_task, &[0xaa]);
         crate::async_usb::spin();
 
@@ -428,7 +479,7 @@ mod tests {
     #[test]
     fn test_req_new_while_busy_returns_busy() {
         let _guard = test_guard();
-        crate::async_usb::cancel();
+        assert!(crate::async_usb::try_cancel());
         crate::async_usb::spawn(pending_task, &[]);
 
         let mut handler = HwwVendorHandler::new(TestingHal::new());
@@ -436,7 +487,7 @@ mod tests {
             .handle_vendor_command(1, HWW_CMD, &[HWW_REQ_NEW, 0x00], 0)
             .unwrap();
         assert_eq!(response, vec![HWW_RSP_BUSY]);
-        crate::async_usb::cancel();
+        assert!(crate::async_usb::try_cancel());
     }
 
     #[test]

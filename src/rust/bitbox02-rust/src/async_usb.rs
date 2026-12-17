@@ -6,6 +6,7 @@
 use alloc::boxed::Box;
 use alloc::vec::Vec;
 use core::cell::RefCell;
+use core::sync::atomic::{AtomicU32, Ordering};
 use core::task::Poll;
 use util::bb02_async::{Task, option, spin as spin_task};
 
@@ -73,6 +74,24 @@ unsafe impl Sync for SafeUsbTaskState {}
 /// Executor main state. Currently we only have at most one task at a time (usb api processing
 /// task).
 static USB_TASK_STATE: SafeUsbTaskState = SafeUsbTaskState(RefCell::new(UsbTaskState::Nothing));
+
+static CANCELLATION_GUARDS: AtomicU32 = AtomicU32::new(0);
+
+/// Keep polling through a transaction that cannot be interrupted. Never hold this while
+/// waiting for user input or another host request.
+#[must_use]
+pub(crate) fn prevent_cancellation() -> impl Drop {
+    struct Guard;
+
+    impl Drop for Guard {
+        fn drop(&mut self) {
+            CANCELLATION_GUARDS.fetch_sub(1, Ordering::Relaxed);
+        }
+    }
+
+    CANCELLATION_GUARDS.fetch_add(1, Ordering::Relaxed);
+    Guard
+}
 
 /// Spawn a task to be spinned by the executor. This moves the state
 /// from Nothing to Running.
@@ -216,17 +235,22 @@ pub fn take_response() -> Result<UsbOut, CopyResponseErr> {
     }
 }
 
-/// Reset all outstanding USB task state.
+/// Reset all outstanding USB task state. If guarded, leave the state intact and return false.
 ///
 /// This drops a running task, any unread final response, and any pending `next_request()` input.
 /// It is used when the host disappears or when the transport times out waiting for the host to
 /// fetch a response. Call this inside a running task only if you expect that the host may not be
 /// able to read the result (e.g. when resetting the BLE chip as part of a task), so another task
 /// can spawn afterwards immediately instead of being blocked by stale executor state.
-pub fn cancel() {
+#[must_use]
+pub fn try_cancel() -> bool {
+    if CANCELLATION_GUARDS.load(Ordering::Relaxed) != 0 {
+        return false;
+    }
     let _ = NEXT_REQUEST.0.borrow_mut().take();
     let mut state = USB_TASK_STATE.0.borrow_mut();
     *state = UsbTaskState::Nothing;
+    true
 }
 
 /// Must be called during the execution of a usb task. This sends out the response to the host and
@@ -258,7 +282,7 @@ mod tests {
 
     fn test_guard() -> MutexGuard<'static, ()> {
         let guard = TEST_LOCK.lock().unwrap();
-        cancel();
+        assert!(try_cancel());
         guard
     }
 
@@ -386,7 +410,7 @@ mod tests {
     }
 
     #[test]
-    fn test_cancel_clears_result_available() {
+    fn test_try_cancel_clears_result_available() {
         let _guard = test_guard();
 
         async fn task(_usb_in: UsbIn) -> UsbOut {
@@ -397,7 +421,7 @@ mod tests {
         spin();
         assert!(!is_idle());
 
-        cancel();
+        assert!(try_cancel());
         assert!(is_idle());
         assert_eq!(Err(CopyResponseErr::NotRunning), take_response());
 
@@ -407,7 +431,7 @@ mod tests {
     }
 
     #[test]
-    fn test_cancel_clears_pending_next_request() {
+    fn test_try_cancel_clears_pending_next_request() {
         let _guard = test_guard();
 
         async fn first_task(_usb_in: UsbIn) -> UsbOut {
@@ -429,7 +453,7 @@ mod tests {
 
         on_next_request(&[3, 4]);
         assert!(is_processing_request());
-        cancel();
+        assert!(try_cancel());
         assert!(is_idle());
         assert!(!is_processing_request());
 

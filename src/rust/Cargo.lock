@@ -378,6 +378,7 @@ dependencies = [
  "embedded-hal-async",
  "grounded",
  "hex_lit",
+ "log",
  "util",
  "zeroize",
 ]

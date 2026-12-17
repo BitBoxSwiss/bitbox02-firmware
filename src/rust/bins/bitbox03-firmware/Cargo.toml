@@ -21,7 +21,7 @@ board-stm32u5a9j-dk = [
     "dep:bitbox-board-stm32u5a9j-dk",
     "dep:bitbox-board-stm32u5a9j-dk-build",
 ]
-rtt = ["bitbox-debug/rtt"]
+rtt = ["bitbox-debug/rtt", "bitbox-securechip/optiga-rtt"]
 
 [dependencies]
 bitbox-securechip = { path = "../../bitbox-securechip", features = ["optiga-i2c"] }

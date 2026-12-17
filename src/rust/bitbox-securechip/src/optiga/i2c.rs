@@ -25,6 +25,10 @@ pub async fn init(mut i2c: impl I2c) -> Result<(), Error> {
     // The SDK has one context. Only this future drives callbacks, so cancellation leaves
     // no pending callback outside the context reset by the next init.
     let mut request = unsafe { ffi::bb_optiga_i2c_init() };
+    #[cfg(feature = "optiga-rtt")]
+    let (mut register, mut last) = (0, None);
+    #[cfg(feature = "optiga-rtt")]
+    let (mut transfers, mut failures, mut first_error) = (0u32, 0u32, None);
     while u32::from(request.status) == ffi::IFX_I2C_STACK_BUSY {
         let success = if !request.data.is_null() {
             // The PAL checks the range against the static SDK frame. The SDK cannot
@@ -32,11 +36,28 @@ pub async fn init(mut i2c: impl I2c) -> Result<(), Error> {
             let data = unsafe {
                 core::slice::from_raw_parts_mut(request.data, usize::from(request.length))
             };
-            if request.read {
-                i2c.read(request.address, data).await.is_ok()
+            let result = if request.read {
+                i2c.read(request.address, data).await
             } else {
-                i2c.write(request.address, data).await.is_ok()
+                i2c.write(request.address, data).await
+            };
+            let success = result.is_ok();
+            #[cfg(feature = "optiga-rtt")]
+            {
+                transfers += 1;
+                failures += u32::from(!success);
+                let direction = if request.read { "read" } else { "write" };
+                if !request.read {
+                    register = data[0];
+                }
+                if let Err(error) = result
+                    && first_error.is_none()
+                {
+                    first_error = Some((transfers, direction, register, error));
+                }
+                last = Some((request.address, direction, request.length, success));
             }
+            success
         } else {
             assert_ne!(request.delay_us, 0);
             Timer::after_micros(u64::from(request.delay_us) + 1).await;
@@ -45,6 +66,20 @@ pub async fn init(mut i2c: impl I2c) -> Result<(), Error> {
         request = unsafe { ffi::bb_optiga_i2c_advance(success, Instant::now().as_millis() as u32) };
     }
     if u32::from(request.status) != ffi::IFX_I2C_STACK_SUCCESS {
+        #[cfg(feature = "optiga-rtt")]
+        if let Some((address, direction, length, success)) = last {
+            log::error!(
+                "OPTIGA init: {failures}/{transfers} I2C transfers failed, \
+                 last {direction} addr={address:#04x} reg={register:#04x} len={length} \
+                 success={success}",
+            );
+            if let Some((transfer, direction, register, error)) = first_error {
+                log::debug!(
+                    "OPTIGA init: first I2C error on transfer {transfer}, \
+                     {direction} reg={register:#04x} {error:?}",
+                );
+            }
+        }
         return Err(Error::from_status(i32::from(request.status)));
     }
     Ok(())

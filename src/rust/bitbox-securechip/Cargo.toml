@@ -11,6 +11,7 @@ license = "Apache-2.0"
 [dependencies]
 embedded-hal-async = { version = "1.0", optional = true }
 embassy-time = { version = "0.5.1", optional = true }
+log = { workspace = true, optional = true }
 bitbox-hal = { path = "../bitbox-hal" }
 bitbox-core-utils = { path = "../bitbox-core-utils" }
 bitbox-securechip-sys = { path = "../bitbox-securechip-sys" }
@@ -21,6 +22,7 @@ der = { version = "0.8.3", default-features = false }
 zeroize = { workspace = true }
 
 [features]
+optiga-rtt = ["optiga-i2c", "dep:log"]
 optiga-i2c = ["bitbox-securechip-sys/optiga-i2c", "dep:embedded-hal-async", "dep:embassy-time"]
 app-u2f = []
 factory-setup = []

@@ -554,7 +554,7 @@ uint16_t qtouch_get_sensor_node_signal_filtered(uint16_t sensor_node)
     // This helps to mitigate 'jumpy' channels that exist at higher sensor readings when
     // in noisy environments.
     //
-    uint16_t X;
+    uint32_t X;
     uint16_t sensor_raw = qtouch_get_sensor_node_signal(sensor_node);
     uint16_t sensor_reference = qtouch_get_sensor_node_reference(sensor_node);
 
@@ -569,7 +569,7 @@ uint16_t qtouch_get_sensor_node_signal_filtered(uint16_t sensor_node)
     if ((sensor_node == DEF_SCROLLER_OFFSET_0) || (sensor_node == DEF_SCROLLER_OFFSET_1) ||
         (sensor_node == DEF_SCROLLER_OFFSET_0 + DEF_SCROLLER_NUM_CHANNELS - 1) ||
         (sensor_node == DEF_SCROLLER_OFFSET_1 + DEF_SCROLLER_NUM_CHANNELS - 1)) {
-        X = (uint16_t)((double)X * (1 + DEF_SENSOR_EDGE_WEIGHT));
+        X += X * DEF_SENSOR_EDGE_WEIGHT_PERCENT / 100;
     }
     // Saturate out-of-range readings.
     X = (X > DEF_SENSOR_CEILING) ? DEF_SENSOR_CEILING : X;

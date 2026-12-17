@@ -62,6 +62,7 @@ set(DBB-FIRMWARE-UI-SOURCES
     ${CMAKE_SOURCE_DIR}/src/ui/components/label.c
     ${CMAKE_SOURCE_DIR}/src/ui/components/confirm.c
     ${CMAKE_SOURCE_DIR}/src/ui/components/confirm_swap.c
+    ${CMAKE_SOURCE_DIR}/src/ui/components/demo.c
     ${CMAKE_SOURCE_DIR}/src/ui/components/keyboard_switch.c
     ${CMAKE_SOURCE_DIR}/src/ui/components/orientation_arrows.c
     ${CMAKE_SOURCE_DIR}/src/ui/components/info_centered.c
@@ -111,7 +112,7 @@ set(DRIVER-SOURCES
   ${CMAKE_SOURCE_DIR}/src/platform/driver_init.c
   ${CMAKE_SOURCE_DIR}/src/platform/sbrk.c
   ${CMAKE_SOURCE_DIR}/src/ui/oled/oled.c
-  ${CMAKE_SOURCE_DIR}/src/ui/oled/oled_writer.c
+  ${CMAKE_SOURCE_DIR}/src/ui/oled/oled_spi.c
 )
 set(DRIVER-SOURCES ${DRIVER-SOURCES} PARENT_SCOPE)
 
@@ -528,7 +529,9 @@ if(CMAKE_CROSSCOMPILING)
       ${header_obj}
     )
     target_compile_options(${target}.elf PRIVATE -fno-lto)
+    # Use newlib's ARM helpers to avoid linking a second copy of memcpy and memmove from Rust.
     target_link_libraries(${target}.elf PRIVATE
+      -Wl,-u,__aeabi_memcpy,-u,__aeabi_memmove
       c
       asf4-drivers-min
       samd51a-ds
@@ -602,7 +605,7 @@ if(CMAKE_CROSSCOMPILING)
       ${CMAKE_SOURCE_DIR}/src/bootloader/stage0/stage0_startup.c
       ${CMAKE_SOURCE_DIR}/src/platform/driver_init.c
       ${CMAKE_SOURCE_DIR}/src/ui/oled/oled.c
-      ${CMAKE_SOURCE_DIR}/src/ui/oled/oled_writer.c
+      ${CMAKE_SOURCE_DIR}/src/ui/oled/oled_spi.c
       ${CMAKE_SOURCE_DIR}/src/ui/oled/sh1107.c
       ${CMAKE_SOURCE_DIR}/src/ui/oled/ssd1312.c
       ${CMAKE_SOURCE_DIR}/src/bootloader_upgrade/stage1_pubkeys.c

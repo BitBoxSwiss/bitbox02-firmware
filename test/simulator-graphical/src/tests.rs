@@ -5,6 +5,24 @@ use bitbox_u2fhid::VendorCommandHandler;
 use bitbox02_rust::pb;
 use prost::Message;
 
+#[cfg(not(feature = "product-bitbox03"))]
+#[test]
+fn test_next_tick() {
+    let start = Instant::now();
+    let mut deadline = start;
+    for _ in 0..bitbox02::screen::SCREEN_FRAME_RATE {
+        deadline = next_tick(deadline, deadline + Duration::from_millis(2));
+    }
+    assert!((deadline - start).abs_diff(Duration::from_secs(1)) < Duration::from_micros(1));
+    assert_eq!(
+        next_tick(
+            start,
+            start + 3 * UI_REFRESH_PERIOD + Duration::from_millis(2)
+        ),
+        start + 4 * UI_REFRESH_PERIOD
+    );
+}
+
 #[test]
 fn test_args() {
     let args = Args::try_parse_from(["simulator"]).unwrap();

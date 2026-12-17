@@ -9,14 +9,12 @@
 #include <screen.h>
 #include <sd.h>
 #include <touch/gestures.h>
+#include <ui/screen_process.h>
 #include <ui/screen_stack.h>
 
 typedef struct {
     void (*callback)(bool inserted, void* user_data);
     void* user_data;
-    // TODO: use a TIMER interrupt to get a more accurate timer.
-    // 250 is ~0.5 sec. Unit: rendering rate.
-    int check_interval;
     int count;
 } data_t;
 
@@ -36,11 +34,10 @@ static void _render(component_t* component)
     ui_util_component_render_subcomponents(component);
 
     data_t* data = (data_t*)component->data;
-    if (data->count == data->check_interval) {
+    if (++data->count == SCREEN_FRAME_RATE / 2) {
         data->count = 0;
         _insert_poll_callback(component);
     }
-    data->count++;
 }
 
 /********************************** Component Functions **********************************/
@@ -78,7 +75,6 @@ component_t* sdcard_create(void (*callback)(bool inserted, void* user_data), voi
 
     data->callback = callback;
     data->user_data = user_data;
-    data->check_interval = 250;
     data->count = 0;
     component->data = data;
     component->f = &_component_functions;

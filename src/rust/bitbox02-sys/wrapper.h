@@ -43,7 +43,6 @@
 #include <ui/fonts/password_12.h>
 #include <ui/fonts/regular_11.h>
 #include <ui/fonts/regular_9.h>
-#include <ui/oled/oled.h>
 #include <ui/screen_process.h>
 #include <ui/screen_saver.h>
 #include <ui/screen_stack.h>

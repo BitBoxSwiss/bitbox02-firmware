@@ -56,6 +56,7 @@
 #include "oled_commands.h"
 #include "oled_spi.h"
 #include <driver_init.h>
+#include <hpl_dmac_config.h>
 #include <memory/memory_shared.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -89,6 +90,11 @@ static struct {
     const oled_config_t* display;
     uint8_t* draw_buffer;
     volatile bool enabled;
+#if CONF_DMAC_ENABLE
+    uint8_t next_page;
+    const uint8_t* send_buffer;
+    volatile uint32_t completed_frames;
+#endif
 } _state = {
     .display = &_sh1107,
     .draw_buffer = _buffer,
@@ -145,6 +151,39 @@ void oled_send_buffer(void)
         oled_spi_write_data(_state.draw_buffer + offset, size);
     }
 }
+
+#if CONF_DMAC_ENABLE
+uint32_t oled_completed_frames(void)
+{
+    return _state.completed_frames;
+}
+
+static void _send_next_page(void)
+{
+    const uint8_t size = _state.display->page_size;
+    const size_t offset = _state.next_page * size;
+    if (offset == OLED_FRAME_SIZE) {
+        _state.completed_frames++;
+        return;
+    }
+    _select_page(_state.next_page++);
+    oled_spi_write_data_async(_state.send_buffer + offset, size, _send_next_page);
+}
+
+bool oled_present(void)
+{
+    // Keep the second buffer out of blocking-only builds.
+    static uint8_t second_buffer[OLED_FRAME_SIZE];
+    if (oled_spi_busy()) {
+        return false;
+    }
+    _state.send_buffer = _state.draw_buffer;
+    _state.draw_buffer = _state.send_buffer == _buffer ? second_buffer : _buffer;
+    _state.next_page = 0;
+    _send_next_page();
+    return true;
+}
+#endif
 
 void oled_clear_buffer(void)
 {

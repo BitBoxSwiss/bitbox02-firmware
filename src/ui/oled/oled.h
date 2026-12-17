@@ -65,6 +65,9 @@ void oled_init(void);
  */
 void oled_send_buffer(void);
 
+bool oled_present(void);
+uint32_t oled_completed_frames(void);
+
 /**
  * Clears the frame buffer.
  */

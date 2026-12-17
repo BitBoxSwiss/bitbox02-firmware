@@ -17,18 +17,30 @@ extern "C" fn lvgl_tick() -> u32 {
     bitbox_platform_stm32u5::tick_ms()
 }
 
+#[cfg(feature = "rtt")]
+fn log_lvgl(level: bitbox_lvgl::LvLogLevel, message: &core::ffi::CStr) {
+    use bitbox_lvgl::log as lvgl;
+
+    let (level, prefix) = match level as u32 {
+        lvgl::LV_LOG_LEVEL_INFO => (log::Level::Info, "[Info]"),
+        lvgl::LV_LOG_LEVEL_WARN => (log::Level::Warn, "[Warn]"),
+        lvgl::LV_LOG_LEVEL_ERROR => (log::Level::Error, "[Error]"),
+        lvgl::LV_LOG_LEVEL_USER => (log::Level::Info, "[User]"),
+        _ => return,
+    };
+    let message = message
+        .to_str()
+        .unwrap_or("invalid UTF-8")
+        .trim_end_matches(['\r', '\n']);
+    let message = message.strip_prefix(prefix).unwrap_or(message).trim_start();
+    log::log!(target: "lvgl", level, "{message}");
+}
+
 pub(super) fn init() {
     bitbox_lvgl::system::init();
     bitbox_lvgl::tick::set_cb(Some(lvgl_tick));
-    bitbox_lvgl::log::register_print_cb(|level, message| {
-        log::info!(
-            "LVGL {level:?}: {}",
-            message
-                .to_str()
-                .unwrap_or("invalid UTF-8")
-                .trim_end_matches(['\r', '\n'])
-        );
-    });
+    #[cfg(feature = "rtt")]
+    bitbox_lvgl::log::register_print_cb(log_lvgl);
 }
 
 pub(super) struct Ui {

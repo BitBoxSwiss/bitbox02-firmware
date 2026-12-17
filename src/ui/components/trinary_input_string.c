@@ -15,6 +15,7 @@
 #include <ui/event.h>
 #include <ui/event_handler.h>
 #include <ui/fonts/password_12.h>
+#include <ui/screen_process.h>
 #include <ui/ugui/ugui.h>
 #include <ui/ui_util.h>
 #include <util.h>
@@ -29,7 +30,7 @@
 
 #define EMPTY_CHAR '_'
 #define MASK_CHAR_WIDTH 6
-#define BLINK_RATE 200
+#define BLINK_RATE SCREEN_FRAME_RATE
 
 #define STRING_POS_X_START 5
 #define STRING_POS_Y 29
@@ -146,7 +147,7 @@ static UG_S16 _constant_string_width(const component_t* component)
 
 static void _render(component_t* component)
 {
-    static int frame_counter = 0;
+    static uint32_t frame_counter = 0;
     frame_counter++;
     bool blink = (frame_counter % BLINK_RATE) < (BLINK_RATE / 2);
 
@@ -160,7 +161,7 @@ static void _render(component_t* component)
 
     UG_S16 string_x = data->start_x;
 
-    if (frame_counter % 3 == 0 && data->target_x != data->start_x) {
+    if (data->target_x != data->start_x) {
         int fx = data->target_x > data->start_x ? 1 : -1;
         int offset = (data->target_x - data->start_x) / 5;
         if (offset == 0) offset = fx;

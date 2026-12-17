@@ -5,13 +5,12 @@
 #include <hardfault.h>
 #include <screen.h>
 #include <ui/components/screensaver.h>
+#include <ui/screen_process.h>
 
 #include <stdbool.h>
 #include <stdint.h>
 
-// TODO: use a TIMER interrupt to get a more accurate timer.
-// 270000 is ~1min. Unit: main loop iterations.
-#define ACTIVE_AFTER 270000
+#define ACTIVE_AFTER (60 * SCREEN_FRAME_RATE)
 
 static uint32_t _counter = 0;
 static bool _is_active = false;
@@ -36,7 +35,7 @@ void screen_saver_process(void)
 {
     if (!_is_active && !_disabled) {
         _counter++;
-        if (_counter > ACTIVE_AFTER) {
+        if (_counter >= ACTIVE_AFTER) {
             _is_active = true;
             screen_set_brightness(SCREEN_BRIGHTNESS_MIN);
         }

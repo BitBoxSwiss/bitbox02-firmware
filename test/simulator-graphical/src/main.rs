@@ -45,7 +45,11 @@ use bitbox_hal::{Hal, Memory, system::System};
 
 use util::bb02_async::block_on;
 
-const UI_REFRESH_PERIOD_MS: u64 = 5;
+#[cfg(not(feature = "product-bitbox03"))]
+const UI_REFRESH_PERIOD: Duration =
+    Duration::from_nanos(1_000_000_000 / bitbox02::screen::SCREEN_FRAME_RATE as u64);
+#[cfg(feature = "product-bitbox03")]
+const UI_REFRESH_PERIOD: Duration = Duration::from_millis(5);
 const EDITION: &str = if cfg!(feature = "edition-btc-only") {
     "btc-only"
 } else {
@@ -57,6 +61,12 @@ const PROFILE: &str = if cfg!(debug_assertions) {
     "release"
 };
 static ACCEPTING_CONNECTIONS: AtomicBool = AtomicBool::new(false);
+
+fn next_tick(deadline: Instant, now: Instant) -> Instant {
+    // Keep the cadence after late wakeups without replaying missed frames.
+    let late = (now - deadline).as_nanos() % UI_REFRESH_PERIOD.as_nanos();
+    now + UI_REFRESH_PERIOD - Duration::from_nanos(late as u64)
+}
 
 pub fn handle_stream_reader(
     mut stream: TcpStream,
@@ -485,12 +495,14 @@ pub fn main() -> Result<(), Box<dyn Error>> {
     thread::spawn({
         let el_proxy = event_loop.create_proxy();
         move || {
+            let mut deadline = Instant::now();
             loop {
                 if el_proxy.send_event(UserEvent::WakeUp).is_err() {
                     // Event loop has quit
                     return;
                 }
-                std::thread::sleep(Duration::from_millis(UI_REFRESH_PERIOD_MS));
+                deadline = next_tick(deadline, Instant::now());
+                thread::sleep(deadline.saturating_duration_since(Instant::now()));
             }
         }
     });

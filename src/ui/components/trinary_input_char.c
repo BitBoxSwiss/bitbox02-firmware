@@ -207,29 +207,23 @@ static void _render(component_t* component)
     data_t* data = (data_t*)component->data;
 
     // Update positions: slide to target.
-    static int frame_counter = 0;
-    frame_counter++;
-    if (frame_counter >= 3) {
-        frame_counter = 0;
+    for (size_t idx = 0; idx < MAX_CHARS; idx++) {
+        _element_t* element = &data->elements[idx];
+        if (element->character == '\0') {
+            continue;
+        }
+        int fx = element->target_x > element->x ? 1 : -1;
+        int fy = element->target_y > element->y ? 1 : -1;
 
-        for (size_t idx = 0; idx < MAX_CHARS; idx++) {
-            _element_t* element = &data->elements[idx];
-            if (element->character == '\0') {
-                continue;
-            }
-            int fx = element->target_x > element->x ? 1 : -1;
-            int fy = element->target_y > element->y ? 1 : -1;
-
-            if (element->target_x != element->x) {
-                int offset = (element->target_x - element->x) / 5;
-                if (offset == 0) offset = fx;
-                element->x += offset;
-            }
-            if (element->target_y != element->y) {
-                int offset = (element->target_y - element->y) / 5;
-                if (offset == 0) offset = fy;
-                element->y += offset;
-            }
+        if (element->target_x != element->x) {
+            int offset = (element->target_x - element->x) / 5;
+            if (offset == 0) offset = fx;
+            element->x += offset;
+        }
+        if (element->target_y != element->y) {
+            int offset = (element->target_y - element->y) / 5;
+            if (offset == 0) offset = fy;
+            element->y += offset;
         }
     }
 

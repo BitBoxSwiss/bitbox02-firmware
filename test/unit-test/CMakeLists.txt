@@ -130,6 +130,9 @@ else()
           ${CMAKE_SOURCE_DIR}/external/asf4-drivers/Config
       )
     endif()
+    if(TEST_NAME STREQUAL "screen_process")
+      target_include_directories(${EXE} PRIVATE ${CMAKE_SOURCE_DIR}/external/asf4-drivers/Config)
+    endif()
     if(TEST_NAME STREQUAL "atecc")
       target_compile_options(${EXE} PRIVATE -ffunction-sections -fdata-sections)
       target_include_directories(${EXE} PRIVATE

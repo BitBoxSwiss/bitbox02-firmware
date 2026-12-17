@@ -8,4 +8,4 @@ rtt = ["dep:log", "dep:rtt-target"]
 
 [dependencies]
 log = { workspace = true, optional = true }
-rtt-target = { version = "0.6.2", features = ["log"], optional = true }
+rtt-target = { version = "0.6.2", optional = true }

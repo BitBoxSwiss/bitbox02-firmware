@@ -36,7 +36,7 @@ pub enum Screen {
         amount: String,
     },
     Status {
-        title: String,
+        body: String,
         success: bool,
     },
     PrintScreen {
@@ -223,9 +223,9 @@ impl Ui for TestingUi<'_> {
         Ok(())
     }
 
-    async fn status(&mut self, title: &str, status_success: bool) {
+    async fn status(&mut self, body: &str, status_success: bool) {
         self.screens.push(Screen::Status {
-            title: title.into(),
+            body: body.into(),
             success: status_success,
         });
         if self

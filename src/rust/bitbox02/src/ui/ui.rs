@@ -331,10 +331,10 @@ pub fn screen_process() {
     }
 }
 
-pub fn status_create(text: &str, status_success: bool) -> Component {
+pub fn status_create(body: &str, status_success: bool) -> Component {
     let component = unsafe {
         bitbox02_sys::status_create(
-            display_str_to_cstr_vec(text, &Font::Regular11).as_ptr(), // copied in C
+            display_str_to_cstr_vec(body, &Font::Regular11).as_ptr(), // copied in C
             status_success,
         )
     };

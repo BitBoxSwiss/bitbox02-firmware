@@ -982,7 +982,7 @@ mod tests {
                     longtouch: true,
                 },
                 Screen::Status {
-                    title: "Transaction\nconfirmed".into(),
+                    body: "Transaction\nconfirmed".into(),
                     success: true,
                 },
             ];
@@ -1086,7 +1086,7 @@ mod tests {
                     longtouch: true,
                 },
                 Screen::Status {
-                    title: "Transaction\nconfirmed".into(),
+                    body: "Transaction\nconfirmed".into(),
                     success: true,
                 },
             ]
@@ -1148,7 +1148,7 @@ mod tests {
                     longtouch: true,
                 },
                 Screen::Status {
-                    title: "Transaction\nconfirmed".into(),
+                    body: "Transaction\nconfirmed".into(),
                     success: true,
                 },
             ]
@@ -1205,7 +1205,7 @@ mod tests {
                     longtouch: true,
                 },
                 Screen::Status {
-                    title: "Transaction\nconfirmed".into(),
+                    body: "Transaction\nconfirmed".into(),
                     success: true,
                 },
             ],
@@ -1272,7 +1272,7 @@ mod tests {
                     longtouch: true
                 },
                 Screen::Status {
-                    title: "Transaction\nconfirmed".into(),
+                    body: "Transaction\nconfirmed".into(),
                     success: true
                 }
             ]
@@ -1340,7 +1340,7 @@ mod tests {
                     longtouch: true
                 },
                 Screen::Status {
-                    title: "Transaction\nconfirmed".into(),
+                    body: "Transaction\nconfirmed".into(),
                     success: true
                 }
             ]
@@ -1429,7 +1429,7 @@ mod tests {
                 longtouch: true,
             },
             Screen::Status {
-                title: "Transaction\nconfirmed".into(),
+                body: "Transaction\nconfirmed".into(),
                 success: true,
             },
         ];
@@ -1516,7 +1516,7 @@ mod tests {
                 longtouch: true,
             },
             Screen::Status {
-                title: "Transaction\nconfirmed".into(),
+                body: "Transaction\nconfirmed".into(),
                 success: true,
             },
         ];
@@ -1700,7 +1700,7 @@ mod tests {
                 longtouch: true,
             },
             Screen::Status {
-                title: "Transaction\nconfirmed".into(),
+                body: "Transaction\nconfirmed".into(),
                 success: true,
             },
         ];
@@ -1783,7 +1783,7 @@ mod tests {
                 longtouch: true,
             },
             Screen::Status {
-                title: "Transaction\nconfirmed".into(),
+                body: "Transaction\nconfirmed".into(),
                 success: true,
             },
         ];
@@ -1990,7 +1990,7 @@ mod tests {
                 ][..i + 1]
                     .to_vec();
                 expected_screens.push(Screen::Status {
-                    title: "Transaction\ncanceled".into(),
+                    body: "Transaction\ncanceled".into(),
                     success: false,
                 });
                 assert_eq!(mock_hal.ui.screens, expected_screens);
@@ -2146,7 +2146,7 @@ mod tests {
                     longtouch: true
                 },
                 Screen::Status {
-                    title: "Transaction\nconfirmed".into(),
+                    body: "Transaction\nconfirmed".into(),
                     success: true
                 }
             ]
@@ -2427,7 +2427,7 @@ mod tests {
         assert_eq!(
             mock_hal.ui.screens[7],
             Screen::Status {
-                title: "Transaction\nconfirmed".into(),
+                body: "Transaction\nconfirmed".into(),
                 success: true,
             }
         );
@@ -2542,7 +2542,7 @@ mod tests {
                     longtouch: true,
                 },
                 Screen::Status {
-                    title: "Transaction\nconfirmed".into(),
+                    body: "Transaction\nconfirmed".into(),
                     success: true,
                 },
             ]

@@ -342,7 +342,7 @@ mod tests {
             mock_hal.ui.screens,
             vec![
                 Screen::Status {
-                    title: "Success".into(),
+                    body: "Success".into(),
                     success: true,
                 },
                 Screen::UnlockAnimationPaused,
@@ -441,7 +441,7 @@ mod tests {
                     longtouch: true,
                 },
                 Screen::Status {
-                    title: "Backup created".into(),
+                    body: "Backup created".into(),
                     success: true,
                 }
             ]
@@ -540,7 +540,7 @@ mod tests {
                 mock_hal.ui.screens,
                 vec![
                     Screen::Status {
-                        title: "Success".into(),
+                        body: "Success".into(),
                         success: true,
                     },
                     Screen::UnlockAnimationPaused,
@@ -577,7 +577,7 @@ mod tests {
                         longtouch: true,
                     },
                     Screen::Status {
-                        title: "Backup created".into(),
+                        body: "Backup created".into(),
                         success: true,
                     }
                 ]
@@ -631,7 +631,7 @@ mod tests {
                         longtouch: true,
                     },
                     Screen::Status {
-                        title: "Wallet deleted\nfrom this device".into(),
+                        body: "Wallet deleted\nfrom this device".into(),
                         success: true,
                     }
                 ]
@@ -748,7 +748,7 @@ mod tests {
                         longtouch: false,
                     },
                     Screen::Status {
-                        title: "Success".into(),
+                        body: "Success".into(),
                         success: true,
                     },
                     Screen::UnlockAnimationPaused,

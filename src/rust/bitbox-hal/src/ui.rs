@@ -139,7 +139,7 @@ pub trait Ui {
 
     async fn unlock_animation_play(&mut self, animation: Self::UnlockAnimation);
 
-    async fn status(&mut self, title: &str, status_success: bool);
+    async fn status(&mut self, body: &str, status_success: bool);
 
     /// Display a message without controls until this future is dropped. Dropping it removes
     /// the screen, including when the enclosing workflow is cancelled.

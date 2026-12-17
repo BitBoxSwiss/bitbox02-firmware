@@ -20,6 +20,8 @@ existing open-ended range in a way that changes the expected behavior of histori
 After changing the Rust constructors, regenerate the canonical JSON as described below.
 
 Explicit derivation paths use canonical `m/...` strings rather than protocol-level integer arrays.
+Status screens store the full message in `body`, including line breaks. For older simulators
+that label this message `TITLE`, read all lines of that field into `body`.
 Confirm and transaction-fee screens include their `longtouch` requirement. Client simulators whose
 stdout protocol omits that flag compare the remaining observable screen fields.
 `expected_signatures` describes the signature slots newly inserted by the signer, not the complete

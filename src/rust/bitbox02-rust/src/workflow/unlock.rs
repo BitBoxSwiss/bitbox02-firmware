@@ -414,7 +414,7 @@ mod tests {
             vec![
                 Screen::UnlockAnimationPaused,
                 Screen::Status {
-                    title: "Wrong password".into(),
+                    body: "Wrong password".into(),
                     success: false,
                 },
                 Screen::Confirm {
@@ -470,7 +470,7 @@ mod tests {
         assert_eq!(
             mock_hal.ui.screens,
             vec![Screen::Status {
-                title: "Wrong password".into(),
+                body: "Wrong password".into(),
                 success: false,
             },],
         );
@@ -519,7 +519,7 @@ mod tests {
                     longtouch: false,
                 },
                 Screen::Status {
-                    title: "Wrong password".into(),
+                    body: "Wrong password".into(),
                     success: false,
                 },
             ],

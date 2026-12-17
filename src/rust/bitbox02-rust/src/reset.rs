@@ -13,7 +13,7 @@ use crate::i18n::I18n as _;
 ///
 /// `status` selects whether the status message indicates success or failure (user invoked vs forced).
 pub(crate) async fn reset(hal: &mut impl crate::hal::Hal, status: bool) {
-    let status_title = crate::tr!(hal, "Wallet deleted\nfrom this device");
+    let status_body = crate::tr!(hal, "Wallet deleted\nfrom this device");
     crate::keystore::lock();
     // Resetting takes longer than the default 500 ms watchdog. Bump the watchdog timeout to roughly
     // 7 seconds (longer than needed) so we don't assume communication was lost and this task gets
@@ -62,7 +62,7 @@ pub(crate) async fn reset(hal: &mut impl crate::hal::Hal, status: bool) {
     // Disable SmartEEPROM so it will be erased on next reboot.
     hal.eeprom().disable();
 
-    hal.ui().status(&status_title, status).await;
+    hal.ui().status(&status_body, status).await;
 
     // The ble chip needs to be restarted to load the new secrets.
     if matches!(
@@ -123,7 +123,7 @@ mod tests {
         assert_eq!(
             hal.ui.screens,
             vec![Screen::Status {
-                title: "Wallet deleted\nfrom this device".into(),
+                body: "Wallet deleted\nfrom this device".into(),
                 success: true,
             }],
         );
@@ -137,7 +137,7 @@ mod tests {
         assert_eq!(
             hal.ui.screens,
             vec![Screen::Status {
-                title: "Wallet deleted\nfrom this device".into(),
+                body: "Wallet deleted\nfrom this device".into(),
                 success: false,
             }],
         );

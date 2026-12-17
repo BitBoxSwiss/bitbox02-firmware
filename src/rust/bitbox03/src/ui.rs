@@ -122,8 +122,8 @@ impl<Timer: bitbox_hal::timer::Timer> hal::ui::Ui for BitBox03Ui<Timer> {
         .await
     }
 
-    async fn status(&mut self, title: &str, status_success: bool) {
-        let screen = status::build_status_screen(title, status_success);
+    async fn status(&mut self, body: &str, status_success: bool) {
+        let screen = status::build_status_screen(body, status_success);
         let _screen = self.push_guard(screen);
         Timer::delay_for(Duration::from_millis(2000)).await;
     }

@@ -70,7 +70,7 @@ mod tests {
                     longtouch: true,
                 },
                 Screen::Status {
-                    title: "Wallet deleted\nfrom this device".into(),
+                    body: "Wallet deleted\nfrom this device".into(),
                     success: true,
                 }
             ],

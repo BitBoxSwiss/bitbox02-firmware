@@ -61,10 +61,9 @@ pub fn info_centered_create(_text: &str) -> Component {
     Component { is_pushed: false }
 }
 
-pub fn status_create(text: &str, _status_success: bool) -> Component {
+pub fn status_create(body: &str, _status_success: bool) -> Component {
     crate::print_stdout(&format!(
-        "STATUS SCREEN START\nTITLE: {}\nSTATUS SCREEN END\n",
-        text,
+        "STATUS SCREEN START\nBODY: {body}\nSTATUS SCREEN END\n"
     ));
     Component { is_pushed: false }
 }

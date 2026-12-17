@@ -544,8 +544,8 @@ mod tests {
             .filter(|screen| {
                 matches!(
                     screen,
-                    crate::hal::testing::Screen::Status { title, success: false }
-                        if title == "Incorrect word\nTry again"
+                    crate::hal::testing::Screen::Status { body, success: false }
+                        if body == "Incorrect word\nTry again"
                 )
             })
             .count();

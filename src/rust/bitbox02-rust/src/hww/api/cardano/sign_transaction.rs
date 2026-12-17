@@ -508,7 +508,7 @@ mod tests {
                     longtouch: true,
                 },
                 Screen::Status {
-                    title: "Transaction\nconfirmed".into(),
+                    body: "Transaction\nconfirmed".into(),
                     success: true,
                 }
             ]
@@ -614,7 +614,7 @@ mod tests {
                     longtouch: true
                 },
                 Screen::Status {
-                    title: "Transaction\nconfirmed".into(),
+                    body: "Transaction\nconfirmed".into(),
                     success: true
                 }
             ]
@@ -672,7 +672,7 @@ mod tests {
                     longtouch: true
                 },
                 Screen::Status {
-                    title: "Transaction\nconfirmed".into(),
+                    body: "Transaction\nconfirmed".into(),
                     success: true
                 }
             ]
@@ -764,7 +764,7 @@ mod tests {
                     longtouch: true
                 },
                 Screen::Status {
-                    title: "Transaction\nconfirmed".into(),
+                    body: "Transaction\nconfirmed".into(),
                     success: true
                 }
             ]
@@ -850,7 +850,7 @@ mod tests {
                     longtouch: true
                 },
                 Screen::Status {
-                    title: "Transaction\nconfirmed".into(),
+                    body: "Transaction\nconfirmed".into(),
                     success: true
                 }
             ]
@@ -931,7 +931,7 @@ mod tests {
                     longtouch: true
                 },
                 Screen::Status {
-                    title: "Transaction\nconfirmed".into(),
+                    body: "Transaction\nconfirmed".into(),
                     success: true
                 }
             ]
@@ -983,7 +983,7 @@ mod tests {
                     longtouch: true
                 },
                 Screen::Status {
-                    title: "Transaction\nconfirmed".into(),
+                    body: "Transaction\nconfirmed".into(),
                     success: true
                 }
             ]
@@ -1111,7 +1111,7 @@ mod tests {
                     longtouch: true
                 },
                 Screen::Status {
-                    title: "Transaction\nconfirmed".into(),
+                    body: "Transaction\nconfirmed".into(),
                     success: true
                 }
             ]
@@ -1326,7 +1326,7 @@ mod tests {
                     longtouch: true
                 },
                 Screen::Status {
-                    title: "Transaction\nconfirmed".into(),
+                    body: "Transaction\nconfirmed".into(),
                     success: true
                 }
             ]

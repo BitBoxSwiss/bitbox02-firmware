@@ -222,7 +222,7 @@ mod tests {
                     longtouch: true
                 },
                 Screen::Status {
-                    title: "Backup created".into(),
+                    body: "Backup created".into(),
                     success: true
                 }
             ]
@@ -273,7 +273,7 @@ mod tests {
                     longtouch: true
                 },
                 Screen::Status {
-                    title: "Backup erstellt".into(),
+                    body: "Backup erstellt".into(),
                     success: true
                 }
             ]
@@ -326,7 +326,7 @@ mod tests {
                     longtouch: true
                 },
                 Screen::Status {
-                    title: "Backup created".into(),
+                    body: "Backup created".into(),
                     success: true
                 }
             ]
@@ -393,7 +393,7 @@ mod tests {
                     longtouch: false
                 },
                 Screen::Status {
-                    title: "Backup valid".into(),
+                    body: "Backup valid".into(),
                     success: true
                 },
             ]

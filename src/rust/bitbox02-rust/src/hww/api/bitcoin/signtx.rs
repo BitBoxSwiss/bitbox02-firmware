@@ -2285,7 +2285,10 @@ mod tests {
             .unwrap()
     }
 
-    fn observed_vector_screens(screens: &[Screen]) -> Vec<btc_test_vectors::Screen> {
+    fn observed_vector_screens(
+        screens: &[Screen],
+        outcome: btc_test_vectors::Outcome,
+    ) -> Vec<btc_test_vectors::Screen> {
         screens
             .iter()
             .map(|screen| match screen {
@@ -2318,13 +2321,9 @@ mod tests {
                         address: recipient.clone(),
                     }
                 }
-                Screen::Status { title, success } => {
-                    let (title, body) = title.split_once('\n').unwrap();
-                    assert_eq!(*success, body == "confirmed");
-                    btc_test_vectors::Screen::Status {
-                        title: title.into(),
-                        body: body.into(),
-                    }
+                Screen::Status { body, success } => {
+                    assert_eq!(*success, outcome == btc_test_vectors::Outcome::Success);
+                    btc_test_vectors::Screen::Status { body: body.clone() }
                 }
                 _ => panic!("unexpected screen in transaction vector: {screen:?}"),
             })
@@ -2599,7 +2598,7 @@ mod tests {
             let expectation = current_vector_expectation(vector);
             let result = process(&mut mock_hal, &vector_init_request(vector, &sign_request)).await;
             assert_eq!(
-                observed_vector_screens(&mock_hal.ui.screens).as_slice(),
+                observed_vector_screens(&mock_hal.ui.screens, expectation.outcome).as_slice(),
                 expectation.screens.as_slice(),
                 "unexpected screens for transaction vector '{}'",
                 vector.id

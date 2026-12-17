@@ -8,7 +8,7 @@ use super::common::{
 };
 use super::screens;
 use crate::btc_transaction::{
-    Coin, KeyOriginInfo, MultisigScriptType, PsbtSignOptions, Registration, Screen, ScriptConfig,
+    Coin, KeyOriginInfo, MultisigScriptType, PsbtSignOptions, Registration, ScriptConfig,
     ScriptConfigWithKeypath, TestVector,
 };
 use bitcoin::bip32::{ChainCode, ChildNumber, DerivationPath, Fingerprint, KeySource, Xpriv, Xpub};
@@ -38,7 +38,7 @@ struct PolicySpend {
     config: ScriptConfig,
     account: DerivationPath,
     input_pubkey: PublicKey,
-    display_keys: Vec<String>,
+    display_keys: Vec<screens::PolicyKey>,
 }
 
 fn path(value: &str) -> DerivationPath {
@@ -272,14 +272,14 @@ fn policy_spend(policy: &str, change_index: u32, sign_cosigner: bool) -> PolicyS
         keypath: Some(keypath(&account)),
         xpub: our_xpub.to_string(),
     }];
-    let mut display_keys = vec![format!("This device: {}", screens::DEVICE_POLICY_XPUB)];
+    let mut display_keys = vec![("device", screens::DEVICE_POLICY_XPUB.into())];
     if has_cosigner {
         keys.push(KeyOriginInfo {
             root_fingerprint: None,
             keypath: None,
             xpub: cosigner_xpub.to_string(),
         });
-        display_keys.push(cosigner_xpub.to_string());
+        display_keys.push(("external", cosigner_xpub.to_string()));
     }
     let config = ScriptConfig::Policy {
         policy: policy.into(),
@@ -515,13 +515,16 @@ fn unspendable_policy_vector(spec: UnspendablePolicy<'_>) -> TestVector {
         ],
     };
     let display_keys = vec![
-        format!("Provably unspendable: {nums_xpub}"),
-        if spec.display_cosigner_origin {
-            cosigner_origin
-        } else {
-            cosigner_xpub.to_string()
-        },
-        format!("This device: {}", screens::DEVICE_POLICY_XPUB),
+        ("unspendable", nums_xpub.to_string()),
+        (
+            "external",
+            if spec.display_cosigner_origin {
+                cosigner_origin
+            } else {
+                cosigner_xpub.to_string()
+            },
+        ),
+        ("device", screens::DEVICE_POLICY_XPUB.into()),
     ];
     let mut vector = transaction_vector(
         spec.id,
@@ -580,11 +583,7 @@ fn policy_timestamp_locktime() -> TestVector {
     let mut spend = policy_spend(policy, 0, false);
     spend.psbt.unsigned_tx.lock_time = bitcoin::absolute::LockTime::from_consensus(LOCKTIME);
     spend.psbt.unsigned_tx.input[0].sequence = Sequence(Sequence::MAX.0 - 1);
-    let locktime_screen = Screen::Confirm {
-        title: String::new(),
-        body: "Locktime (UTC):\n2027-01-15\n08:00:00".into(),
-        longtouch: false,
-    };
+    let locktime_screen = screens::locktime(LOCKTIME);
     let mut vector = transaction_vector(
         "policy-timestamp-locktime",
         "Signs and finalizes a registered WSH policy whose absolute locktime is a Unix timestamp.",

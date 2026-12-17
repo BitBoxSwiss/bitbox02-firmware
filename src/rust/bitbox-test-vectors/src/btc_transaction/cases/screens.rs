@@ -2,7 +2,6 @@
 
 use super::common::SOME_XPUB;
 use crate::btc_transaction::{Coin, Outcome, Screen, VersionExpectation};
-use semver::Version;
 
 const TBTC_EXTERNAL_ADDRESS: &str =
     "tb1pff8vkq80pu2cgtu7ttgad2znw62v2lguhw6ptrppwns6nrpqau2qcuz37d";
@@ -26,52 +25,21 @@ const PSBT_OTHER_ACCOUNT_ADDRESS_GROUPED: &str =
 // cannot be mistaken for the screens shown by the device.
 const COMPLETE_TRANSACTION_SCREEN_CAPTURE_VERSION: &str = "9.20.0";
 const LOCKTIME_CONFIRMATION_UPDATE_VERSION: &str = "9.27.0";
-const HIGH_FEE_WORDING_UPDATE_VERSION: &str = "9.27.2";
 pub const DEVICE_POLICY_XPUB: &str = "[4c00739d/48'/1'/0'/3']tpubDF5MSzQdK2GfjmkNvrCZzpJhFt3if1HmrAdimugmGqWDCXYpkjxHpFZYuDxYYDAnnFMLMjLkMGvij2XV8pLtHBejgGy5RvNW4875nFGBDWv";
 
-/// Preserve the old fee wording, splitting only ranges that span the wording change.
-pub(super) fn with_historical_fee_warnings(
-    expectations: Vec<VersionExpectation>,
-) -> Vec<VersionExpectation> {
-    let update_version = Version::parse(HIGH_FEE_WORDING_UPDATE_VERSION).unwrap();
-    let mut result = Vec::new();
-    for mut expectation in expectations {
-        if expectation
-            .min_version
-            .as_deref()
-            .is_some_and(|min| Version::parse(min).unwrap() >= update_version)
-        {
-            result.push(expectation);
-            continue;
-        }
-
-        let mut previous = expectation.clone();
-        for screen in &mut previous.screens {
-            if let Screen::Confirm { title, body, .. } = screen
-                && title == "High fee"
-                && let Some(message) = body.strip_prefix("Fee is ")
-            {
-                *body = format!(
-                    "The fee is {}",
-                    message.replace("%\nof the send amount.", "%\nthe send amount.")
-                );
-            }
-        }
-        if previous.screens == expectation.screens {
-            result.push(expectation);
-        } else if expectation
-            .max_version_exclusive
-            .as_deref()
-            .is_some_and(|max| Version::parse(max).unwrap() <= update_version)
-        {
-            result.push(previous);
-        } else {
-            previous.max_version_exclusive = Some(HIGH_FEE_WORDING_UPDATE_VERSION.into());
-            expectation.min_version = Some(HIGH_FEE_WORDING_UPDATE_VERSION.into());
-            result.extend([previous, expectation]);
-        }
+fn confirm<const N: usize>(id: &str, args: [(&str, &str); N]) -> Screen {
+    Screen::Confirm {
+        id: id.into(),
+        args: args
+            .into_iter()
+            .map(|(key, value)| (key.into(), value.into()))
+            .collect(),
+        longtouch: false,
     }
-    result
+}
+
+pub fn locktime(value: u32) -> Screen {
+    confirm("locktime", [("value", &value.to_string())])
 }
 
 fn success(
@@ -125,7 +93,7 @@ fn invalid_input_with_screens(
 
 fn status() -> Screen {
     Screen::Status {
-        body: "Transaction\nconfirmed".into(),
+        id: "transaction_confirmed".into(),
     }
 }
 
@@ -133,6 +101,8 @@ fn address(amount: &str, address: &str) -> Screen {
     Screen::TransactionAddress {
         amount: amount.into(),
         address: address.into(),
+        self_transfer: false,
+        account: None,
     }
 }
 
@@ -157,17 +127,17 @@ fn high_fee(percent: u32) -> Screen {
 }
 
 fn high_fee_decimal(percent: &str) -> Screen {
-    Screen::Confirm {
-        title: "High fee".into(),
-        body: format!("Fee is {percent}%\nof the send amount.\nProceed?"),
-        longtouch: true,
-    }
+    fee_warning(percent, "send_amount")
 }
 
-fn high_fee_total_inputs(percent: u32) -> Screen {
+fn fee_warning(percent: &str, basis: &str) -> Screen {
     Screen::Confirm {
-        title: "High fee".into(),
-        body: format!("Fee is {percent}.0%\nof all inputs.\nProceed?"),
+        id: "high_fee".into(),
+        args: [
+            ("percent".into(), percent.into()),
+            ("basis".into(), basis.into()),
+        ]
+        .into(),
         longtouch: true,
     }
 }
@@ -333,13 +303,16 @@ pub fn simple_tbtc_locktime(
     )
 }
 
-pub fn simple_ltc_locktime(
-    previous_middle: &[Screen],
-    current_middle: &[Screen],
-) -> Vec<VersionExpectation> {
-    simple_locktime_expectations(
-        previous_middle,
-        current_middle,
+pub fn locktime_with_rbf(value: u32, rbf: bool) -> Screen {
+    confirm(
+        "locktime",
+        [("value", &value.to_string()), ("rbf", &rbf.to_string())],
+    )
+}
+
+pub fn simple_ltc_locktime(middle: &[Screen]) -> Vec<VersionExpectation> {
+    simple_expectations(
+        middle,
         LTC_EXTERNAL_ADDRESS,
         LTC_EXTERNAL_ADDRESS_GROUPED,
         "LTC",
@@ -407,11 +380,7 @@ pub fn multiple_output_types(
             format!("0.00007000 {unit}"),
         ]
     };
-    let change_warning = || Screen::Confirm {
-        title: "Warning".into(),
-        body: "There are 2\nchange outputs.\nProceed?".into(),
-        longtouch: false,
-    };
+    let change_warning = || confirm("multiple_change_outputs", [("count", "2")]);
     let final_screens = |addresses: [&str; 4]| {
         let mut result = addresses
             .into_iter()
@@ -478,7 +447,6 @@ pub fn swap_payment_request() -> Vec<VersionExpectation> {
             vec![
                 address("0.20000000 BTC", "Test Merchant"),
                 Screen::Swap {
-                    title: "Swap".into(),
                     from: "0.20000000 BTC".into(),
                     to: "0.25 ETH".into(),
                 },
@@ -513,11 +481,15 @@ pub fn op_return() -> Vec<VersionExpectation> {
             Some("9.24.0"),
             None,
             vec![
-                Screen::Confirm {
-                    title: "OP_RETURN".into(),
-                    body: "hello world".into(),
-                    longtouch: false,
-                },
+                confirm(
+                    "op_return",
+                    [
+                        ("encoding", "text"),
+                        ("value", "hello world"),
+                        ("index", "1"),
+                        ("count", "1"),
+                    ],
+                ),
                 final_fee("0.01000000 TBTC", "0.01000000 TBTC"),
                 status(),
             ],
@@ -528,11 +500,15 @@ pub fn op_return() -> Vec<VersionExpectation> {
 pub fn op_return_nonascii() -> Vec<VersionExpectation> {
     let screens = |external_address: &str| {
         vec![
-            Screen::Confirm {
-                title: "OP_RETURN\ndata (hex)".into(),
-                body: "0102030405".into(),
-                longtouch: false,
-            },
+            confirm(
+                "op_return",
+                [
+                    ("encoding", "hex"),
+                    ("value", "0102030405"),
+                    ("index", "1"),
+                    ("count", "1"),
+                ],
+            ),
             address("0.20000000 TBTC", external_address),
             warning_fee("0.30000000 TBTC", "0.10000000 TBTC"),
             high_fee(50),
@@ -553,10 +529,16 @@ pub fn op_return_nonascii() -> Vec<VersionExpectation> {
 pub fn all_change_high_fee(with_op_return: bool) -> Vec<VersionExpectation> {
     let prefix = || {
         with_op_return
-            .then(|| Screen::Confirm {
-                title: "OP_RETURN".into(),
-                body: "metadata".into(),
-                longtouch: false,
+            .then(|| {
+                confirm(
+                    "op_return",
+                    [
+                        ("encoding", "text"),
+                        ("value", "metadata"),
+                        ("index", "1"),
+                        ("count", "1"),
+                    ],
+                )
             })
             .into_iter()
             .collect::<Vec<_>>()
@@ -570,7 +552,7 @@ pub fn all_change_high_fee(with_op_return: bool) -> Vec<VersionExpectation> {
         let mut screens = prefix();
         screens.extend([
             warning_fee("0.70000000 BTC", "0.70000000 BTC"),
-            high_fee_total_inputs(70),
+            fee_warning("70.0", "total_inputs"),
             status(),
         ]);
         screens
@@ -605,16 +587,15 @@ pub fn all_change_fee_below_threshold() -> Vec<VersionExpectation> {
 pub fn multisig(threshold: u32, xpub_count: usize, name: &str) -> Vec<VersionExpectation> {
     standard_expectations(
         vec![
-            Screen::Confirm {
-                title: "Spend from".into(),
-                body: format!("{threshold}-of-{xpub_count}\nBTC Testnet multisig"),
-                longtouch: false,
-            },
-            Screen::Confirm {
-                title: "Spend from".into(),
-                body: name.into(),
-                longtouch: false,
-            },
+            confirm(
+                "multisig",
+                [
+                    ("coin", "TBTC"),
+                    ("threshold", &threshold.to_string()),
+                    ("count", &xpub_count.to_string()),
+                ],
+            ),
+            confirm("multisig_name", [("value", name)]),
         ],
         "0.30000000 TBTC",
         "0.10000000 TBTC",
@@ -626,38 +607,36 @@ pub fn multisig_p2wsh() -> Vec<VersionExpectation> {
     multisig(1, 2, "test wsh multisig")
 }
 
-pub fn policy_prefix(policy: &str, name: &str, keys: &[String]) -> Vec<Screen> {
+pub type PolicyKey = (&'static str, String);
+
+pub fn policy_prefix(policy: &str, name: &str, keys: &[PolicyKey]) -> Vec<Screen> {
+    let count = keys.len().to_string();
     let mut result = vec![
-        Screen::Confirm {
-            title: "Spend from".into(),
-            body: format!("BTC Testnet\npolicy with\n{} keys", keys.len()),
-            longtouch: false,
-        },
-        Screen::Confirm {
-            title: "Name".into(),
-            body: name.into(),
-            longtouch: false,
-        },
-        Screen::Confirm {
-            title: "".into(),
-            body: "Show policy\ndetails?".into(),
-            longtouch: false,
-        },
-        Screen::Confirm {
-            title: "Policy".into(),
-            body: policy.into(),
-            longtouch: false,
-        },
+        confirm("policy_summary", [("coin", "TBTC"), ("count", &count)]),
+        confirm("policy_name", [("value", name)]),
+        confirm("show_policy_details", []),
+        confirm("policy", [("value", policy)]),
     ];
-    result.extend(keys.iter().enumerate().map(|(index, key)| Screen::Confirm {
-        title: format!("Key {}/{}", index + 1, keys.len()),
-        body: key.clone(),
-        longtouch: false,
+    result.extend(keys.iter().enumerate().map(|(index, (role, key))| {
+        confirm(
+            "policy_key",
+            [
+                ("index", &(index + 1).to_string()),
+                ("count", &count),
+                ("role", role),
+                ("value", key),
+            ],
+        )
     }));
     result
 }
 
-pub fn policy(policy: &str, name: &str, keys: &[String], taproot: bool) -> Vec<VersionExpectation> {
+pub fn policy(
+    policy: &str,
+    name: &str,
+    keys: &[PolicyKey],
+    taproot: bool,
+) -> Vec<VersionExpectation> {
     let prefix = policy_prefix(policy, name, keys);
     if taproot {
         taproot_policy_expectations(prefix)
@@ -669,7 +648,7 @@ pub fn policy(policy: &str, name: &str, keys: &[String], taproot: bool) -> Vec<V
 pub fn policy_timestamp_locktime(
     policy: &str,
     name: &str,
-    keys: &[String],
+    keys: &[PolicyKey],
     locktime_screen: Screen,
 ) -> Vec<VersionExpectation> {
     let mut screens = policy_prefix(policy, name, keys);
@@ -691,8 +670,8 @@ pub fn policy_wsh() -> Vec<VersionExpectation> {
         "wsh(or_b(pk(@0/<0;1>/*),s:pk(@1/<0;1>/*)))",
         "test wsh policy",
         &[
-            format!("This device: {DEVICE_POLICY_XPUB}"),
-            SOME_XPUB.into(),
+            ("device", DEVICE_POLICY_XPUB.into()),
+            ("external", SOME_XPUB.into()),
         ],
         false,
     )
@@ -702,7 +681,7 @@ pub fn policy_tr_keyspend() -> Vec<VersionExpectation> {
     policy(
         "tr(@0/<0;1>/*)",
         "test tr keyspend policy",
-        &[format!("This device: {DEVICE_POLICY_XPUB}")],
+        &[("device", DEVICE_POLICY_XPUB.into())],
         true,
     )
 }
@@ -712,8 +691,8 @@ pub fn policy_tr_scriptspend() -> Vec<VersionExpectation> {
         "tr(@0/<0;1>/*,pk(@1/<0;1>/*))",
         "test tr scriptspend policy",
         &[
-            SOME_XPUB.into(),
-            format!("This device: {DEVICE_POLICY_XPUB}"),
+            ("external", SOME_XPUB.into()),
+            ("device", DEVICE_POLICY_XPUB.into()),
         ],
         true,
     )
@@ -751,88 +730,74 @@ pub fn silent_payment() -> Vec<VersionExpectation> {
     ]
 }
 
-pub fn send_self_same_account() -> Vec<VersionExpectation> {
-    let old_address = format!("This BitBox02: {PSBT_SAME_ACCOUNT_ADDRESS}");
-    let address = format!("This BitBox (same account): {PSBT_SAME_ACCOUNT_ADDRESS}");
-    let grouped_address =
-        format!("This BitBox (same account): {PSBT_SAME_ACCOUNT_ADDRESS_GROUPED}");
+fn self_transfer_screens(
+    amount: &str,
+    address: &str,
+    account: Option<&str>,
+    total: &str,
+    fee: &str,
+    percent: u32,
+) -> Vec<Screen> {
+    vec![
+        Screen::TransactionAddress {
+            amount: amount.into(),
+            address: address.into(),
+            self_transfer: true,
+            account: account.map(String::from),
+        },
+        warning_fee(total, fee),
+        high_fee(percent),
+        status(),
+    ]
+}
 
+pub fn send_self_same_account() -> Vec<VersionExpectation> {
+    let screens = |address| {
+        self_transfer_screens(
+            "0.20000000 TBTC",
+            address,
+            None,
+            "0.50000000 TBTC",
+            "0.30000000 TBTC",
+            150,
+        )
+    };
     vec![
         success(
             Some(COMPLETE_TRANSACTION_SCREEN_CAPTURE_VERSION),
-            Some("9.22.0"),
-            transaction_screens(
-                "0.20000000 TBTC",
-                &old_address,
-                "0.50000000 TBTC",
-                "0.30000000 TBTC",
-                "150.0",
-            ),
-        ),
-        success(
-            Some("9.22.0"),
             Some("9.26.0"),
-            transaction_screens(
-                "0.20000000 TBTC",
-                &address,
-                "0.50000000 TBTC",
-                "0.30000000 TBTC",
-                "150.0",
-            ),
+            screens(PSBT_SAME_ACCOUNT_ADDRESS),
         ),
         success(
             Some("9.26.0"),
             None,
-            transaction_screens(
-                "0.20000000 TBTC",
-                &grouped_address,
-                "0.50000000 TBTC",
-                "0.30000000 TBTC",
-                "150.0",
-            ),
+            screens(PSBT_SAME_ACCOUNT_ADDRESS_GROUPED),
         ),
     ]
 }
 
 pub fn silent_payment_owned_output() -> Vec<VersionExpectation> {
-    let old_address = format!("This BitBox02: {SILENT_PAYMENT_ADDRESS}");
-    let address = format!("This BitBox (same account): {SILENT_PAYMENT_ADDRESS}");
-    let grouped_address = format!("This BitBox (same account): {SILENT_PAYMENT_ADDRESS_GROUPED}");
-
+    let screens = |address| {
+        self_transfer_screens(
+            "0.20000000 BTC",
+            address,
+            None,
+            "0.30000000 BTC",
+            "0.10000000 BTC",
+            50,
+        )
+    };
     vec![
         unsupported_before("9.21.0"),
         success(
             Some("9.21.0"),
-            Some("9.22.0"),
-            transaction_screens(
-                "0.20000000 BTC",
-                &old_address,
-                "0.30000000 BTC",
-                "0.10000000 BTC",
-                "50.0",
-            ),
-        ),
-        success(
-            Some("9.22.0"),
             Some("9.26.0"),
-            transaction_screens(
-                "0.20000000 BTC",
-                &address,
-                "0.30000000 BTC",
-                "0.10000000 BTC",
-                "50.0",
-            ),
+            screens(SILENT_PAYMENT_ADDRESS),
         ),
         success(
             Some("9.26.0"),
             Some("9.26.3"),
-            transaction_screens(
-                "0.20000000 BTC",
-                &grouped_address,
-                "0.30000000 BTC",
-                "0.10000000 BTC",
-                "50.0",
-            ),
+            screens(SILENT_PAYMENT_ADDRESS_GROUPED),
         ),
         invalid_input(Some("9.26.3"), None),
     ]
@@ -844,43 +809,33 @@ pub fn payment_request_owned_output() -> Vec<VersionExpectation> {
         success(
             Some("9.24.0"),
             Some("9.26.3"),
-            payment_request_screens(
-                "0.30000000 TBTC",
-                "0.10000000 TBTC",
-                50,
-                "Memo from\n\nTest Merchant",
-            ),
+            payment_request_screens("0.30000000 TBTC", "0.10000000 TBTC", 50),
         ),
         invalid_input(Some("9.26.3"), None),
     ]
 }
 
 fn send_self_different_account_modern() -> Vec<VersionExpectation> {
-    let address = format!("This BitBox (account #2): {PSBT_OTHER_ACCOUNT_ADDRESS}");
-    let grouped_address = format!("This BitBox (account #2): {PSBT_OTHER_ACCOUNT_ADDRESS_GROUPED}");
-
+    let screens = |address| {
+        self_transfer_screens(
+            "0.20000000 TBTC",
+            address,
+            Some("2"),
+            "0.50000000 TBTC",
+            "0.30000000 TBTC",
+            150,
+        )
+    };
     vec![
         success(
             Some("9.22.0"),
             Some("9.26.0"),
-            transaction_screens(
-                "0.20000000 TBTC",
-                &address,
-                "0.50000000 TBTC",
-                "0.30000000 TBTC",
-                "150.0",
-            ),
+            screens(PSBT_OTHER_ACCOUNT_ADDRESS),
         ),
         success(
             Some("9.26.0"),
             None,
-            transaction_screens(
-                "0.20000000 TBTC",
-                &grouped_address,
-                "0.50000000 TBTC",
-                "0.30000000 TBTC",
-                "150.0",
-            ),
+            screens(PSBT_OTHER_ACCOUNT_ADDRESS_GROUPED),
         ),
     ]
 }
@@ -906,25 +861,23 @@ fn payment_request_screens(
     total: &str,
     transaction_fee: &str,
     high_fee_percent: u32,
-    memo_from_body: &str,
 ) -> Vec<Screen> {
+    let memo = |index: &str, value: &str| {
+        confirm(
+            "memo",
+            [
+                ("index", index),
+                ("count", "2"),
+                ("encoding", "text"),
+                ("value", value),
+            ],
+        )
+    };
     vec![
         address("0.20000000 TBTC", "Test Merchant"),
-        Screen::Confirm {
-            title: "".into(),
-            body: memo_from_body.into(),
-            longtouch: false,
-        },
-        Screen::Confirm {
-            title: "Memo 1/2".into(),
-            body: "TextMemo line1".into(),
-            longtouch: false,
-        },
-        Screen::Confirm {
-            title: "Memo 2/2".into(),
-            body: "TextMemo line2".into(),
-            longtouch: false,
-        },
+        confirm("memo_from", [("value", "Test Merchant")]),
+        memo("1", "TextMemo line1"),
+        memo("2", "TextMemo line2"),
         warning_fee(total, transaction_fee),
         high_fee(high_fee_percent),
         status(),
@@ -936,23 +889,8 @@ pub fn payment_request() -> Vec<VersionExpectation> {
         invalid_input_before("9.24.0"),
         success(
             Some("9.24.0"),
-            Some("9.27.2"),
-            payment_request_screens(
-                "0.50000000 TBTC",
-                "0.30000000 TBTC",
-                150,
-                "Memo from\n\nTest Merchant",
-            ),
-        ),
-        success(
-            Some("9.27.2"),
             None,
-            payment_request_screens(
-                "0.50000000 TBTC",
-                "0.30000000 TBTC",
-                150,
-                "Memo from: Test Merchant",
-            ),
+            payment_request_screens("0.50000000 TBTC", "0.30000000 TBTC", 150),
         ),
     ]
 }

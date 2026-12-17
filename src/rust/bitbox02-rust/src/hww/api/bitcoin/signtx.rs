@@ -2287,21 +2287,25 @@ mod tests {
     }
 
     fn observed_vector_screens(
-        screens: &[Screen],
+        ui: &crate::hal::testing::TestingUi<'_>,
         outcome: btc_test_vectors::Outcome,
     ) -> Vec<btc_test_vectors::Screen> {
-        screens
+        ui.screens
             .iter()
-            .map(|screen| match screen {
-                Screen::Confirm {
-                    title,
-                    body,
-                    longtouch,
-                } => btc_test_vectors::Screen::Confirm {
-                    title: title.clone(),
-                    body: body.clone(),
-                    longtouch: *longtouch,
-                },
+            .enumerate()
+            .map(|(index, screen)| match screen {
+                Screen::Confirm { longtouch, .. } => {
+                    let info = &ui.screen_ids[&index];
+                    btc_test_vectors::Screen::Confirm {
+                        id: info.name.unwrap().into(),
+                        args: info
+                            .args
+                            .iter()
+                            .map(|(&key, value)| (key.into(), value.clone()))
+                            .collect(),
+                        longtouch: *longtouch,
+                    }
+                }
                 Screen::TotalFee {
                     total,
                     fee,
@@ -2311,20 +2315,24 @@ mod tests {
                     fee: fee.clone(),
                     longtouch: *longtouch,
                 },
-                Screen::Swap { title, from, to } => btc_test_vectors::Screen::Swap {
-                    title: title.clone(),
+                Screen::Swap { from, to, .. } => btc_test_vectors::Screen::Swap {
                     from: from.clone(),
                     to: to.clone(),
                 },
                 Screen::Recipient { recipient, amount } => {
+                    let transfer = &ui.self_transfers[&index];
                     btc_test_vectors::Screen::TransactionAddress {
                         amount: amount.clone(),
-                        address: recipient.clone(),
+                        address: transfer.address.as_ref().unwrap_or(recipient).clone(),
+                        self_transfer: transfer.address.is_some(),
+                        account: transfer.account.clone(),
                     }
                 }
-                Screen::Status { body, success } => {
+                Screen::Status { success, .. } => {
                     assert_eq!(*success, outcome == btc_test_vectors::Outcome::Success);
-                    btc_test_vectors::Screen::Status { body: body.clone() }
+                    btc_test_vectors::Screen::Status {
+                        id: ui.screen_ids[&index].name.unwrap().into(),
+                    }
                 }
                 _ => panic!("unexpected screen in transaction vector: {screen:?}"),
             })
@@ -2576,7 +2584,11 @@ mod tests {
     async fn test_transaction_vectors() {
         let vectors = btc_test_vectors::test_vectors();
 
-        for vector in &vectors.vectors {
+        for (vector, language) in vectors.vectors.iter().flat_map(|vector| {
+            crate::i18n::SUPPORTED_LANGUAGES
+                .iter()
+                .map(move |&language| (vector, language))
+        }) {
             let sign_request = btc_test_vectors::derive_sign_request(vector).unwrap();
             let transaction = alloc::rc::Rc::new(core::cell::RefCell::new(vector_transaction(
                 vector,
@@ -2595,13 +2607,17 @@ mod tests {
 
             mock_unlocked_using_mnemonic(&vectors.simulator_seed, "");
             let mut mock_hal = TestingHal::new();
+            mock_hal
+                .memory
+                .set_device_language(crate::i18n::language_from_code(language).unwrap())
+                .unwrap();
             register_vector_configs(&mut mock_hal, vector);
             let expectation = current_vector_expectation(vector);
             let result = process(&mut mock_hal, &vector_init_request(vector, &sign_request)).await;
             assert_eq!(
-                observed_vector_screens(&mock_hal.ui.screens, expectation.outcome).as_slice(),
+                observed_vector_screens(&mock_hal.ui, expectation.outcome).as_slice(),
                 expectation.screens.as_slice(),
-                "unexpected screens for transaction vector '{}'",
+                "unexpected screens for transaction vector '{}' ({language})",
                 vector.id
             );
 

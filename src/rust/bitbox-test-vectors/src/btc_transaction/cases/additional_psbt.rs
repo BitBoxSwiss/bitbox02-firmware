@@ -10,7 +10,7 @@ use super::metadata_psbt::{coin_purchase_payment_request, payment_request_signat
 use super::screens;
 use crate::btc_transaction::{
     Coin, ExpectedSignature, FormatUnit, PaymentRequest, PaymentRequestMemo, PsbtOutputOptions,
-    PsbtSignOptions, Screen, SimpleType, TestVector,
+    PsbtSignOptions, SimpleType, TestVector,
 };
 use bitcoin::bip32::DerivationPath;
 use bitcoin::blockdata::script::Builder;
@@ -561,7 +561,7 @@ fn high_address_index() -> TestVector {
     )
 }
 
-fn locktime(block: u32, sequence: u32, previous_body: &str) -> TestVector {
+fn locktime(block: u32, sequence: u32) -> TestVector {
     let spend = simple_spend(
         SimpleType::P2wpkh,
         "m/84'/1'/0'",
@@ -570,16 +570,9 @@ fn locktime(block: u32, sequence: u32, previous_body: &str) -> TestVector {
         block,
         p2tr_script(TBTC_EXTERNAL_XONLY),
     );
-    let previous_locktime_screen = Screen::Confirm {
-        title: String::new(),
-        body: previous_body.into(),
-        longtouch: false,
-    };
-    let locktime_screen = Screen::Confirm {
-        title: String::new(),
-        body: format!("Locktime on block:\n{block}"),
-        longtouch: false,
-    };
+    let previous_locktime_screen =
+        screens::locktime_with_rbf(block, sequence < Sequence::MAX.0 - 1);
+    let locktime_screen = screens::locktime(block);
     transaction_vector(
         &format!("locktime-sequence-{sequence:08x}"),
         &format!("Displays block locktime {block} for transaction sequence {sequence:#010x}."),
@@ -680,16 +673,7 @@ fn ltc_locktime(sequence: u32) -> TestVector {
         10,
         ltc_external_script(),
     );
-    let previous_locktime_screen = Screen::Confirm {
-        title: String::new(),
-        body: "Locktime on block:\n10\n".into(),
-        longtouch: false,
-    };
-    let locktime_screen = Screen::Confirm {
-        title: String::new(),
-        body: "Locktime on block:\n10".into(),
-        longtouch: false,
-    };
+    let locktime_screen = screens::locktime(10);
     transaction_vector(
         &format!("locktime-litecoin-sequence-{sequence:08x}"),
         &format!("Displays a Litecoin block locktime for transaction sequence {sequence:#010x}."),
@@ -697,7 +681,7 @@ fn ltc_locktime(sequence: u32) -> TestVector {
         spend.psbt,
         PsbtSignOptions::default(),
         vec![spend.expected_signature],
-        screens::simple_ltc_locktime(&[previous_locktime_screen], &[locktime_screen]),
+        screens::simple_ltc_locktime(&[locktime_screen]),
     )
 }
 
@@ -712,16 +696,8 @@ pub fn all() -> Vec<TestVector> {
         p2wpkh_p2sh(),
         high_address_index(),
         zero_locktime(),
-        locktime(
-            10,
-            Sequence::MAX.0 - 1,
-            "Locktime on block:\n10\nTransaction is not RBF",
-        ),
-        locktime(
-            10,
-            Sequence::MAX.0 - 2,
-            "Locktime on block:\n10\nTransaction is RBF",
-        ),
+        locktime(10, Sequence::MAX.0 - 1),
+        locktime(10, Sequence::MAX.0 - 2),
         ltc_locktime(Sequence::MAX.0 - 1),
         ltc_locktime(Sequence::MAX.0 - 2),
         p2tr_output_btc(),

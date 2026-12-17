@@ -52,7 +52,6 @@
 #include <stdbool.h>
 #include <string.h>
 #include <hardfault.h>
-#include <ui/oled/oled.h>
 #include <util.h>
 #include <utils_assert.h>
 #include "ugui.h"
@@ -872,16 +871,4 @@ void UG_FontSetVSpace( UG_U16 s )
     ASSERT(gui != NULL);
 
     gui->char_v_space = s;
-}
-
-void UG_SendBuffer(void) {
-#ifndef TESTING
-    oled_send_buffer();
-#endif
-}
-
-void UG_ClearBuffer(void) {
-#ifndef TESTING
-    oled_clear_buffer();
-#endif
 }

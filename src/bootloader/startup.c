@@ -183,7 +183,7 @@ int main(void)
 
             if (qtouch_is_scroller_active(top_slider)) {
                 bool ok;
-                UG_ClearBuffer();
+                screen_clear();
                 if (qtouch_get_scroller_position(top_slider) < 127) {
                     bootloader_render_default_screen();
                     ok = false;
@@ -211,7 +211,7 @@ int main(void)
                     rust_bytequeue_put(uart_write_queue, tmp[i]);
                 }
                 bootloader_pairing_request = false;
-                UG_SendBuffer();
+                screen_present_blocking();
             }
         }
 #endif

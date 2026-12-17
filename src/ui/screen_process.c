@@ -3,11 +3,11 @@
 #include "screen_process.h"
 #include "screen_stack.h"
 #include <hardfault.h>
+#include <screen.h>
 #include <touch/gestures.h>
 #include <ui/components/waiting.h>
 #include <ui/screen_process.h>
 #include <ui/screen_saver.h>
-#include <ui/ugui/ugui.h>
 
 static uint8_t screen_frame_cnt = 0;
 
@@ -17,7 +17,6 @@ void ui_screen_render_component(component_t* component)
     component->position.left = 0;
     component->position.top = 0;
     component->f->render(component);
-    UG_SendBuffer();
 }
 
 static component_t* _get_waiting_screen(void)
@@ -61,6 +60,7 @@ static void _screen_draw(component_t* component)
     if (screen_frame_cnt == SCREEN_FRAME_RATE) {
         screen_frame_cnt = 0;
         ui_screen_render_component(component);
+        (void)screen_present();
     }
     screen_frame_cnt++;
 }

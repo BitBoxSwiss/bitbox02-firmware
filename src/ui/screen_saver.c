@@ -3,10 +3,8 @@
 #include "screen_saver.h"
 
 #include <hardfault.h>
+#include <screen.h>
 #include <ui/components/screensaver.h>
-#ifndef TESTING
-    #include <ui/oled/oled.h>
-#endif
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -40,11 +38,7 @@ void screen_saver_process(void)
         _counter++;
         if (_counter > ACTIVE_AFTER) {
             _is_active = true;
-#ifndef TESTING
-            // 0x00 would set the screen to black for ssd1312, so we use 0x01 for the minimum
-            // brightness.
-            oled_set_brightness(0x01);
-#endif
+            screen_set_brightness(SCREEN_BRIGHTNESS_MIN);
         }
     }
 }
@@ -56,9 +50,7 @@ void screen_saver_reset(void)
         if (component != NULL) {
             screensaver_reset(component);
         }
-#ifndef TESTING
-        oled_set_brightness(0xFF);
-#endif
+        screen_set_brightness(SCREEN_BRIGHTNESS_MAX);
         _is_active = false;
     }
     _counter = 0;

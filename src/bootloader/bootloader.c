@@ -250,9 +250,9 @@ static void _load_progress_bar(float progress)
 
 static void _render_message(const char* message, int duration)
 {
-    UG_ClearBuffer();
+    screen_clear();
     UG_PutString(0, 0, message);
-    UG_SendBuffer();
+    screen_present_blocking();
     delay_ms(duration);
 }
 
@@ -269,7 +269,7 @@ static void _show_bootdata_warning(int duration)
 
 void bootloader_render_default_screen(void)
 {
-    UG_ClearBuffer();
+    screen_clear();
     _load_logo();
 #if PLATFORM_BITBOX02PLUS == 1
     UG_PutString(0, SCREEN_HEIGHT - 9 * 2 - 5, "See the BitBoxApp");
@@ -287,7 +287,7 @@ void bootloader_render_default_screen(void)
     }
     UG_PutString(0, SCREEN_HEIGHT - 9, "See the BitBoxApp");
 #endif
-    UG_SendBuffer();
+    screen_present_blocking();
 }
 
 #if PLATFORM_BITBOX02PLUS
@@ -300,7 +300,7 @@ void bootloader_render_ble_confirm_screen(bool confirmed)
     pairing_code_int %= 1000000;
     char code_str[10] = {0};
     bootloader_format_pairing_code(code_str, sizeof(code_str), pairing_code_int);
-    UG_ClearBuffer();
+    screen_clear();
     uint16_t check_width = IMAGE_DEFAULT_CHECKMARK_HEIGHT + IMAGE_DEFAULT_CHECKMARK_HEIGHT / 2 - 1;
     if (confirmed) {
         UG_PutString(15, 0, "Confirm on app");
@@ -312,13 +312,13 @@ void bootloader_render_ble_confirm_screen(bool confirmed)
     UG_FontSelect(&font_monogram_16);
     UG_PutString(45, SCREEN_HEIGHT / 2 - 9, code_str);
     UG_FontSelect(&font_regular_9);
-    UG_SendBuffer();
+    screen_present_blocking();
 }
 #endif
 
 static void _render_progress(float progress)
 {
-    UG_ClearBuffer();
+    screen_clear();
     _load_logo();
     if (progress > 0) {
         char label[5] = {0};
@@ -333,7 +333,7 @@ static void _render_progress(float progress)
         msg = "INSTALLING";
     }
     UG_PutString(SCREEN_WIDTH / 2 - 3, SCREEN_HEIGHT - 9 * 2, msg);
-    UG_SendBuffer();
+    screen_present_blocking();
 }
 
 static void _render_hash(const char* title, const uint8_t* hash)
@@ -358,7 +358,7 @@ static void _render_hash(const char* title, const uint8_t* hash)
     bootloader_format_hash_multiline(hash_multiline, sizeof(hash_multiline), hash_hex);
 
     for (uint8_t i = 1; i <= seconds; i++) {
-        UG_ClearBuffer();
+        screen_clear();
         UG_PutString(0, 0, title);
 
         bootloader_format_timer(timer_buf, sizeof(timer_buf), seconds - i);
@@ -371,7 +371,7 @@ static void _render_hash(const char* title, const uint8_t* hash)
 
         UG_FontSelect(f_regular);
 
-        UG_SendBuffer();
+        screen_present_blocking();
         delay_ms(1000);
     }
     bootloader_render_default_screen();
@@ -1015,7 +1015,7 @@ static void _configure_security(void)
 #ifdef BOOTLOADER_DEVELOPMENT
 static bool _development_enter(secbool_u32 firmware_verified)
 {
-    UG_ClearBuffer();
+    screen_clear();
     UG_PutString(0, 0, "    <Enter bootloader>");
     UG_PutString(0, SCREEN_HEIGHT / 2 - 11, "DEV DEVICE");
     UG_PutString(0, SCREEN_HEIGHT / 2 + 2, "NOT FOR VALUE");
@@ -1045,7 +1045,7 @@ static bool _development_enter(secbool_u32 firmware_verified)
         UG_DrawLine(xpos + 5, ypos, xpos, ypos + 5, C_WHITE);
         UG_DrawLine(xpos - 2, ypos + 3, xpos, ypos + 5, C_WHITE);
     }
-    UG_SendBuffer();
+    screen_present_blocking();
     while (true) {
         do {
             qtouch_process();

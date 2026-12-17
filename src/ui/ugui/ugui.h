@@ -57,7 +57,6 @@ typedef struct {
     UG_S8 char_h_space;
     UG_S8 char_v_space;
     UG_COLOR fore_color;
-    UG_COLOR back_color;
 } UG_GUI;
 
 /* -------------------------------------------------------------------------------- */
@@ -120,9 +119,8 @@ void UG_MeasureStringCentered( UG_S16 *xout, UG_S16 *yout, const char *str);
 bool UG_GetCharWidth(const UG_FONT* font, uint32_t codepoint, UG_U16* width);
 void UG_PutStringNoBreakCenter( UG_S16 x, UG_S16 y, UG_S16 width, const char *str);
 void UG_PutStringCentered( UG_S16 x, UG_S16 y, UG_S16 width, UG_S16 height, const char *str);
-void UG_PutChar( char chr, UG_S16 x, UG_S16 y, UG_COLOR fc, UG_COLOR bc );
+void UG_PutChar( char chr, UG_S16 x, UG_S16 y, UG_COLOR fc );
 void UG_SetForecolor( UG_COLOR c );
-void UG_SetBackcolor( UG_COLOR c );
 UG_S16 UG_GetXDim( void );
 UG_S16 UG_GetYDim( void );
 void UG_FontSetHSpace( UG_U16 s );

@@ -172,7 +172,7 @@ static bool _UG_GlyphPixelSet(
 // line_height must come from the selected font, even when the glyph uses a fallback font.
 static void _UG_DrawGlyph(
     lv_font_glyph_dsc_t* glyph_dsc, UG_S32 line_height,
-    UG_S16 x, UG_S16 y, UG_COLOR fc, UG_COLOR bc)
+    UG_S16 x, UG_S16 y, UG_COLOR fc)
 {
     const lv_font_t* resolved_font = glyph_dsc->resolved_font;
     if (resolved_font == NULL || glyph_dsc->format != LV_FONT_GLYPH_FORMAT_A1 ||
@@ -184,62 +184,17 @@ static void _UG_DrawGlyph(
         return;
     }
 
-    const uint8_t* bitmap = NULL;
-    if (glyph_dsc->box_w != 0 && glyph_dsc->box_h != 0 &&
-        resolved_font->get_glyph_bitmap != NULL) {
-        bitmap = (const uint8_t*)resolved_font->get_glyph_bitmap(glyph_dsc, NULL);
-    }
-    UG_S16 glyph_y =
-        line_height - resolved_font->base_line - glyph_dsc->box_h - glyph_dsc->ofs_y;
-    if (bitmap != NULL && glyph_dsc->ofs_x >= 0 && glyph_y >= 0 &&
-        glyph_dsc->ofs_x + glyph_dsc->box_w <= glyph_dsc->adv_w &&
-        glyph_y + glyph_dsc->box_h <= line_height) {
-        const int advance = glyph_dsc->adv_w;
-        const int left = glyph_dsc->ofs_x;
-        const int right = left + glyph_dsc->box_w;
-        const int bottom = glyph_y + glyph_dsc->box_h;
-        int row = 0;
-        for (; row < glyph_y; row++) {
-            for (int col = 0; col < advance; col++) {
-                _UG_PSet(x + col, y + row, bc);
-            }
-        }
-        unsigned bits = 0;
-        unsigned mask = 0;
-        for (; row < bottom; row++) {
-            int col = 0;
-            for (; col < left; col++) {
-                _UG_PSet(x + col, y + row, bc);
-            }
-            for (; col < right; col++) {
-                if (mask == 0) {
-                    bits = *bitmap++;
-                    mask = 0x80;
-                }
-                _UG_PSet(x + col, y + row, bits & mask ? fc : bc);
-                mask >>= 1;
-            }
-            for (; col < advance; col++) {
-                _UG_PSet(x + col, y + row, bc);
-            }
-        }
-        for (; row < line_height; row++) {
-            for (int col = 0; col < advance; col++) {
-                _UG_PSet(x + col, y + row, bc);
-            }
-        }
+    if (glyph_dsc->box_w == 0 || glyph_dsc->box_h == 0 ||
+        resolved_font->get_glyph_bitmap == NULL) {
         return;
     }
-
-    for (UG_S16 row = 0; row < line_height; row++) {
-        for (UG_U16 col = 0; col < glyph_dsc->adv_w; col++) {
-            _UG_PSet(x + col, y + row, bc);
-        }
-    }
+    const uint8_t* bitmap = resolved_font->get_glyph_bitmap(glyph_dsc, NULL);
     if (bitmap == NULL) {
         return;
     }
 
+    UG_S16 glyph_y =
+        line_height - resolved_font->base_line - glyph_dsc->box_h - glyph_dsc->ofs_y;
     for (UG_U16 row = 0; row < glyph_dsc->box_h; row++) {
         for (UG_U16 col = 0; col < glyph_dsc->box_w; col++) {
             UG_S16 xo = x + glyph_dsc->ofs_x + col;
@@ -252,7 +207,7 @@ static void _UG_DrawGlyph(
 }
 
 static void _UG_PutString( UG_S16 x, UG_S16 y, UG_S16 *xout, UG_S16 *yout, const char *str,
-                    int autobreak, int calconly )
+                    int autobreak, bool measure_only )
 {
     ASSERT(gui != NULL);
 
@@ -291,9 +246,8 @@ static void _UG_PutString( UG_S16 x, UG_S16 y, UG_S16 *xout, UG_S16 *yout, const
             yp += gui->font->line_height + gui->char_v_space;
         }
 
-        if (!calconly) {
-            _UG_DrawGlyph(
-                &glyph, gui->font->line_height, xp, yp, gui->fore_color, gui->back_color);
+        if (!measure_only) {
+            _UG_DrawGlyph(&glyph, gui->font->line_height, xp, yp, gui->fore_color);
         }
 
         xp += cw + gui->char_h_space;
@@ -323,7 +277,6 @@ UG_S16 UG_Init( UG_GUI *g, void (*p)(UG_S16, UG_S16, UG_COLOR),
     g->char_h_space = 1;
     g->char_v_space = 1;
     g->fore_color = C_WHITE;
-    g->back_color = C_BLACK;
     rotation.active = false;
 
     gui = g;
@@ -652,7 +605,7 @@ void UG_DrawLine( UG_S16 x1, UG_S16 y1, UG_S16 x2, UG_S16 y2, UG_COLOR c )
 
 void UG_MeasureString(UG_S16 *xout, UG_S16 *yout, const char *str)
 {
-    _UG_PutString(0, 0, xout, yout, str, 1, 1);
+    _UG_PutString(0, 0, xout, yout, str, 1, true);
 }
 
 /**
@@ -661,7 +614,7 @@ void UG_MeasureString(UG_S16 *xout, UG_S16 *yout, const char *str)
  */
 void UG_MeasureStringNoBreak(UG_S16 *xout, UG_S16 *yout, const char *str)
 {
-    _UG_PutString(0, 0, xout, yout, str, 0, 1);
+    _UG_PutString(0, 0, xout, yout, str, 0, true);
 }
 
 /**
@@ -685,7 +638,7 @@ void UG_MeasureStringCentered(UG_S16 *xout, UG_S16 *yout, const char *str)
     for (c = str; *c != '\0'; c++) {
         if (*c == '\n') {
             _copy_slice(line, sizeof(line), start, (size_t)(c - start));
-            _UG_PutString(0, 0, &calc_width_line, &calc_height_line, line, 0, 1);
+            _UG_PutString(0, 0, &calc_width_line, &calc_height_line, line, 0, true);
             *yout += calc_height_line;
             *yout += gui->char_v_space;
             *xout = MAX(*xout, calc_width_line);
@@ -693,7 +646,7 @@ void UG_MeasureStringCentered(UG_S16 *xout, UG_S16 *yout, const char *str)
         }
     }
     _copy_slice(line, sizeof(line), start, (size_t)(c - start));
-    _UG_PutString(0, 0, &calc_width_line, &calc_height_line, line, 0, 1);
+    _UG_PutString(0, 0, &calc_width_line, &calc_height_line, line, 0, true);
     *yout += calc_height_line;
     *yout += gui->char_v_space;
     *xout = MAX(*xout, calc_width_line);
@@ -829,12 +782,12 @@ void UG_RenderRotated180(
 
 void UG_PutString( UG_S16 x, UG_S16 y, const char *str)
 {
-    _UG_PutString(x, y, NULL, NULL, str, 1, 0);
+    _UG_PutString(x, y, NULL, NULL, str, 1, false);
 }
 
 void UG_PutStringNoBreak( UG_S16 x, UG_S16 y, const char *str)
 {
-    _UG_PutString(x, y, NULL, NULL, str, 0, 0);
+    _UG_PutString(x, y, NULL, NULL, str, 0, false);
 }
 
 /**
@@ -865,7 +818,7 @@ void UG_PutStringCentered( UG_S16 x, UG_S16 y, UG_S16 width, UG_S16 height, cons
     }
 
     // calculate the height of each line
-    _UG_PutString(0, 0, NULL, &calc_height, "W", 0, 1);
+    _UG_PutString(0, 0, NULL, &calc_height, "W", 0, true);
     y = y + (height - ((calc_height + gui->char_v_space) * num_lines)) / 2;
     char line[UG_MAX_LINE_COLS];
     const char* start = str;
@@ -877,9 +830,9 @@ void UG_PutStringCentered( UG_S16 x, UG_S16 y, UG_S16 width, UG_S16 height, cons
         }
         _copy_slice(line, sizeof(line), start, (size_t)(c - start));
         UG_S16 current_y = y + (i * (calc_height + gui->char_v_space));
-        _UG_PutString(0, 0, &calc_width, NULL, line, 0, 1);
+        _UG_PutString(0, 0, &calc_width, NULL, line, 0, true);
         UG_S16 pos_x = x + (width - calc_width) / 2;
-        _UG_PutString(pos_x, current_y, NULL, NULL, line, 0, 0);
+        _UG_PutString(pos_x, current_y, NULL, NULL, line, 0, false);
         start = *c == '\n' ? c + 1 : c;
     }
 }
@@ -892,17 +845,17 @@ void UG_PutStringNoBreakCenter( UG_S16 x, UG_S16 y, UG_S16 width, const char *st
     if (x == 0 && width == 0) {
         width = gui->x_dim - 1;
     }
-    _UG_PutString(x, y, &calc_width, NULL, str, 0, 1);
-    _UG_PutString(x + (width - calc_width) / 2, y, NULL, NULL, str, 0, 0);
+    _UG_PutString(x, y, &calc_width, NULL, str, 0, true);
+    _UG_PutString(x + (width - calc_width) / 2, y, NULL, NULL, str, 0, false);
 }
 
-void UG_PutChar( char chr, UG_S16 x, UG_S16 y, UG_COLOR fc, UG_COLOR bc )
+void UG_PutChar( char chr, UG_S16 x, UG_S16 y, UG_COLOR fc )
 {
     ASSERT(gui != NULL);
 
     lv_font_glyph_dsc_t glyph;
     if (_UG_GetGlyph(gui->font, (UG_U8)chr, &glyph)) {
-        _UG_DrawGlyph(&glyph, gui->font->line_height, x, y, fc, bc);
+        _UG_DrawGlyph(&glyph, gui->font->line_height, x, y, fc);
     }
 }
 
@@ -911,13 +864,6 @@ void UG_SetForecolor( UG_COLOR c )
     ASSERT(gui != NULL);
 
     gui->fore_color = c;
-}
-
-void UG_SetBackcolor( UG_COLOR c )
-{
-    ASSERT(gui != NULL);
-
-    gui->back_color = c;
 }
 
 UG_S16 UG_GetXDim( void )

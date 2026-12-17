@@ -198,7 +198,7 @@ static void _render(component_t* component)
             if (chr == '\0') {
                 UG_FillCircle(string_x + 3, string_y + 4, 2, screen_front_color);
             } else {
-                UG_PutChar(chr, string_x, string_y, screen_front_color, screen_back_color);
+                UG_PutChar(chr, string_x, string_y, screen_front_color);
             }
         }
         string_x += width + 1;

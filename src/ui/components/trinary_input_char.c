@@ -240,8 +240,7 @@ static void _render(component_t* component)
         if (element->character == '\0') {
             continue;
         }
-        UG_PutChar(
-            element->character, element->x, element->y, screen_front_color, screen_back_color);
+        UG_PutChar(element->character, element->x, element->y, screen_front_color);
     }
     ui_util_component_render_subcomponents(component);
 }

@@ -102,14 +102,22 @@ static void _draw_pixel(void* ctx)
     UG_DrawPixel(12, 24, C_WHITE);
 }
 
+static void _draw_nested_rotation(void* ctx)
+{
+    UG_RenderRotated180(0, 0, 128, 64, _draw_pixel, ctx);
+    assert_int_equal(last_x, 115);
+    assert_int_equal(last_y, 39);
+    _draw_pixel(ctx);
+}
+
 static void _test_ugui_render_rotated_180(void** state)
 {
     (void)state; /* unused */
     UG_Init(&gui, _set_pixel, &font_regular_11, 128, 64);
 
     _reset_pixel_capture();
-    UG_RenderRotated180(10, 20, 30, 10, _draw_pixel, NULL);
-    assert_int_equal(pixels_set, 1);
+    UG_RenderRotated180(10, 20, 30, 10, _draw_nested_rotation, NULL);
+    assert_int_equal(pixels_set, 2);
     assert_int_equal(last_x, 37);
     assert_int_equal(last_y, 25);
     assert_int_equal(last_color, C_WHITE);

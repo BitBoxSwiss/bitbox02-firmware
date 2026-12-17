@@ -61,14 +61,12 @@
 static UG_GUI *gui = NULL;
 
 typedef struct {
-    bool active;
-    UG_S16 x;
-    UG_S16 y;
-    UG_S16 width;
-    UG_S16 height;
-} ug_rotation_t;
+    void (*pset)(UG_S16, UG_S16, UG_COLOR);
+    UG_S32 offset_x;
+    UG_S32 offset_y;
+} ug_draw_state_t;
 
-static ug_rotation_t rotation = {0};
+static ug_draw_state_t draw;
 
 static void _copy_slice(char* out, size_t out_len, const char* start, size_t len)
 {
@@ -77,15 +75,9 @@ static void _copy_slice(char* out, size_t out_len, const char* start, size_t len
     }
 }
 
-static void _UG_PSet(UG_S16 x, UG_S16 y, UG_COLOR c)
+static void _UG_PSetRotated(UG_S16 x, UG_S16 y, UG_COLOR c)
 {
-    ASSERT(gui != NULL);
-
-    if (rotation.active) {
-        x = rotation.x + rotation.width - 1 - (x - rotation.x);
-        y = rotation.y + rotation.height - 1 - (y - rotation.y);
-    }
-    gui->pset(x, y, c);
+    gui->pset(draw.offset_x - x, draw.offset_y - y, c);
 }
 
 static bool _UG_IsUtf8Continuation(uint8_t byte)
@@ -159,16 +151,6 @@ bool UG_GetCharWidth(const UG_FONT* font, uint32_t codepoint, UG_U16* width)
     return true;
 }
 
-static bool _UG_GlyphPixelSet(
-    const uint8_t* bitmap,
-    const lv_font_glyph_dsc_t* glyph_dsc,
-    UG_U16 x,
-    UG_U16 y)
-{
-    uint32_t bit_index = (uint32_t)y * glyph_dsc->box_w + x;
-    return ((bitmap[bit_index / 8] >> (7 - (bit_index % 8))) & 0x01) != 0;
-}
-
 // line_height must come from the selected font, even when the glyph uses a fallback font.
 static void _UG_DrawGlyph(
     lv_font_glyph_dsc_t* glyph_dsc, UG_S32 line_height,
@@ -193,14 +175,14 @@ static void _UG_DrawGlyph(
         return;
     }
 
-    UG_S16 glyph_y =
-        line_height - resolved_font->base_line - glyph_dsc->box_h - glyph_dsc->ofs_y;
+    const int left = x + glyph_dsc->ofs_x;
+    const int top = y + line_height - resolved_font->base_line - glyph_dsc->box_h - glyph_dsc->ofs_y;
+    void (*pset)(UG_S16, UG_S16, UG_COLOR) = draw.pset;
+    uint32_t bit = 0;
     for (UG_U16 row = 0; row < glyph_dsc->box_h; row++) {
-        for (UG_U16 col = 0; col < glyph_dsc->box_w; col++) {
-            UG_S16 xo = x + glyph_dsc->ofs_x + col;
-            UG_S16 yo = y + glyph_y + row;
-            if (_UG_GlyphPixelSet(bitmap, glyph_dsc, col, row)) {
-                _UG_PSet(xo, yo, fc);
+        for (UG_U16 col = 0; col < glyph_dsc->box_w; col++, bit++) {
+            if (bitmap[bit / 8] & (0x80u >> (bit % 8))) {
+                pset(left + col, top + row, fc);
             }
         }
     }
@@ -277,7 +259,7 @@ UG_S16 UG_Init( UG_GUI *g, void (*p)(UG_S16, UG_S16, UG_COLOR),
     g->char_h_space = 1;
     g->char_v_space = 1;
     g->fore_color = C_WHITE;
-    rotation.active = false;
+    draw = (ug_draw_state_t){.pset = p};
 
     gui = g;
     return 1;
@@ -317,7 +299,7 @@ void UG_FillFrame( UG_S16 x1, UG_S16 y1, UG_S16 x2, UG_S16 y2, UG_COLOR c )
 
     for ( m = y1; m <= y2; m++ ) {
         for ( n = x1; n <= x2; n++ ) {
-            _UG_PSet(n, m, c);
+            draw.pset(n, m, c);
         }
     }
 }
@@ -411,7 +393,7 @@ void UG_DrawPixel( UG_S16 x0, UG_S16 y0, UG_COLOR c )
 {
     ASSERT(gui != NULL);
 
-    _UG_PSet(x0, y0, c);
+    draw.pset(x0, y0, c);
 }
 
 void UG_DrawCircle( UG_S16 x0, UG_S16 y0, UG_S16 r, UG_COLOR c )
@@ -437,14 +419,14 @@ void UG_DrawCircle( UG_S16 x0, UG_S16 y0, UG_S16 r, UG_COLOR c )
     y = 0;
 
     while ( x >= y ) {
-        _UG_PSet(x0 - x, y0 + y, c);
-        _UG_PSet(x0 - x, y0 - y, c);
-        _UG_PSet(x0 + x, y0 + y, c);
-        _UG_PSet(x0 + x, y0 - y, c);
-        _UG_PSet(x0 - y, y0 + x, c);
-        _UG_PSet(x0 - y, y0 - x, c);
-        _UG_PSet(x0 + y, y0 + x, c);
-        _UG_PSet(x0 + y, y0 - x, c);
+        draw.pset(x0 - x, y0 + y, c);
+        draw.pset(x0 - x, y0 - y, c);
+        draw.pset(x0 + x, y0 + y, c);
+        draw.pset(x0 + x, y0 - y, c);
+        draw.pset(x0 - y, y0 + x, c);
+        draw.pset(x0 - y, y0 - x, c);
+        draw.pset(x0 + y, y0 + x, c);
+        draw.pset(x0 + y, y0 - x, c);
 
         y++;
         e += yd;
@@ -520,34 +502,34 @@ void UG_DrawArc( UG_S16 x0, UG_S16 y0, UG_S16 r, UG_U8 s, UG_COLOR c )
     while ( x >= y ) {
         // Q1
         if ( s & 0x01 ) {
-            _UG_PSet(x0 + x, y0 - y, c);
+            draw.pset(x0 + x, y0 - y, c);
         }
         if ( s & 0x02 ) {
-            _UG_PSet(x0 + y, y0 - x, c);
+            draw.pset(x0 + y, y0 - x, c);
         }
 
         // Q2
         if ( s & 0x04 ) {
-            _UG_PSet(x0 - y, y0 - x, c);
+            draw.pset(x0 - y, y0 - x, c);
         }
         if ( s & 0x08 ) {
-            _UG_PSet(x0 - x, y0 - y, c);
+            draw.pset(x0 - x, y0 - y, c);
         }
 
         // Q3
         if ( s & 0x10 ) {
-            _UG_PSet(x0 - x, y0 + y, c);
+            draw.pset(x0 - x, y0 + y, c);
         }
         if ( s & 0x20 ) {
-            _UG_PSet(x0 - y, y0 + x, c);
+            draw.pset(x0 - y, y0 + x, c);
         }
 
         // Q4
         if ( s & 0x40 ) {
-            _UG_PSet(x0 + y, y0 + x, c);
+            draw.pset(x0 + y, y0 + x, c);
         }
         if ( s & 0x80 ) {
-            _UG_PSet(x0 + x, y0 + y, c);
+            draw.pset(x0 + x, y0 + y, c);
         }
 
         y++;
@@ -578,7 +560,7 @@ void UG_DrawLine( UG_S16 x1, UG_S16 y1, UG_S16 x2, UG_S16 y2, UG_COLOR c )
     drawx = x1;
     drawy = y1;
 
-    _UG_PSet(drawx, drawy, c);
+    draw.pset(drawx, drawy, c);
 
     if ( dxabs >= dyabs ) {
         for ( n = 0; n < dxabs; n++ ) {
@@ -588,7 +570,7 @@ void UG_DrawLine( UG_S16 x1, UG_S16 y1, UG_S16 x2, UG_S16 y2, UG_COLOR c )
                 drawy += sgndy;
             }
             drawx += sgndx;
-            _UG_PSet(drawx, drawy, c);
+            draw.pset(drawx, drawy, c);
         }
     } else {
         for ( n = 0; n < dyabs; n++ ) {
@@ -598,7 +580,7 @@ void UG_DrawLine( UG_S16 x1, UG_S16 y1, UG_S16 x2, UG_S16 y2, UG_COLOR c )
                 drawx += sgndx;
             }
             drawy += sgndy;
-            _UG_PSet(drawx, drawy, c);
+            draw.pset(drawx, drawy, c);
         }
     }
 }
@@ -768,16 +750,14 @@ void UG_RenderRotated180(
         return;
     }
 
-    const ug_rotation_t previous_rotation = rotation;
-    rotation = (ug_rotation_t){
-        .active = true,
-        .x = x,
-        .y = y,
-        .width = width,
-        .height = height,
+    const ug_draw_state_t previous = draw;
+    draw = (ug_draw_state_t){
+        .pset = _UG_PSetRotated,
+        .offset_x = 2 * x + width - 1,
+        .offset_y = 2 * y + height - 1,
     };
     render(ctx);
-    rotation = previous_rotation;
+    draw = previous;
 }
 
 void UG_PutString( UG_S16 x, UG_S16 y, const char *str)

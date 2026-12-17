@@ -329,7 +329,9 @@ dependencies = [
  "cortex-m",
  "cortex-m-rt",
  "critical-section",
+ "embassy-embedded-hal",
  "embassy-stm32",
+ "embassy-sync",
  "embassy-time",
  "embedded-hal 1.0.0",
  "log",
@@ -370,8 +372,13 @@ dependencies = [
  "bitbox-securechip-sys",
  "critical-section",
  "der",
+ "embassy-embedded-hal",
+ "embassy-sync",
+ "embassy-time",
+ "embedded-hal-async",
  "grounded",
  "hex_lit",
+ "log",
  "util",
  "zeroize",
 ]
@@ -379,6 +386,9 @@ dependencies = [
 [[package]]
 name = "bitbox-securechip-sys"
 version = "0.1.0"
+dependencies = [
+ "cc",
+]
 
 [[package]]
 name = "bitbox-test-vectors"
@@ -600,6 +610,7 @@ dependencies = [
  "bitbox-lvgl",
  "bitbox-mcu-stm32u5",
  "bitbox-platform-stm32u5",
+ "bitbox-securechip",
  "bitbox03",
  "bitbox03-build",
  "cortex-m",

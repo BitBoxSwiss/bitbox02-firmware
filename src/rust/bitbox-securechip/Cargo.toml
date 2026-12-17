@@ -9,6 +9,9 @@ description = "Safe Rust bindings for securechip code in BitBox firmware"
 license = "Apache-2.0"
 
 [dependencies]
+embedded-hal-async = { version = "1.0", optional = true }
+embassy-time = { version = "0.5.1", optional = true }
+log = { workspace = true, optional = true }
 bitbox-hal = { path = "../bitbox-hal" }
 bitbox-core-utils = { path = "../bitbox-core-utils" }
 bitbox-securechip-sys = { path = "../bitbox-securechip-sys" }
@@ -19,6 +22,8 @@ der = { version = "0.8.3", default-features = false }
 zeroize = { workspace = true }
 
 [features]
+optiga-rtt = ["optiga-i2c", "dep:log"]
+optiga-i2c = ["bitbox-securechip-sys/optiga-i2c", "dep:embedded-hal-async", "dep:embassy-time"]
 app-u2f = []
 factory-setup = []
 
@@ -26,3 +31,9 @@ factory-setup = []
 async_test = { path = "../async_test" }
 bitbox-platform-host = { path = "../bitbox-platform-host" }
 hex_lit = { workspace = true, features = ["rust_v_1_46"] }
+
+[target.'cfg(not(target_os = "none"))'.dev-dependencies]
+critical-section = { workspace = true, features = ["std"] }
+embassy-time = { version = "0.5.1", features = ["mock-driver", "generic-queue-8"] }
+embassy-sync = "0.8.0"
+embassy-embedded-hal = "0.6.0"

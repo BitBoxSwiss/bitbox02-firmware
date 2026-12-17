@@ -125,14 +125,14 @@ impl Display {
         _ltdc: Peri<'static, peripherals::LTDC>,
         _dsi: Peri<'static, peripherals::DSIHOST>,
     ) -> Result<Self, Error> {
-        log::info!("Starting display clocks");
+        log::trace!("Starting display clocks");
         if let Err(error) = init_clocks() {
             panel_reset.set_low();
             return Err(error);
         }
-        log::info!("Initializing DSI");
+        log::trace!("Initializing DSI");
         reset_controllers();
-        log::info!(
+        log::trace!(
             "Display clocks: RCC_CR={:#x}, CCIPR2={:#x}, APB2ENR={:#x}",
             RCC.cr().read().0,
             RCC.ccipr2().read().0,
@@ -143,9 +143,9 @@ impl Display {
             let (back, front) = framebuffers();
             let ltdc = Ltdc::new(front.0.as_ptr() as u32)?;
             let frame_period_us = ltdc.frame_period_us()?;
-            log::info!("DSI PHY initialized; waiting 150 ms after panel reset");
+            log::trace!("DSI PHY initialized; waiting 150 ms after panel reset");
             delay(150);
-            log::info!("Panel reset delay complete; initializing panel");
+            log::trace!("Panel reset delay complete; initializing panel");
             st7701::init(&mut dsi)?;
             dsi.log_config();
             Ok((dsi, ltdc, back, front, frame_period_us))

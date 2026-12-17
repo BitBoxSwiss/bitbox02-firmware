@@ -21,9 +21,10 @@ board-stm32u5a9j-dk = [
     "dep:bitbox-board-stm32u5a9j-dk",
     "dep:bitbox-board-stm32u5a9j-dk-build",
 ]
-rtt = ["bitbox-debug/rtt"]
+rtt = ["bitbox-debug/rtt", "bitbox-securechip/optiga-rtt"]
 
 [dependencies]
+bitbox-securechip = { path = "../../bitbox-securechip", features = ["optiga-i2c"] }
 bitbox-board-testboard = { path = "../../bitbox-board-testboard", optional = true }
 bitbox-board-stm32u5a9j-dk = { path = "../../bitbox-board-stm32u5a9j-dk", optional = true }
 bitbox-mcu-stm32u5 = { path = "../../bitbox-mcu-stm32u5" }
@@ -35,7 +36,7 @@ bitbox-lvgl = { path = "../../bitbox-lvgl" }
 cortex-m-rt = "0.7"
 cortex-m = { workspace = true }
 embedded-alloc = { version = "0.7.0", default-features = false, features = ["llff"] }
-log = { version = "0.4.22", default-features = false }
+log = { workspace = true }
 
 [build-dependencies]
 bitbox03-build = { path = "../../bitbox03-build" }

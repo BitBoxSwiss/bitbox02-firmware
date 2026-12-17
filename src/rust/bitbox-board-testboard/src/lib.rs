@@ -6,11 +6,23 @@
 mod backlight;
 
 use bitbox_platform_stm32u5::{
-    I2cBus,
     display::{Display, Error as DisplayError},
+    i2c::{Bus, Device, SharedBus},
     touch::{self, Error as TouchError, InterruptHandler, Touch},
 };
-use embassy_stm32::gpio::{Level, Output, Speed};
+use embassy_stm32::{
+    dma,
+    gpio::{Level, Output, Speed},
+    i2c,
+    peripherals::{GPDMA1_CH0, GPDMA1_CH1, I2C1},
+};
+
+embassy_stm32::bind_interrupts!(struct I2cInterrupts {
+    I2C1_EV => i2c::EventInterruptHandler<I2C1>;
+    I2C1_ER => i2c::ErrorInterruptHandler<I2C1>;
+    GPDMA1_CHANNEL0 => dma::InterruptHandler<GPDMA1_CH0>;
+    GPDMA1_CHANNEL1 => dma::InterruptHandler<GPDMA1_CH1>;
+});
 
 embassy_stm32::bind_interrupts!(struct TouchInterrupts {
     EXTI1 => InterruptHandler;
@@ -24,7 +36,7 @@ extern "C" fn assert_failed(_file: *mut u8, line: u32) -> ! {
 pub fn init() -> bitbox_platform_stm32u5::Peripherals {
     // Reading through this HAL API also clears the sticky flags for the next failure.
     let reset = unsafe { bitbox_platform_stm32u5_sys::HAL_RCC_GetResetSource() };
-    log::info!("Reset flags: {reset:#010x}");
+    log::trace!("Reset flags: {reset:#010x}");
     let mut config = bitbox_platform_stm32u5::Config::default();
     config.rcc.hse = Some(embassy_stm32::rcc::Hse {
         freq: embassy_stm32::time::Hertz(bitbox_platform_stm32u5_sys::HSE_VALUE),
@@ -39,16 +51,20 @@ pub fn init() -> bitbox_platform_stm32u5::Peripherals {
 }
 
 pub struct I2cBuses {
-    i2c1: I2cBus,
+    i2c1: SharedBus,
 }
 
 impl I2cBuses {
-    pub fn charger(&mut self) -> &mut I2cBus {
-        &mut self.i2c1
+    pub fn charger(&self) -> &SharedBus {
+        &self.i2c1
     }
 
-    pub fn touch(&mut self) -> &mut I2cBus {
-        &mut self.i2c1
+    pub fn optiga(&self) -> Device<'_> {
+        bitbox_platform_stm32u5::i2c::optiga(&self.i2c1)
+    }
+
+    pub fn touch(&self) -> &SharedBus {
+        &self.i2c1
     }
 }
 
@@ -62,12 +78,18 @@ pub struct Hardware {
 
 pub fn init_hardware(
     mut p: embassy_stm32::Peripherals,
-    init_charger: impl FnOnce(&mut I2cBus),
+    init_charger: impl FnOnce(&mut Bus),
 ) -> Hardware {
-    let mut i2c = I2cBuses {
-        i2c1: I2cBus::new_blocking(p.I2C1, p.PG14, p.PG13, touch::i2c_config()),
-    };
-    init_charger(i2c.charger());
+    let mut i2c1 = Bus::new(
+        p.I2C1,
+        p.PG14,
+        p.PG13,
+        p.GPDMA1_CH0,
+        p.GPDMA1_CH1,
+        I2cInterrupts,
+        touch::i2c_config(),
+    );
+    init_charger(&mut i2c1);
 
     let mut backlight = backlight::Backlight::new(p.PB9, p.TIM2, p.PB10);
     let mut panel_reset = Output::new(p.PC3, Level::Low, Speed::Low);
@@ -78,10 +100,12 @@ pub fn init_hardware(
     let display = Display::new(panel_reset, p.LTDC, p.DSIHOST);
     let touch = display.as_ref().ok().map(|_| {
         backlight.enable();
-        Touch::new(p.PB1, p.EXTI1, i2c.touch(), TouchInterrupts)
+        Touch::new(p.PB1, p.EXTI1, &mut i2c1, TouchInterrupts)
     });
     Hardware {
-        i2c,
+        i2c: I2cBuses {
+            i2c1: SharedBus::new(i2c1),
+        },
         display,
         touch,
         _backlight: backlight,

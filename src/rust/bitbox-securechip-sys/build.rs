@@ -140,7 +140,43 @@ pub fn main() -> BuildResult<()> {
     let out_path = out_dir.join("bindings.rs");
     let out_path = out_path.into_os_string().into_string().unwrap();
 
+    let includes = [
+        src_dir,
+        external_dir.clone(),
+        external_dir.join("optiga-trust-m/config"),
+        optiga_include_dir.clone(),
+        optiga_include_dir.join("cmd"),
+        optiga_include_dir.join("common"),
+        optiga_include_dir.join("ifx_i2c"),
+        optiga_include_dir.join("pal"),
+        optiga_include_dir.join("comms"),
+        external_dir.join("optiga-trust-m/external/mbedtls/include"),
+    ];
     let mut bindgen = Command::new("bindgen");
+    #[cfg(feature = "optiga-i2c")]
+    {
+        let sdk = external_dir.join("optiga-trust-m/src/comms/ifx_i2c");
+        emit_rerun_if_changed(&sdk);
+        emit_rerun_if_changed(manifest_dir.join("optiga_i2c.c"));
+        emit_rerun_if_changed(manifest_dir.join("optiga_i2c.h"));
+        let mut build = cc::Build::new();
+        build
+            .includes(&includes)
+            .define("OPTIGA_LIB_EXTERNAL", "\"optiga_config.h\"");
+        build
+            .clone()
+            .file(manifest_dir.join("optiga_i2c.c"))
+            .compile("optiga_i2c_pal");
+        build
+            .warnings(false)
+            .file(sdk.join("ifx_i2c_config.c"))
+            .file(sdk.join("ifx_i2c_physical_layer.c"))
+            .compile("optiga_i2c");
+        definitions.push("-DBITBOX_OPTIGA_I2C");
+        bindgen
+            .args(["--allowlist-function", "bb_optiga_i2c_.*"])
+            .args(["--allowlist-var", "IFX_I2C_STACK_(BUSY|SUCCESS)"]);
+    }
     bindgen
         .args(["--output", &out_path])
         .arg("--use-core")
@@ -168,41 +204,7 @@ pub fn main() -> BuildResult<()> {
         .arg(&wrapper)
         .arg("--")
         .args(&definitions)
-        .arg(format!("-I{}", src_dir.display()))
-        .arg(format!("-I{}", external_dir.display()))
-        .arg(format!(
-            "-I{}",
-            external_dir.join("optiga-trust-m/config").display()
-        ))
-        .arg(format!("-I{}", optiga_include_dir.display()))
-        .arg(format!(
-            "-I{}",
-            external_dir.join("optiga-trust-m/include/cmd").display()
-        ))
-        .arg(format!(
-            "-I{}",
-            external_dir.join("optiga-trust-m/include/common").display()
-        ))
-        .arg(format!(
-            "-I{}",
-            external_dir
-                .join("optiga-trust-m/include/ifx_i2c")
-                .display()
-        ))
-        .arg(format!(
-            "-I{}",
-            external_dir.join("optiga-trust-m/include/pal").display()
-        ))
-        .arg(format!(
-            "-I{}",
-            external_dir.join("optiga-trust-m/include/comms").display()
-        ))
-        .arg(format!(
-            "-I{}",
-            external_dir
-                .join("optiga-trust-m/external/mbedtls/include")
-                .display()
-        ));
+        .args(includes.iter().map(|path| format!("-I{}", path.display())));
 
     run_command(&mut bindgen, "run bindgen")?;
 

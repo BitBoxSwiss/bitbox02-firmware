@@ -313,7 +313,8 @@ ASSERT(_stext > ORIGIN(FLASH) && _stext < ORIGIN(FLASH) + LENGTH(FLASH), "
 ERROR(cortex-m-rt): The .text section must be placed inside the FLASH memory.
 Set _stext to an address within the FLASH region.");
 
-ASSERT(SIZEOF(.segger_rtt) + SIZEOF(.segger_rtt_buf) <= 4K, "
+/* Allow a 4 KiB terminal buffer plus the control block for up to four channels. */
+ASSERT(SIZEOF(.segger_rtt) + SIZEOF(.segger_rtt_buf) <= 4K + 128, "
 ERROR(bitbox03): RTT sections do not fit into the reserved RTT window.");
 
 ASSERT(!DEFINED(__bitbox03_production) ||

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::board::I2cBuses;
 use alloc::rc::Rc;
 use bitbox_hal::{Hal, Ui as _};
 use bitbox_lvgl::{
@@ -7,7 +8,6 @@ use bitbox_lvgl::{
     indev::touchscreen::{TouchScreen, TouchScreenEvent},
 };
 use bitbox_platform_stm32u5::{
-    I2cBus,
     display::{Buffer, Display, Error, HEIGHT, WIDTH},
     touch::{Error as TouchError, Touch},
 };
@@ -17,18 +17,30 @@ extern "C" fn lvgl_tick() -> u32 {
     bitbox_platform_stm32u5::tick_ms()
 }
 
+#[cfg(feature = "rtt")]
+fn log_lvgl(level: bitbox_lvgl::LvLogLevel, message: &core::ffi::CStr) {
+    use bitbox_lvgl::log as lvgl;
+
+    let (level, prefix) = match level as u32 {
+        lvgl::LV_LOG_LEVEL_INFO => (log::Level::Info, "[Info]"),
+        lvgl::LV_LOG_LEVEL_WARN => (log::Level::Warn, "[Warn]"),
+        lvgl::LV_LOG_LEVEL_ERROR => (log::Level::Error, "[Error]"),
+        lvgl::LV_LOG_LEVEL_USER => (log::Level::Info, "[User]"),
+        _ => return,
+    };
+    let message = message
+        .to_str()
+        .unwrap_or("invalid UTF-8")
+        .trim_end_matches(['\r', '\n']);
+    let message = message.strip_prefix(prefix).unwrap_or(message).trim_start();
+    log::log!(target: "lvgl", level, "{message}");
+}
+
 pub(super) fn init() {
     bitbox_lvgl::system::init();
     bitbox_lvgl::tick::set_cb(Some(lvgl_tick));
-    bitbox_lvgl::log::register_print_cb(|level, message| {
-        log::info!(
-            "LVGL {level:?}: {}",
-            message
-                .to_str()
-                .unwrap_or("invalid UTF-8")
-                .trim_end_matches(['\r', '\n'])
-        );
-    });
+    #[cfg(feature = "rtt")]
+    bitbox_lvgl::log::register_print_cb(log_lvgl);
 }
 
 pub(super) struct Ui {
@@ -92,9 +104,12 @@ impl Ui {
         })
     }
 
-    fn poll_touch(&mut self, i2c: &mut I2cBus) {
+    fn poll_touch(&mut self, i2c: &I2cBuses) {
         if let Some(touch) = &mut self.touch {
-            match touch.poll(i2c) {
+            let Ok(mut bus) = i2c.touch().try_lock() else {
+                return;
+            };
+            match touch.poll(&mut *bus) {
                 Ok(Some(event)) => self.touchscreen.push(TouchScreenEvent {
                     x: i32::from(event.x),
                     y: i32::from(event.y),
@@ -106,7 +121,7 @@ impl Ui {
         }
     }
 
-    pub(super) fn poll(&mut self, i2c: &mut I2cBus) -> Result<(), LvDisplayRefreshError> {
+    pub(super) fn poll(&mut self, i2c: &I2cBuses) -> Result<(), LvDisplayRefreshError> {
         let refresh = match self.driver.borrow_mut().poll_vsync() {
             Ok(ready) => ready,
             Err(error) => {

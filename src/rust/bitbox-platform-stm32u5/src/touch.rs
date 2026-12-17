@@ -9,7 +9,6 @@ use embassy_stm32::{
     i2c,
     interrupt::typelevel::{Binding, Handler, Interrupt},
     mode::Blocking,
-    time::Hertz,
 };
 use embassy_time::{Duration, Instant, block_for};
 use embedded_hal::i2c::I2c;
@@ -22,10 +21,8 @@ fn delay(ms: u32) {
 }
 
 pub fn i2c_config() -> i2c::Config {
-    let mut config = i2c::Config::default();
-    config.frequency = Hertz::khz(100);
+    let mut config = crate::i2c::config();
     config.gpio_speed = Speed::Low;
-    config.timeout = Duration::from_millis(50);
     config
 }
 

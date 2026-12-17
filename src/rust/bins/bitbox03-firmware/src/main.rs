@@ -21,7 +21,7 @@ fn main() -> ! {
 
     ui::init();
     // Keep the board-owned backlight and reset outputs alive for the firmware lifetime.
-    let mut hardware = board::init_hardware(peripherals, |i2c| {
+    let hardware = board::init_hardware(peripherals, |i2c| {
         if let Err(err) = bitbox03::power::init_charger(i2c) {
             log::error!("Battery charger initialization failed: {err}");
         }
@@ -31,7 +31,7 @@ fn main() -> ! {
     log::info!("BitBox03 firmware ready");
     loop {
         if let Some(ui) = &mut ui {
-            if let Err(error) = ui.poll(hardware.i2c.touch()) {
+            if let Err(error) = ui.poll(&hardware.i2c) {
                 log::error!("DMA2D disabled: {error:?}");
             }
         } else {

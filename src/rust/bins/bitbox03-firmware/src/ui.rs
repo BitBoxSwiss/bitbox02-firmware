@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
+use crate::board::I2cBuses;
 use alloc::rc::Rc;
 use bitbox_hal::{Hal, Ui as _};
 use bitbox_lvgl::{
@@ -7,7 +8,6 @@ use bitbox_lvgl::{
     indev::touchscreen::{TouchScreen, TouchScreenEvent},
 };
 use bitbox_platform_stm32u5::{
-    I2cBus,
     display::{Buffer, Display, Error, HEIGHT, WIDTH},
     touch::{Error as TouchError, Touch},
 };
@@ -104,9 +104,12 @@ impl Ui {
         })
     }
 
-    fn poll_touch(&mut self, i2c: &mut I2cBus) {
+    fn poll_touch(&mut self, i2c: &I2cBuses) {
         if let Some(touch) = &mut self.touch {
-            match touch.poll(i2c) {
+            let Ok(mut bus) = i2c.touch().try_lock() else {
+                return;
+            };
+            match touch.poll(&mut *bus) {
                 Ok(Some(event)) => self.touchscreen.push(TouchScreenEvent {
                     x: i32::from(event.x),
                     y: i32::from(event.y),
@@ -118,7 +121,7 @@ impl Ui {
         }
     }
 
-    pub(super) fn poll(&mut self, i2c: &mut I2cBus) -> Result<(), LvDisplayRefreshError> {
+    pub(super) fn poll(&mut self, i2c: &I2cBuses) -> Result<(), LvDisplayRefreshError> {
         let refresh = match self.driver.borrow_mut().poll_vsync() {
             Ok(ready) => ready,
             Err(error) => {

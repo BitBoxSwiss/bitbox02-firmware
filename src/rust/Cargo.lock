@@ -330,6 +330,7 @@ dependencies = [
  "cortex-m-rt",
  "critical-section",
  "embassy-stm32",
+ "embassy-sync",
  "embassy-time",
  "embedded-hal 1.0.0",
  "log",

@@ -39,3 +39,4 @@ log = { workspace = true }
 embassy-stm32 = { version = "0.6.0", default-features = false, features = ["rt", "exti", "time-driver-tim3"] }
 embassy-time = { version = "0.5.1", default-features = false, features = ["generic-queue-8", "tick-hz-1_000_000"] }
 critical-section = { workspace = true }
+embassy-sync = "0.8.0"

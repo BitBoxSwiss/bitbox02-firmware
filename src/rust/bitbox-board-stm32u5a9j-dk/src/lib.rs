@@ -11,7 +11,7 @@ pub mod ffi {
 
 use bitbox_platform_stm32u5::{
     display::{Display, Error as DisplayError},
-    i2c::{Bus, SharedBus},
+    i2c::{Bus, Device, SharedBus},
     touch::{self, Error as TouchError, InterruptHandler, Touch},
 };
 use embassy_stm32::{
@@ -56,6 +56,10 @@ pub struct I2cBuses {
 impl I2cBuses {
     pub fn charger(&self) -> &SharedBus {
         &self.i2c2
+    }
+
+    pub fn optiga(&self) -> Device<'_> {
+        bitbox_platform_stm32u5::i2c::optiga(&self.i2c2)
     }
 
     pub fn touch(&self) -> &SharedBus<Blocking> {

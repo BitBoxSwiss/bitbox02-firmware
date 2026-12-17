@@ -7,6 +7,8 @@ use util::sha2::{hmac_sha256, hmac_sha256_overwrite, sha256};
 use zeroize::Zeroizing;
 
 mod der;
+#[cfg(feature = "optiga-i2c")]
+pub mod i2c;
 
 #[cfg(not(test))]
 #[path = "optiga/ops.rs"]

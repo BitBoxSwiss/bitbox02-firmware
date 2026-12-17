@@ -24,6 +24,7 @@ board-stm32u5a9j-dk = [
 rtt = ["bitbox-debug/rtt"]
 
 [dependencies]
+bitbox-securechip = { path = "../../bitbox-securechip", features = ["optiga-i2c"] }
 bitbox-board-testboard = { path = "../../bitbox-board-testboard", optional = true }
 bitbox-board-stm32u5a9j-dk = { path = "../../bitbox-board-stm32u5a9j-dk", optional = true }
 bitbox-mcu-stm32u5 = { path = "../../bitbox-mcu-stm32u5" }

@@ -951,6 +951,12 @@ mod tests {
                 longtouch: true,
             }]
         );
+        assert_eq!(
+            sig,
+            hex!(
+                "82f54986c26d891ed96bae1ec47f673f34249395568840ac39b2ea7069ac7cd3b70fdb95deeca6c1395421d5f2cfa7798fc0a565102d965b9c6cb99e35762f0d"
+            )
+        );
         let public_key = ed25519_dalek::VerifyingKey::from_bytes(&keys.auth_public_key).unwrap();
         public_key
             .verify_strict(

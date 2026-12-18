@@ -2420,6 +2420,9 @@ mod tests {
             "high-fee-rounding" => hex!(
                 "fe00a74372509991256c691a98e42792ee8eddb2cd57f34af37fd0f1490716b11e15c53bafa7897912c11749955c5b0b2922dc136a32270637606970cb5bf27e"
             ),
+            "taproot-key-spend" => hex!(
+                "43bed780c2352c32e46b37202aca909c97daf72c83f6c63ddab7b5d5a95a5bc4d06fad666219c53f33f90e5a9899ee106ef50654bf741c420b4130ed5a73a241"
+            ),
             "policy-tr-keyspend-with-script-tree" => hex!(
                 "8ea290ef0b90388bc23380e7e017f4c412f84d106f6f55c38bd4e658932c371da64ea2e75147c3dde8bfbc0f124930ebb681a0bc34c4943d89fdcb9dc5de0a5f"
             ),
@@ -2569,6 +2572,37 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[async_test::test]
+    async fn test_process_without_host_nonce_commitment() {
+        let vectors = btc_test_vectors::test_vectors();
+        let vector = vectors
+            .vectors
+            .iter()
+            .find(|vector| vector.id == "high-fee-rounding")
+            .unwrap();
+        let sign_request = btc_test_vectors::derive_sign_request(vector).unwrap();
+        let mut transaction = vector_transaction(vector, &sign_request);
+        transaction.inputs[0].input.host_nonce_commitment = None;
+        transaction.inputs[0].host_nonce = None;
+        mock_host_responder(alloc::rc::Rc::new(core::cell::RefCell::new(transaction)));
+        mock_unlocked_using_mnemonic(&vectors.simulator_seed, "");
+
+        let init_request = vector_init_request(vector, &sign_request);
+        let result = process(&mut TestingHal::new(), &init_request).await;
+        *crate::hww::MOCK_NEXT_REQUEST.0.borrow_mut() = None;
+        let response = result.unwrap();
+        let next = extract_next(&response);
+        assert_eq!(next.r#type, NextType::Done as i32);
+        assert!(next.anti_klepto_signer_commitment.is_none());
+        assert!(next.has_signature);
+        assert_eq!(
+            next.signature,
+            hex!(
+                "8fc193f874f59099e04b37b97badbdf3226bae8290a299b68ee56d4a72d44cdd08fe83b384f8e768b89de2df7746c875054299d2bad4c330dc3be7965e20663d"
+            )
+        );
     }
 
     #[async_test::test]

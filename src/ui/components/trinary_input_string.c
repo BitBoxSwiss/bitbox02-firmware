@@ -25,6 +25,8 @@
 
 #ifndef TESTING
     #include <driver_init.h>
+#else
+    #include <ui/screen_stack.h>
 #endif
 
 #define EMPTY_CHAR '_'
@@ -428,6 +430,16 @@ static const component_functions_t component_functions = {
     .render = _render,
     .on_event = NULL,
 };
+
+#ifdef TESTING
+void trinary_input_string_cancel(void)
+{
+    component_t* component = ui_screen_stack_top();
+    if (component != NULL && component->f == &component_functions) {
+        _cancel(component);
+    }
+}
+#endif
 
 /********************************** Create Instance **********************************/
 

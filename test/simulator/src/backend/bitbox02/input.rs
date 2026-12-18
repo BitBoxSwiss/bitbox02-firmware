@@ -49,6 +49,8 @@ enum Gesture {
     // the frame-based animation after a scheduling pause.
     #[serde(skip)]
     PinchToConfirm,
+    #[serde(skip)]
+    CancelInput,
 }
 
 fn emit_pinch(id: event_types) {
@@ -68,6 +70,8 @@ impl Gesture {
         let position = match action {
             Action::Accept {} if prompt.longtouch => return Self::PinchToConfirm,
             Action::Accept {} => 240,
+            // The cancel button becomes backspace as soon as typing starts.
+            Action::Reject {} if prompt.enter_string => return Self::CancelInput,
             Action::Reject {} => 10,
         };
         let slider = if super::MIRROR.load(std::sync::atomic::Ordering::Relaxed) {
@@ -81,6 +85,7 @@ impl Gesture {
     fn apply(self, now: Instant) -> Option<Instant> {
         use event_types::*;
         match self {
+            Self::CancelInput => bitbox02::ui::trinary_input_string_cancel(),
             Self::Tap { slider, position } => {
                 slider.emit(EVENT_CONTINUOUS_TAP, position, 0);
                 slider.emit(EVENT_SHORT_TAP, position, 0);
@@ -252,6 +257,50 @@ mod tests {
         assert!(matches!(spin(&mut confirm), std::task::Poll::Ready(Ok(()))));
         drop(confirm);
         bitbox02::screen::process(true);
+    }
+
+    #[async_test::test]
+    async fn test_input_poll_reject_after_typing() {
+        use bitbox_hal::ui::{CanCancel, EnterStringParams, UserAbort};
+        use tracing_subscriber::prelude::*;
+
+        let mut hal = Backend::init_hal().unwrap();
+        let mut input = Input::bind(0).unwrap();
+        let mut client = TcpStream::connect(input.socket.addr()).unwrap();
+        let subscriber =
+            tracing_subscriber::registry().with(crate::actions::ScreenLayer { quiet: true });
+        let _guard = tracing::subscriber::set_default(subscriber);
+        let params = EnterStringParams {
+            longtouch: true,
+            pin: true,
+            hide: true,
+            ..Default::default()
+        };
+        for tickless in [true, false] {
+            bitbox02::ui::set_tickless(tickless);
+            for taps in [1, 3, 7] {
+                let mut entry: Task<'_, _> =
+                    Box::pin(hal.ui().enter_string(&params, CanCancel::Yes, ""));
+                assert!(spin(&mut entry).is_pending());
+                bitbox02::screen::process(true);
+                for _ in 0..taps {
+                    client
+                        .write_all(b"{\"event\":\"tap\",\"slider\":\"bottom\",\"position\":10}\n")
+                        .unwrap();
+                    input.poll(Instant::now()).unwrap();
+                    bitbox02::screen::process(true);
+                    assert!(spin(&mut entry).is_pending());
+                }
+                client.write_all(b"{\"event\":\"reject\"}\n").unwrap();
+                input.poll(Instant::now()).unwrap();
+                assert!(matches!(
+                    spin(&mut entry),
+                    std::task::Poll::Ready(Err(UserAbort))
+                ));
+                drop(entry);
+                bitbox02::screen::process(true);
+            }
+        }
     }
 
     #[async_test::test]

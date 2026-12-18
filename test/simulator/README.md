@@ -28,7 +28,7 @@ one of the listed responses. Send one JSON object followed by a newline to
 | Input | Effect |
 | --- | --- |
 | `{"event":"accept"}` | Choose the default orientation, approve a prompt or submit the current text. |
-| `{"event":"reject"}` | Activate the prompt's cancel control. Only available when listed in `actions`. |
+| `{"event":"reject"}` | Cancel the current prompt, including partially entered text. Only available when listed in `actions`. |
 
 On BitBox02 and Nova, send `{"event":"accept"}` when you see
 `{"level":"INFO","screen":"orientation_ready","actions":["accept"]}`.
@@ -154,6 +154,10 @@ cross, slide left, and hold both sliders at their right ends for two seconds.
 At 60 Hz the arrows meet after about 1.5 seconds. A pinch holds subsequent
 input for the full `duration_ms`. With `--tickless`, a pinch completes
 immediately regardless of `duration_ms`.
+
+Once typing starts, a top-left tap backs up one step. Send
+`{"event":"reject"}` to cancel the whole entry. Password setup then
+asks you to confirm the cancellation.
 
 ## Touchscreen input
 

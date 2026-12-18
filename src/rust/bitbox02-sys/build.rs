@@ -174,6 +174,7 @@ const ALLOWLIST_FNS: &[&str] = &[
     "spi_mem_protected_area_write",
     "status_create",
     "trinary_choice_create",
+    "trinary_input_string_cancel",
     "trinary_input_string_create",
     "trinary_input_string_set_input",
     "unlock_animation_play",

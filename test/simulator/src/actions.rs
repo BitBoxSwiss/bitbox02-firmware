@@ -18,6 +18,7 @@ pub enum Action {
 pub struct Prompt {
     pub orientation: bool,
     pub longtouch: bool,
+    pub enter_string: bool,
     pub keyboard: bool,
     can_reject: bool,
 }
@@ -93,10 +94,11 @@ impl Visit for ScreenFields {
                 _ => None,
             };
             self.prompt.orientation = value == "orientation_ready";
+            self.prompt.enter_string = value == "enter_string";
             self.prompt.can_reject =
                 matches!(value, "confirm" | "recipient" | "total_fee" | "swap");
             self.interactive =
-                self.prompt.orientation || self.prompt.can_reject || value == "enter_string";
+                self.prompt.orientation || self.prompt.can_reject || self.prompt.enter_string;
         }
     }
 

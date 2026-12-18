@@ -136,6 +136,11 @@ impl UnlockAnimation {
     }
 }
 
+#[cfg(feature = "simulator")]
+pub fn trinary_input_string_cancel() {
+    unsafe { bitbox02_sys::trinary_input_string_cancel() }
+}
+
 pub async fn trinary_input_string(
     params: &TrinaryInputStringParams<'_>,
     can_cancel: bool,

@@ -55,4 +55,8 @@ component_t* trinary_input_string_create(
  */
 void trinary_input_string_set_input(component_t* trinary_input_string, const char* word);
 
+#ifdef TESTING
+void trinary_input_string_cancel(void);
+#endif
+
 #endif

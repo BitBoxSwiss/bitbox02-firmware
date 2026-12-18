@@ -33,9 +33,22 @@ impl Slider {
 #[derive(Deserialize)]
 #[serde(tag = "event", rename_all = "snake_case", deny_unknown_fields)]
 enum Gesture {
-    Tap { slider: Slider, position: u8 },
-    Slide { slider: Slider, from: u8, to: u8 },
-    Pinch { duration_ms: u16 },
+    Tap {
+        slider: Slider,
+        position: u8,
+    },
+    Slide {
+        slider: Slider,
+        from: u8,
+        to: u8,
+    },
+    Pinch {
+        duration_ms: u16,
+    },
+    // The component owns the pinch until it closes. A timed release can interrupt
+    // the frame-based animation after a scheduling pause.
+    #[serde(skip)]
+    PinchToConfirm,
 }
 
 fn emit_pinch(id: event_types) {
@@ -53,7 +66,7 @@ impl Gesture {
             };
         }
         let position = match action {
-            Action::Accept {} if prompt.longtouch => return Self::Pinch { duration_ms: 1500 },
+            Action::Accept {} if prompt.longtouch => return Self::PinchToConfirm,
             Action::Accept {} => 240,
             Action::Reject {} => 10,
         };
@@ -78,13 +91,14 @@ impl Gesture {
                 slider.emit(EVENT_SLIDE, to, i16::from(to) - i16::from(from));
                 slider.emit(EVENT_SLIDE_RELEASED, to, 0);
             }
-            Self::Pinch { duration_ms } => {
+            Self::Pinch { .. } | Self::PinchToConfirm => {
                 emit_pinch(EVENT_CONTINUOUS_TAP);
-                if !bitbox02::ui::is_tickless() {
+                if bitbox02::ui::is_tickless() {
+                    emit_pinch(EVENT_LONG_TAP);
+                    emit_pinch(EVENT_SLIDE_RELEASED);
+                } else if let Self::Pinch { duration_ms } = self {
                     return Some(now + Duration::from_millis(duration_ms.into()));
                 }
-                emit_pinch(EVENT_LONG_TAP);
-                emit_pinch(EVENT_SLIDE_RELEASED);
             }
         }
         None
@@ -202,6 +216,39 @@ mod tests {
             }
         }
         assert!(input.release_at.is_none());
+        assert!(matches!(spin(&mut confirm), std::task::Poll::Ready(Ok(()))));
+        drop(confirm);
+        bitbox02::screen::process(true);
+    }
+
+    #[async_test::test]
+    async fn test_input_poll_accept_after_pause() {
+        use tracing_subscriber::prelude::*;
+
+        let mut hal = Backend::init_hal().unwrap();
+        let mut input = Input::bind(0).unwrap();
+        let mut client = TcpStream::connect(input.socket.addr()).unwrap();
+        let params = ConfirmParams {
+            longtouch: true,
+            ..Default::default()
+        };
+        let mut confirm: Task<'_, _> = Box::pin(hal.ui().confirm(&params));
+        let subscriber =
+            tracing_subscriber::registry().with(crate::actions::ScreenLayer { quiet: true });
+        tracing::subscriber::with_default(subscriber, || {
+            assert!(spin(&mut confirm).is_pending());
+        });
+        client.write_all(b"{\"event\":\"accept\"}\n").unwrap();
+        let start = Instant::now();
+        // Skip six frames (100 ms) during the pinch.
+        for frame in (0..30).chain(36..=96) {
+            let elapsed = Duration::from_secs(frame) / crate::core::TICKS_PER_SECOND;
+            input.poll(start + elapsed).unwrap();
+            bitbox02::screen::process(true);
+            if elapsed <= Duration::from_millis(1500) {
+                assert!(spin(&mut confirm).is_pending());
+            }
+        }
         assert!(matches!(spin(&mut confirm), std::task::Poll::Ready(Ok(()))));
         drop(confirm);
         bitbox02::screen::process(true);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::backend::SimulatorHal;
+use bitbox_hal::system::simulator::reset_requested;
 use bitbox02_rust::hww::transport::HwwTransport;
 use std::io::{self, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
@@ -94,7 +95,7 @@ impl Connection {
                     if self.received == self.input.len() {
                         transport.handle_report(&self.input, now_ms);
                         self.received = 0;
-                        if crate::core::reset_requested() {
+                        if reset_requested() {
                             break;
                         }
                     }

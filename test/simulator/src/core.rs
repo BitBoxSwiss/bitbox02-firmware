@@ -2,9 +2,9 @@
 
 use crate::backend::{Backend, SimulatorHal};
 use crate::tcp::{Connection, Server};
+use bitbox_hal::system::simulator::take_reset_request;
 use bitbox_hal::{Eeprom, Hal, Memory, System};
 use bitbox02_rust::hww::transport::{HwwTransport, hww_transport};
-use std::cell::Cell;
 use std::io;
 use std::marker::PhantomData;
 use std::rc::Rc;
@@ -14,23 +14,6 @@ use util::bb02_async::{Task, block_on};
 pub const TICKS_PER_SECOND: u32 = 60;
 const TICK_INTERVAL: Duration = Duration::from_nanos(1_000_000_000 / TICKS_PER_SECOND as u64);
 pub const MNEMONIC: &str = "boring mistake dish oyster truth pigeon viable emerge sort crash wire portion cannon couple enact box walk height pull today solid off enable tide";
-
-thread_local! {
-    static RESET_REQUESTED: Cell<bool> = const { Cell::new(false) };
-}
-
-pub fn request_reset() {
-    // The core must cancel the task and reset its UI only after this poll returns.
-    RESET_REQUESTED.set(true);
-}
-
-pub fn reset_requested() -> bool {
-    RESET_REQUESTED.get()
-}
-
-fn take_reset_request() -> bool {
-    RESET_REQUESTED.replace(false)
-}
 
 fn next_tick(deadline: Instant, now: Instant) -> Instant {
     // Keep the 60 Hz cadence after late wakeups without replaying missed frames.
@@ -226,11 +209,13 @@ impl Drop for SimulatorLoop {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use bitbox_hal::system::simulator::reset_requested;
 
     #[test]
     fn test_reboot_after_reset() {
         assert!(!reset_requested());
         <SimulatorHal as Hal>::System::default().reboot_after_reset();
+        assert!(reset_requested());
         assert!(take_reset_request());
         assert!(!take_reset_request());
     }

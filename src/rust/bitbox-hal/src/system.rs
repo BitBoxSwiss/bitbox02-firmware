@@ -1,5 +1,29 @@
 // SPDX-License-Identifier: Apache-2.0
 
+#[cfg(feature = "simulator")]
+pub mod simulator {
+    extern crate std;
+
+    use core::cell::Cell;
+
+    std::thread_local! {
+        static RESET_REQUESTED: Cell<bool> = const { Cell::new(false) };
+    }
+
+    pub(super) fn request_reset() {
+        // The simulator must cancel the task and reset its UI only after this poll returns.
+        RESET_REQUESTED.set(true);
+    }
+
+    pub fn reset_requested() -> bool {
+        RESET_REQUESTED.get()
+    }
+
+    pub fn take_reset_request() -> bool {
+        RESET_REQUESTED.replace(false)
+    }
+}
+
 #[allow(async_fn_in_trait)]
 pub trait System {
     /// Runs device-specific startup UI/initialization before regular operation.
@@ -21,6 +45,9 @@ pub trait System {
     fn is_btconly(&mut self) -> bool;
     fn reboot(&mut self) -> !;
     fn reboot_after_reset(&mut self) {
+        #[cfg(feature = "simulator")]
+        simulator::request_reset();
+        #[cfg(not(feature = "simulator"))]
         self.reboot();
     }
     fn reboot_to_bootloader(&mut self) -> !;

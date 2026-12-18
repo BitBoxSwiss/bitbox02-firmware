@@ -28,7 +28,7 @@ edition-btc-only = [
 ]
 
 [dependencies]
-bitbox-hal = { path = "../../src/rust/bitbox-hal" }
+bitbox-hal = { path = "../../src/rust/bitbox-hal", features = ["simulator"] }
 bitbox03 = { path = "../../src/rust/bitbox03", optional = true, features = ["simulator"] }
 bitbox-lvgl = { path = "../../src/rust/bitbox-lvgl", optional = true }
 rand = { version = "0.9.5", optional = true }

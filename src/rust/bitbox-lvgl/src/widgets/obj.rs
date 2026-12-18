@@ -209,6 +209,10 @@ pub trait ObjExt {
         Ok(())
     }
 
+    fn has_flag(&self, flag: LvObjFlag) -> bool {
+        unsafe { ffi::lv_obj_has_flag(self.as_ptr(), flag) }
+    }
+
     /// Adds an object flag (e.g. [`LvObjFlag::LV_OBJ_FLAG_FLOATING`] to take the object out of its
     /// parent's layout so it can be positioned absolutely). Other flags are unchanged.
     fn add_flag(&self, flag: LvObjFlag) {
@@ -228,6 +232,11 @@ pub trait ObjExt {
     /// Removes one or more states. Other state bits are unchanged.
     fn remove_state(&self, state: LvState) {
         unsafe { ffi::lv_obj_remove_state(self.as_ptr(), state) }
+    }
+
+    /// Scrolls the parent as little as needed to make this object visible.
+    fn scroll_to_view(&self, anim: crate::LvAnimEnable) {
+        unsafe { ffi::lv_obj_scroll_to_view(self.as_ptr(), anim) }
     }
 
     /// Returns the child at `index`, or `None` if out of range.

@@ -199,6 +199,22 @@ pub async fn derive_address_simple(
     derive_address_simple_unvalidated(hal, coin, simple_type, keypath, compute).await
 }
 
+async fn confirm_receive_address(
+    ui: &mut impl Ui,
+    title: &str,
+    address: &str,
+) -> Result<(), crate::hal::ui::UserAbort> {
+    ui.confirm(&ConfirmParams {
+        title,
+        body: &util::strings::format_address(address),
+        scrollable: true,
+        kind: ConfirmKind::Address,
+        qr_code: Some(address),
+        ..Default::default()
+    })
+    .await
+}
+
 /// Processes a SimpleType (single-sig) address api call.
 async fn address_simple(
     hal: &mut impl crate::hal::Hal,
@@ -216,15 +232,7 @@ async fn address_simple(
     )
     .await?;
     if display {
-        let address_formatted = util::strings::format_address(&address);
-        let confirm_params = ConfirmParams {
-            title: params::get(coin).name,
-            body: &address_formatted,
-            scrollable: true,
-            kind: ConfirmKind::Address,
-            ..Default::default()
-        };
-        hal.ui().confirm(&confirm_params).await?;
+        confirm_receive_address(hal.ui(), params::get(coin).name, &address).await?;
     }
     Ok(Response::Pub(pb::PubResponse { r#pub: address }))
 }
@@ -258,16 +266,7 @@ pub async fn address_multisig(
     )?
     .address(coin_params)?;
     if display {
-        let address_formatted = util::strings::format_address(&address);
-        hal.ui()
-            .confirm(&ConfirmParams {
-                title: &title,
-                body: &address_formatted,
-                scrollable: true,
-                kind: ConfirmKind::Address,
-                ..Default::default()
-            })
-            .await?;
+        confirm_receive_address(hal.ui(), &title, &address).await?;
     }
     Ok(Response::Pub(pb::PubResponse { r#pub: address }))
 }
@@ -300,16 +299,7 @@ async fn address_policy(
     let address =
         common::Payload::from_policy(coin_params, &parsed, keypath)?.address(coin_params)?;
     if display {
-        let address_formatted = util::strings::format_address(&address);
-        hal.ui()
-            .confirm(&ConfirmParams {
-                title: &title,
-                body: &address_formatted,
-                scrollable: true,
-                kind: ConfirmKind::Address,
-                ..Default::default()
-            })
-            .await?;
+        confirm_receive_address(hal.ui(), &title, &address).await?;
     }
     Ok(Response::Pub(pb::PubResponse { r#pub: address }))
 }
@@ -933,6 +923,10 @@ mod tests {
                     longtouch: false,
                 },]
             );
+            assert_eq!(
+                mock_hal.ui.confirm_qr_codes,
+                vec![Some(test.expected_address.into())]
+            );
         }
 
         // --- Negative tests
@@ -1191,6 +1185,10 @@ mod tests {
                     },
                 ]
             );
+            assert_eq!(
+                mock_hal.ui.confirm_qr_codes,
+                vec![None, None, Some(test.expected_address.into())]
+            );
 
             for display in [false, true] {
                 let mut req = req.clone();
@@ -1364,6 +1362,14 @@ mod tests {
                 Ok(Response::Pub(pb::PubResponse {
                     r#pub: test.expected_address.into(),
                 })),
+            );
+
+            let mut req = req.clone();
+            req.display = true;
+            assert!(process_pub(&mut mock_hal, &req).await.is_ok());
+            assert_eq!(
+                mock_hal.ui.confirm_qr_codes.last().unwrap().as_deref(),
+                Some(test.expected_address)
             );
         }
     }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::backend::Backend;
+use crate::backend::{Backend, SimulatorHal};
 use crate::tcp::{Connection, Server};
 use bitbox_hal::{Eeprom, Hal, Memory, System};
 use bitbox02_rust::hww::transport::{HwwTransport, hww_transport};
@@ -38,7 +38,7 @@ fn next_tick(deadline: Instant, now: Instant) -> Instant {
     now + TICK_INTERVAL - Duration::from_nanos(late as u64)
 }
 
-pub fn init_hww<H: Hal + Default + 'static>(bitbox: &mut H, args: &crate::Args) -> HwwTransport<H> {
+pub fn init_hww(bitbox: &mut SimulatorHal, args: &crate::Args) -> HwwTransport<SimulatorHal> {
     block_on(bitbox02_rust::secp256k1::init(bitbox)).unwrap();
 
     if args.preseed {
@@ -74,13 +74,13 @@ pub fn init_hww<H: Hal + Default + 'static>(bitbox: &mut H, args: &crate::Args) 
         bitbox02_rust::keystore::lock();
     }
 
-    hww_transport::<H>()
+    hww_transport()
 }
 
-pub struct SimulatorLoop<H: Hal + Default + 'static> {
+pub struct SimulatorLoop {
     server: Server,
     connection: Option<Connection>,
-    transport: HwwTransport<H>,
+    transport: HwwTransport<SimulatorHal>,
     startup_task: Option<Task<'static, ()>>,
     started_at: Instant,
     next_tick: Instant,
@@ -88,8 +88,8 @@ pub struct SimulatorLoop<H: Hal + Default + 'static> {
     _single_thread: PhantomData<Rc<()>>,
 }
 
-impl<H: Hal + Default + 'static> SimulatorLoop<H> {
-    pub fn new(args: &crate::Args, hal: &mut H) -> io::Result<Self> {
+impl SimulatorLoop {
+    pub fn new(args: &crate::Args, hal: &mut SimulatorHal) -> io::Result<Self> {
         let transport = init_hww(hal, args);
         let server = Server::bind(args.port)?;
         let started_at = Instant::now();
@@ -97,7 +97,7 @@ impl<H: Hal + Default + 'static> SimulatorLoop<H> {
             server,
             connection: None,
             transport,
-            startup_task: Some(Box::pin(H::System::startup())),
+            startup_task: Some(Box::pin(<SimulatorHal as Hal>::System::startup())),
             started_at,
             next_tick: started_at,
             _single_thread: PhantomData,
@@ -109,9 +109,9 @@ impl<H: Hal + Default + 'static> SimulatorLoop<H> {
             // Until startup completes, the screen stack belongs to the startup task.
             if self.startup_task.is_none() {
                 crate::actions::clear();
-                let mut hal = H::default();
+                let mut hal = SimulatorHal::default();
                 bitbox02_rust::hww::reset_session(&mut hal);
-                self.transport = hww_transport::<H>();
+                self.transport = hww_transport();
                 // A disconnect can cancel reset after EEPROM is disabled but before reboot.
                 let eeprom = hal.eeprom();
                 if !eeprom.is_enabled() {
@@ -216,10 +216,10 @@ impl<H: Hal + Default + 'static> SimulatorLoop<H> {
     }
 }
 
-impl<H: Hal + Default + 'static> Drop for SimulatorLoop<H> {
+impl Drop for SimulatorLoop {
     fn drop(&mut self) {
         self.startup_task.take();
-        bitbox02_rust::hww::reset_session(&mut H::default());
+        bitbox02_rust::hww::reset_session(&mut SimulatorHal::default());
     }
 }
 
@@ -230,7 +230,7 @@ mod tests {
     #[test]
     fn test_reboot_after_reset() {
         assert!(!reset_requested());
-        <crate::backend::SimulatorHal as Hal>::System::default().reboot_after_reset();
+        <SimulatorHal as Hal>::System::default().reboot_after_reset();
         assert!(take_reset_request());
         assert!(!take_reset_request());
     }

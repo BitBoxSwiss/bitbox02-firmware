@@ -34,12 +34,12 @@ struct App {
     gl_context: Option<PossiblyCurrentContext>,
     canvas: Option<Canvas<OpenGl>>,
     bg: Option<ImageId>,
-    simulator: SimulatorLoop<SimulatorHal>,
+    simulator: SimulatorLoop,
     error: Option<std::io::Error>,
 }
 
 impl App {
-    fn new(bitbox: SimulatorHal, simulator: SimulatorLoop<SimulatorHal>) -> App {
+    fn new(bitbox: SimulatorHal, simulator: SimulatorLoop) -> App {
         App {
             bitbox,
             backend: Backend::default(),

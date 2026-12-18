@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-use bitbox_hal::Hal;
+use crate::backend::SimulatorHal;
 use bitbox02_rust::hww::transport::HwwTransport;
 use std::io::{self, Read, Write};
 use std::net::{Shutdown, TcpListener, TcpStream};
@@ -81,9 +81,9 @@ impl Connection {
         })
     }
 
-    pub fn read<H: Hal + Default + 'static>(
+    pub fn read(
         &mut self,
-        transport: &mut HwwTransport<H>,
+        transport: &mut HwwTransport<SimulatorHal>,
         now_ms: u64,
     ) -> io::Result<()> {
         for _ in 0..REPORTS_PER_TICK {
@@ -107,10 +107,7 @@ impl Connection {
         Ok(())
     }
 
-    pub fn write<H: Hal + Default + 'static>(
-        &mut self,
-        transport: &mut HwwTransport<H>,
-    ) -> io::Result<()> {
+    pub fn write(&mut self, transport: &mut HwwTransport<SimulatorHal>) -> io::Result<()> {
         for _ in 0..REPORTS_PER_TICK {
             if self.output.is_none() {
                 self.output = transport.pull_report();

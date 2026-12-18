@@ -109,8 +109,16 @@ impl<H: Hal + Default + 'static> SimulatorLoop<H> {
             // Until startup completes, the screen stack belongs to the startup task.
             if self.startup_task.is_none() {
                 crate::actions::clear();
-                bitbox02_rust::hww::reset_session(&mut H::default());
+                let mut hal = H::default();
+                bitbox02_rust::hww::reset_session(&mut hal);
                 self.transport = hww_transport::<H>();
+                // A disconnect can cancel reset after EEPROM is disabled but before reboot.
+                let eeprom = hal.eeprom();
+                if !eeprom.is_enabled() {
+                    eeprom.setup();
+                    eeprom.init();
+                    Backend::show_startup_screen();
+                }
             }
             tracing::info!("Socket connection closed");
             tracing::info!("Waiting for new clients, CTRL+C to shut down the simulator");
@@ -197,10 +205,6 @@ impl<H: Hal + Default + 'static> SimulatorLoop<H> {
         bitbox02_rust::async_usb::spin();
         if take_reset_request() {
             self.disconnect();
-            let mut hal = H::default();
-            hal.eeprom().setup();
-            hal.eeprom().init();
-            Backend::show_startup_screen();
             return Ok(true);
         }
         if let Some(connection) = self.connection.as_mut()

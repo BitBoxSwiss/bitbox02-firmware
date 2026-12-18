@@ -491,6 +491,35 @@ class SimulatorTests(SimulatorTestCase):
                     self.assertEqual(api.device_info()["name"], default_name)
                 simulator.stop()
 
+    def test_disconnect_during_reset(self):
+        if LEGACY:
+            self.skipTest("C simulator does not emit JSON Lines")
+
+        class DisconnectOnStatus(Driver):
+            disconnect = None
+
+            def gestures(self, event):
+                if event["screen"] == "status" and self.disconnect:
+                    disconnect, self.disconnect = self.disconnect, None
+                    disconnect()
+                return super().gestures(event)
+
+        simulator = self.simulator(
+            "--preseed", "--unlock", tickless=False, driver=DisconnectOnStatus
+        )
+        api = simulator.api()
+        self.addCleanup(api.close)
+        simulator.driver.disconnect = api.close
+        self.assertTrue(api.reset())
+        self.assertIsNone(simulator.driver.disconnect)
+
+        api = simulator.api()
+        self.addCleanup(api.close)
+        self.assertFalse(api.device_info()["initialized"])
+        api.set_device_language("de")
+        self.assertEqual(api.device_info()["language"], "de")
+        simulator.stop()
+
     def test_payment_request_identities(self):
         simulator, api = self.initialized_wallet()
         response = api._eth_msg_query(payment_request(), expected_response="sign")

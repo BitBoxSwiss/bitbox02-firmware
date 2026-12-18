@@ -16,14 +16,20 @@
 #include <stdint.h>
 #include <string.h>
 
-#define SCALE 6 // Divide active_count by scale to slow down motion
+// Divide active_count by SCALE to slow down motion.
+#ifdef TESTING
+    // At 60 Hz the arrows meet after 88 frames (about 1.5 seconds).
+    #define SCALE 7
+#else
+    #define SCALE 6
+#endif
 
 typedef struct {
     bool active_top; // Marker is 'active', i.e., touched
     bool active_bottom; // Marker is 'active', i.e., touched
     bool confirmed; // Confirm event occurred
     uint16_t active_count; // Start at an offset to allow movement on first touch
-    uint16_t bottom_arrow_slidein; // from zero to arrow height * SCALE
+    uint16_t bottom_arrow_slidein; // from zero to arrow height in scaled steps
     void (*callback)(void* user_data);
     void* user_data;
 } confirm_data_t;
@@ -32,6 +38,16 @@ bool confirm_gesture_is_active(component_t* component)
 {
     confirm_data_t* data = (confirm_data_t*)component->data;
     return data->active_top || data->bottom_arrow_slidein != 0;
+}
+
+static void _confirm(confirm_data_t* data)
+{
+    if (!data->confirmed) {
+        if (data->callback) {
+            data->callback(data->user_data);
+        }
+        data->confirmed = true;
+    }
 }
 
 /**
@@ -46,7 +62,7 @@ static void _render(component_t* component)
 
     // Update active_count
     if (data->active_top && data->active_bottom) {
-        data->active_count++;
+        data->active_count += UI_ANIMATION_STEP;
     } else {
         data->active_count = MAX(SCALE - 1, data->active_count - SCALE);
     }
@@ -54,10 +70,10 @@ static void _render(component_t* component)
     // Update bottom arrow slidein
     if (data->active_top) {
         if (data->bottom_arrow_slidein < arrow_height * SCALE) {
-            data->bottom_arrow_slidein++;
+            data->bottom_arrow_slidein += UI_ANIMATION_STEP;
         }
     } else if (data->bottom_arrow_slidein > 0) {
-        data->bottom_arrow_slidein--;
+        data->bottom_arrow_slidein -= UI_ANIMATION_STEP;
     }
 
     // Draw the top arrow
@@ -73,11 +89,8 @@ static void _render(component_t* component)
     }
 
     // The user confirms when the top and bottom arrows touch
-    if (y0 + arrow_height > y1 && !data->confirmed) {
-        if (data->callback) {
-            data->callback(data->user_data);
-        }
-        data->confirmed = true;
+    if (y0 + arrow_height > y1) {
+        _confirm(data);
     }
 }
 
@@ -91,6 +104,14 @@ static void _on_event(const event_t* event, component_t* component)
     confirm_data_t* data = (confirm_data_t*)component->data;
 
     switch (event->id) {
+#ifdef TESTING
+    // The tickless simulator completes a pinch without rendering the arrow animation.
+    case EVENT_LONG_TAP:
+        if (data->active_top && data->active_bottom) {
+            _confirm(data);
+        }
+        break;
+#endif
     case EVENT_SLIDE_RELEASED:
         if (event->data.source == top_slider) {
             data->active_top = false;

@@ -12,6 +12,7 @@ extern crate alloc;
 use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
+use bitbox_hal::log_screen;
 use core::cell::RefCell;
 use core::task::{Poll, Waker};
 use zeroize::Zeroizing;
@@ -108,6 +109,10 @@ pub struct UnlockAnimation {
 
 impl UnlockAnimation {
     pub async fn play(self) {
+        #[cfg(feature = "simulator")]
+        if is_tickless() {
+            return;
+        }
         let _no_screensaver = crate::screen_saver::ScreensaverInhibitor::new();
         unsafe {
             bitbox02_sys::unlock_animation_play(self.component.component);
@@ -129,6 +134,11 @@ impl UnlockAnimation {
         })
         .await
     }
+}
+
+#[cfg(feature = "simulator")]
+pub fn trinary_input_string_cancel() {
+    unsafe { bitbox02_sys::trinary_input_string_cancel() }
 }
 
 pub async fn trinary_input_string(
@@ -545,6 +555,11 @@ pub async fn menu(params: MenuParams<'_>) -> MenuResponse {
                         crate::memory::get_device_language(),
                         "Do you really\nwant to cancel?"
                     );
+                    log_screen!(confirm(&bitbox_hal::ui::ConfirmParams {
+                        title,
+                        body: &body,
+                        ..Default::default()
+                    }));
                     // `ConfirmResponse::Cancelled` means _do not cancel_,
                     // stay in the same menu component.
                     match confirm(&ConfirmParams {
@@ -894,7 +909,23 @@ pub fn unlock_animation_create() -> UnlockAnimation {
     }
 }
 
+#[cfg(feature = "simulator")]
+std::thread_local! {
+    static TICKLESS: core::cell::Cell<bool> = const { core::cell::Cell::new(false) };
+}
+
+#[cfg(feature = "simulator")]
+pub fn set_tickless(tickless: bool) {
+    TICKLESS.set(tickless);
+}
+
+#[cfg(feature = "simulator")]
+pub fn is_tickless() -> bool {
+    TICKLESS.get()
+}
+
 pub async fn choose_orientation() -> bool {
+    log_screen!(simple("orientation"));
     // Shared between the async context and the c callback
     struct SharedState {
         waker: Option<Waker>,
@@ -921,6 +952,19 @@ pub async fn choose_orientation() -> bool {
             shared_state_ptr, // passed to callback as `user_data`.
         )
     };
+    #[cfg(feature = "simulator")]
+    {
+        extern "C" fn on_ready() {
+            log_screen!(simple("orientation_ready"));
+        }
+        unsafe {
+            bitbox02_sys::orientation_arrows_configure_simulator(
+                component,
+                is_tickless(),
+                Some(on_ready),
+            )
+        };
+    }
 
     let mut component = Component {
         component,

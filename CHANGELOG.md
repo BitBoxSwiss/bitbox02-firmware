@@ -8,6 +8,14 @@ recorded separately.
 
 ### Unreleased
 - Ethereum: support signing transactions with up to 1 MiB of calldata
+- [Simulator 2.0.0](test/simulator/README.md) combines graphical and headless modes in one
+  executable. It starts with a graphical UI by default. Use `--nogui --input-port <port>`
+  for headless tests
+- The simulator replaces its text log with JSON Lines on stdout. Headless tests must now
+  respond to prompts over TCP using `accept`, `reject` or device-specific gestures
+- Both simulator modes run at 60 Hz. Use `--tickless` to speed up headless tests
+- Wallet resets now simulate a reboot. Clients can reconnect to an uninitialized wallet
+  without restarting the simulator
 
 ### v9.30.0
 - Reject Bitcoin outputs that combine Silent Payments with payment requests

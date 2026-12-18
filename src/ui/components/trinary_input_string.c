@@ -25,11 +25,13 @@
 
 #ifndef TESTING
     #include <driver_init.h>
+#else
+    #include <ui/screen_stack.h>
 #endif
 
 #define EMPTY_CHAR '_'
 #define MASK_CHAR_WIDTH 6
-#define BLINK_RATE 200
+#define BLINK_RATE UI_ANIMATION_FRAMES(200)
 
 #define STRING_POS_X_START 5
 #define STRING_POS_Y 29
@@ -160,7 +162,7 @@ static void _render(component_t* component)
 
     UG_S16 string_x = data->start_x;
 
-    if (frame_counter % 3 == 0 && data->target_x != data->start_x) {
+    if (frame_counter % UI_ANIMATION_FRAMES(3) == 0 && data->target_x != data->start_x) {
         int fx = data->target_x > data->start_x ? 1 : -1;
         int offset = (data->target_x - data->start_x) / 5;
         if (offset == 0) offset = fx;
@@ -428,6 +430,16 @@ static const component_functions_t component_functions = {
     .render = _render,
     .on_event = NULL,
 };
+
+#ifdef TESTING
+void trinary_input_string_cancel(void)
+{
+    component_t* component = ui_screen_stack_top();
+    if (component != NULL && component->f == &component_functions) {
+        _cancel(component);
+    }
+}
+#endif
 
 /********************************** Create Instance **********************************/
 

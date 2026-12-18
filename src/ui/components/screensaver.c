@@ -25,8 +25,8 @@ static void _render(component_t* component)
     static int8_t x_direction = 1;
     static int8_t y_direction = 1;
     // setting relative speed for both axes
-    const int8_t x_slowdown = 6;
-    const int8_t y_slowdown = 6;
+    const int8_t x_slowdown = UI_ANIMATION_FRAMES(6);
+    const int8_t y_slowdown = UI_ANIMATION_FRAMES(6);
 
     if (counter % x_slowdown == 0) {
         image->position.left += x_direction;

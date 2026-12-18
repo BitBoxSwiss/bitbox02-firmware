@@ -2,7 +2,7 @@ use core::time::Duration;
 
 use alloc::format;
 use alloc::vec::Vec;
-use bitbox_hal as hal;
+use bitbox_hal::{self as hal, log_screen};
 use bitbox_lvgl::{
     self as lvgl, BitboxLabel, LabelExt, LvAlign, LvDisplay, LvHandle, LvObj, LvOpacityLevel,
     LvPart, LvSpangroup, ObjExt, SpangroupExt,
@@ -64,11 +64,13 @@ impl<Timer: bitbox_hal::timer::Timer> hal::ui::Ui for BitBox03Ui<Timer> {
         &mut self,
         params: &bitbox_hal::ui::ConfirmParams<'_>,
     ) -> Result<(), bitbox_hal::ui::UserAbort> {
+        log_screen!(confirm(params));
         self.with_result_screen(|responder| confirm::build_confirm_screen(params, responder))
             .await
     }
 
     async fn show_demo_nav_buttons(&mut self) {
+        log_screen!(simple("demo_nav_buttons"));
         self.with_result_screen(demo::build_demo_screen).await
     }
 
@@ -123,12 +125,14 @@ impl<Timer: bitbox_hal::timer::Timer> hal::ui::Ui for BitBox03Ui<Timer> {
     }
 
     async fn status(&mut self, body: &str, status_success: bool) {
+        log_screen!(status(body, status_success));
         let screen = status::build_status_screen(body, status_success);
         let _screen = self.push_guard(screen);
         Timer::delay_for(Duration::from_millis(2000)).await;
     }
 
     async fn waiting(&mut self, message: &str) {
+        log_screen!(waiting(message));
         let screen = LvObj::new().unwrap();
         screen.set_style_bg_color(lvgl::color::black(), 0);
         screen.set_style_text_color(lvgl::color::white(), 0);
@@ -147,6 +151,9 @@ impl<Timer: bitbox_hal::timer::Timer> hal::ui::Ui for BitBox03Ui<Timer> {
     }
 
     fn switch_to_logo(&mut self) {
+        if !self.stack.is_empty() {
+            log_screen!(simple("logo"));
+        }
         self.pop();
     }
 
@@ -178,6 +185,7 @@ impl<Timer: bitbox_hal::timer::Timer> hal::ui::Ui for BitBox03Ui<Timer> {
         can_cancel: bitbox_hal::ui::CanCancel,
         preset: &str,
     ) -> Result<zeroize::Zeroizing<alloc::string::String>, bitbox_hal::ui::UserAbort> {
+        log_screen!(enter_string(params, can_cancel));
         self.with_result_screen(|responder| {
             enter_string::build_enter_string_screen(params, can_cancel, preset, responder)
         })
@@ -195,6 +203,7 @@ impl<Timer: bitbox_hal::timer::Timer> hal::ui::Ui for BitBox03Ui<Timer> {
             wordlist: Some(wordlist),
             ..Default::default()
         };
+        log_screen!(enter_string(&params, hal::ui::CanCancel::Yes));
         self.with_result_screen(|responder| {
             enter_string::build_wordlist_screen(
                 &params,
@@ -215,6 +224,7 @@ impl<Timer: bitbox_hal::timer::Timer> hal::ui::Ui for BitBox03Ui<Timer> {
         words: &[&str],
         title: Option<&str>,
     ) -> Result<u8, bitbox_hal::ui::UserAbort> {
+        log_screen!(menu(title, words));
         match self.menu_impl(words, title).await {
             menu::MenuResult::Selected(choice_idx) => Ok(choice_idx),
             menu::MenuResult::Cancel => Err(bitbox_hal::ui::UserAbort),
@@ -228,6 +238,7 @@ impl<Timer: bitbox_hal::timer::Timer> hal::ui::Ui for BitBox03Ui<Timer> {
         label_middle: Option<&str>,
         label_right: Option<&str>,
     ) -> bitbox_hal::ui::TrinaryChoice {
+        log_screen!(choice(message, label_left, label_middle, label_right));
         self.with_result_screen(|responder| {
             choice::build_trinary_choice_screen(
                 message,
@@ -241,6 +252,7 @@ impl<Timer: bitbox_hal::timer::Timer> hal::ui::Ui for BitBox03Ui<Timer> {
     }
 
     async fn show_mnemonic(&mut self, words: &[&str]) -> Result<(), bitbox_hal::ui::UserAbort> {
+        log_screen!(show_mnemonic(words));
         loop {
             let action = self
                 .with_result_screen(|responder| {
@@ -265,6 +277,7 @@ impl<Timer: bitbox_hal::timer::Timer> hal::ui::Ui for BitBox03Ui<Timer> {
         word_idx: usize,
         num_words: usize,
     ) -> Result<u8, bitbox_hal::ui::MnemonicQuizAbort> {
+        log_screen!(quiz_mnemonic_word(word_idx, num_words, choices));
         // A selection in progress when cancel is requested is restored if the user then
         // declines to cancel.
         let mut preselected = None;
@@ -338,7 +351,11 @@ impl<Timer> BitBox03Ui<Timer> {
             );
         set_background(&mut display);
         self.display.replace(display);
+        self.show_welcome();
+    }
 
+    pub fn show_welcome(&mut self) {
+        log_screen!(simple("welcome"));
         let screen = LvObj::new().unwrap();
         screen.set_layout(lvgl::LvLayout::LV_LAYOUT_FLEX);
         screen.set_flex_flow(lvgl::LvFlexFlow::LV_FLEX_FLOW_COLUMN);

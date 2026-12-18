@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 
-mod hal;
 mod input;
 
 use std::collections::VecDeque;
@@ -9,9 +8,10 @@ use std::sync::{
     LazyLock, Mutex,
     atomic::{AtomicBool, Ordering},
 };
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
-use bitbox_hal::{Eeprom, Hal};
+use bitbox_hal::{Eeprom, Hal, Timer};
+use bitbox_platform_host::timer::HostTimer;
 use bitbox02::ui::ugui::UG_COLOR;
 use femtovg::{Canvas, ImageFlags, ImageId, ImageSource, Paint, Path, renderer::OpenGl};
 use image::{DynamicImage, GenericImage, Rgba, RgbaImage};
@@ -24,7 +24,17 @@ use input::Input;
 // Explicitly link library for its C exports
 extern crate bitbox02_rust_c;
 
-pub use hal::SimulatorHal;
+pub type SimulatorHal = bitbox02::hal::BitBox02Hal<SimulatorTimer>;
+
+pub struct SimulatorTimer;
+
+impl Timer for SimulatorTimer {
+    async fn delay_for(duration: Duration) {
+        if !bitbox02::ui::is_tickless() {
+            HostTimer::delay_for(duration).await;
+        }
+    }
+}
 
 pub const PRODUCT: &str = if cfg!(feature = "product-bitbox02nova") {
     "bitbox02nova"

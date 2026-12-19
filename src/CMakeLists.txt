@@ -416,6 +416,13 @@ if(CMAKE_CROSSCOMPILING)
   set(HEAP_SIZE "0x18000" CACHE STRING "Specify heap size for bootloader/firmware")
   set(HEAP_SIZE ${HEAP_SIZE} PARENT_SCOPE)
 
+  # Resolve ARM memory helpers from newlib before the Rust runtime can supply duplicate routines.
+  set(NEWLIB
+    -Wl,-u,__aeabi_memcpy,-u,__aeabi_memmove
+    -Wl,-u,__aeabi_memset,-u,__aeabi_memclr
+    c
+  )
+
   foreach(firmware ${FIRMWARES})
     set(elf ${firmware}.elf)
     add_executable(${elf} ${FIRMWARE-SOURCES})
@@ -433,7 +440,7 @@ if(CMAKE_CROSSCOMPILING)
         optiga
         embedded-swd
         cryptoauthlib
-        c
+        ${NEWLIB}
         ${firmware}_rust_c
         samd51a-ds
         asf4-drivers-min
@@ -529,7 +536,7 @@ if(CMAKE_CROSSCOMPILING)
     )
     target_compile_options(${target}.elf PRIVATE -fno-lto)
     target_link_libraries(${target}.elf PRIVATE
-      c
+      ${NEWLIB}
       asf4-drivers-min
       samd51a-ds
       ${QTOUCHLIB_A}

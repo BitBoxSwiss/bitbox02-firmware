@@ -37,7 +37,13 @@ pub fn update_usb_input_limit<I: I2c>(i2c: &mut I) -> Result<(), I::Error> {
         }
         UsbCurrentAdvertisement::Ma1500 | UsbCurrentAdvertisement::Ma3000 => UsbInputLimit::Ma1500,
     };
-    bitbox_npm1300::set_usb_input_limit(i2c, limit)
+    let limit_ma = match limit {
+        UsbInputLimit::Ma100 => 100,
+        UsbInputLimit::Ma1500 => 1500,
+    };
+    bitbox_npm1300::set_usb_input_limit(i2c, limit)?;
+    log::info!("USB input current limit set to {limit_ma} mA");
+    Ok(())
 }
 
 #[cfg(test)]

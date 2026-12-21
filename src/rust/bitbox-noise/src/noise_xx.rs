@@ -231,9 +231,30 @@ impl State {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::testing::{MockRandom, make_mock_host, non_contributory_pubkeys};
+    use crate::testing::{MockRandom, non_contributory_pubkeys};
+    use digest::Digest;
     use hex_lit::hex;
     use noise_protocol::{DH, U8Array};
+
+    #[derive(Default, Clone)]
+    struct RustCryptoSha256(sha2::Sha256);
+
+    impl noise_protocol::Hash for RustCryptoSha256 {
+        fn name() -> &'static str {
+            "SHA256"
+        }
+
+        type Block = [u8; 64];
+        type Output = Sensitive<[u8; 32]>;
+
+        fn input(&mut self, data: &[u8]) {
+            self.0.update(data);
+        }
+
+        fn result(&mut self) -> Self::Output {
+            Self::Output::from_slice(self.0.finalize_reset().as_ref())
+        }
+    }
 
     impl HandshakeResult {
         fn response(self) -> Result<Vec<u8>, ()> {
@@ -330,7 +351,18 @@ mod tests {
         let mut bb02_random = MockRandom;
         let bb02_static_key = genkey(&mut bb02_random);
 
-        let mut host = make_mock_host();
+        // Use the original hash backend as an independent interoperability reference.
+        let mut host_random = MockRandom;
+        let mut host =
+            noise_protocol::HandshakeState::<X25519, ChaCha20Poly1305, RustCryptoSha256>::new(
+                noise_protocol::patterns::noise_xx(),
+                true,
+                b"Noise_XX_25519_ChaChaPoly_SHA256",
+                Some(genkey(&mut host_random)),
+                Some(genkey(&mut host_random)),
+                None,
+                None,
+            );
         let mut bb02 = State::Nothing;
         bb02.init(bb02_static_key, &mut bb02_random);
 

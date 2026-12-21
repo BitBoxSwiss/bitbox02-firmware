@@ -107,6 +107,7 @@ set(DBB-BOOTLOADER-SOURCES
 set(DBB-BOOTLOADER-SOURCES ${DBB-BOOTLOADER-SOURCES} PARENT_SCOPE)
 
 set(DRIVER-SOURCES
+  ${CMAKE_SOURCE_DIR}/src/platform/memmove.c
   ${CMAKE_SOURCE_DIR}/src/platform/platform_init.c
   ${CMAKE_SOURCE_DIR}/src/platform/driver_init.c
   ${CMAKE_SOURCE_DIR}/src/platform/sbrk.c
@@ -416,12 +417,21 @@ if(CMAKE_CROSSCOMPILING)
   set(HEAP_SIZE "0x18000" CACHE STRING "Specify heap size for bootloader/firmware")
   set(HEAP_SIZE ${HEAP_SIZE} PARENT_SCOPE)
 
-  # Resolve ARM memory helpers from newlib before the Rust runtime can supply duplicate routines.
-  set(NEWLIB
-    -Wl,-u,__aeabi_memcpy,-u,__aeabi_memmove
-    -Wl,-u,__aeabi_memset,-u,__aeabi_memclr
-    c
+  # Keep GCC from turning the copy loops back into calls to memcpy or memmove.
+  set_source_files_properties(platform/memmove.c PROPERTIES
+    COMPILE_FLAGS "-fno-lto -fno-tree-loop-distribute-patterns")
+
+  # ARM memset takes its arguments in a different order than C memset.
+  set(MEMORY_ALIASES
+    -Wl,--defsym=memcpy=memmove
+    -Wl,--defsym=__aeabi_memcpy=memmove
+    -Wl,--defsym=__aeabi_memmove=memmove
   )
+  foreach(alignment 4 8)
+    foreach(op memcpy memmove memset memclr)
+      list(APPEND MEMORY_ALIASES -Wl,--defsym=__aeabi_${op}${alignment}=__aeabi_${op})
+    endforeach()
+  endforeach()
 
   foreach(firmware ${FIRMWARES})
     set(elf ${firmware}.elf)
@@ -440,8 +450,9 @@ if(CMAKE_CROSSCOMPILING)
         optiga
         embedded-swd
         cryptoauthlib
-        ${NEWLIB}
+        ${MEMORY_ALIASES}
         ${firmware}_rust_c
+        c
         samd51a-ds
         asf4-drivers-min
         asf4-drivers
@@ -536,7 +547,7 @@ if(CMAKE_CROSSCOMPILING)
     )
     target_compile_options(${target}.elf PRIVATE -fno-lto)
     target_link_libraries(${target}.elf PRIVATE
-      ${NEWLIB}
+      ${MEMORY_ALIASES}
       asf4-drivers-min
       samd51a-ds
       ${QTOUCHLIB_A}
@@ -547,6 +558,7 @@ if(CMAKE_CROSSCOMPILING)
       -Wl,--defsym=STACK_SIZE=${STACK_SIZE}
       -Wl,-defsym=HEAP_SIZE=${HEAP_SIZE}
       ${rustlib}
+      c
       --specs=nano.specs
       --specs=nosys.specs
       -Wl,--print-memory-usage

@@ -55,6 +55,8 @@ else()
      "-Wl,--wrap=screen_saver_get,--wrap=screen_saver_process,--wrap=waiting_create"
      sbrk
      ""
+     memmove
+     ""
      ui_components
      ""
      lockscreen
@@ -175,6 +177,11 @@ else()
     if(TEST_NAME STREQUAL "sbrk")
       target_sources(${EXE} PRIVATE ${CMAKE_SOURCE_DIR}/src/platform/sbrk.c)
       target_compile_definitions(${EXE} PRIVATE _DEFAULT_SOURCE)
+    endif()
+    if(TEST_NAME STREQUAL "memmove")
+      target_sources(${EXE} PRIVATE ${CMAKE_SOURCE_DIR}/src/platform/memmove.c)
+      # Avoid replacing the host libc implementation used by the test runtime.
+      target_compile_definitions(${EXE} PRIVATE memmove=bitbox_memmove)
     endif()
     add_test(NAME test_${TEST_NAME} COMMAND ${EXE})
   endforeach()

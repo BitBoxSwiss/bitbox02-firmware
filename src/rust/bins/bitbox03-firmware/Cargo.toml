@@ -35,7 +35,7 @@ bitbox-lvgl = { path = "../../bitbox-lvgl" }
 cortex-m-rt = "0.7"
 cortex-m = { workspace = true }
 embedded-alloc = { version = "0.7.0", default-features = false, features = ["llff"] }
-log = { version = "0.4.22", default-features = false }
+log = { workspace = true }
 
 [build-dependencies]
 bitbox03-build = { path = "../../bitbox03-build" }

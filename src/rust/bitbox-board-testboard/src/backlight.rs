@@ -42,6 +42,6 @@ impl Backlight {
         self.pwm.channel(Channel::Ch3).set_duty_cycle_percent(10);
         self.pwm.channel(Channel::Ch3).enable();
         self.enable.set_high();
-        log::info!("Backlight enabled; duty 10%");
+        log::trace!("Backlight enabled; duty 10%");
     }
 }

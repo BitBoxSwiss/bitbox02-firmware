@@ -22,7 +22,7 @@ bitbox-board-stm32u5a9j-dk = { path = "../../bitbox-board-stm32u5a9j-dk", option
 bitbox-debug = { path = "../../bitbox-debug" }
 bitbox-platform-stm32u5 = { path = "../../bitbox-platform-stm32u5" }
 cortex-m-rt = "0.7"
-log = { version = "0.4.22", default-features = false }
+log = { workspace = true }
 
 [build-dependencies]
 bitbox03-build = { path = "../../bitbox03-build" }

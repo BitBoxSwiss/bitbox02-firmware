@@ -8,7 +8,7 @@ use bitbox_lvgl::{
     LvPart, LvSpangroup, ObjExt, SpangroupExt,
 };
 use core::marker::PhantomData;
-use tracing::info;
+use tracing::trace;
 use util::futures::completion;
 
 use confirm::Item;
@@ -366,7 +366,7 @@ fn set_background(display: &mut LvDisplay) {
     for px in logo.iter_mut() {
         px.swap(0, 2);
     }
-    info!("loader {header:?}");
+    trace!("loader {header:?}");
     let img = lvgl::LvCanvas::new(&scr, logo, header.width, header.height).expect("load png");
     img.align(LvAlign::LV_ALIGN_CENTER, 0, 0);
 }

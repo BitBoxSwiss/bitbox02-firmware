@@ -26,7 +26,7 @@ bitbox-mcu-stm32u5 = { path = "../../bitbox-mcu-stm32u5" }
 bitbox-platform-stm32u5 = { path = "../../bitbox-platform-stm32u5" }
 cortex-m = { workspace = true }
 cortex-m-rt = "0.7"
-log = { version = "0.4.22", default-features = false }
+log = { workspace = true }
 rtt-target = { version = "0.6.2", features = ["log"] }
 
 [build-dependencies]

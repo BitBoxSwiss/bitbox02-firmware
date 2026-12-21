@@ -7,5 +7,5 @@ edition = "2024"
 rtt = ["dep:log", "dep:rtt-target"]
 
 [dependencies]
-log = { version = "0.4.22", default-features = false, optional = true }
-rtt-target = { version = "0.6.2", features = ["log"], optional = true }
+log = { workspace = true, optional = true }
+rtt-target = { version = "0.6.2", optional = true }

@@ -92,18 +92,18 @@ const PANEL_INIT: &[(u8, &[u8], u32)] = &[
 ];
 
 pub(super) fn init(dsi: &mut Dsi) -> Result<(), Error> {
-    log::info!("Preparing display ID probe");
+    log::trace!("Preparing display ID probe");
     dsi.set_low_power_reads(true);
     dsi.start(true)?;
-    log::info!("Reading display ID (0xa1)");
+    log::trace!("Reading display ID (0xa1)");
     let id = dsi.read_panel_id(0xa1)?;
-    log::info!("Display ID: {id:02x?}");
+    log::trace!("Display ID: {id:02x?}");
     let is_sn = match id {
         [0x88, 0x02, ..] => false,
         [0x99, 0x03, ..] => true,
         _ => return Err(Error::UnknownPanel(id)),
     };
-    log::info!(
+    log::trace!(
         "Initializing {}",
         if is_sn { "ST7701SN" } else { "ST7701S" }
     );
@@ -114,7 +114,7 @@ pub(super) fn init(dsi: &mut Dsi) -> Result<(), Error> {
     // Command mode avoids fitting the initialization packets into video blanking intervals.
     // ST7701S needs LTDC video timing while it receives its commands.
     dsi.start(is_sn)?;
-    log::info!("Sending panel initialization commands");
+    log::trace!("Sending panel initialization commands");
     for &(command, data, delay_ms) in PANEL_INIT {
         let data = if is_sn && command == 0xb5 {
             &[0x48]

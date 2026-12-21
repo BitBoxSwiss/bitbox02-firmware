@@ -9,7 +9,6 @@ use embassy_stm32::{
     i2c,
     interrupt::typelevel::{Binding, Handler, Interrupt},
     mode::Blocking,
-    time::Hertz,
 };
 use embassy_time::{Duration, Instant, block_for};
 use embedded_hal::i2c::I2c;
@@ -22,10 +21,8 @@ fn delay(ms: u32) {
 }
 
 pub fn i2c_config() -> i2c::Config {
-    let mut config = i2c::Config::default();
-    config.frequency = Hertz::khz(100);
+    let mut config = crate::i2c::config();
     config.gpio_speed = Speed::Low;
-    config.timeout = Duration::from_millis(50);
     config
 }
 
@@ -65,7 +62,7 @@ pub struct Touch {
 
 impl Touch {
     pub fn reset(reset: &mut Output<'_>, interrupt_pin: Peri<'_, impl Pin>) {
-        log::info!("Resetting touch controller");
+        log::trace!("Resetting touch controller");
         reset.set_low();
         delay(20);
         // INT low when reset is released selects the 7-bit address 0x5D.
@@ -102,7 +99,8 @@ impl Touch {
         let touch_interrupt = ExtiInput::new_blocking(interrupt_pin, exti, Pull::None, edge);
         // Drain a report that may have arrived before EXTI was enabled.
         TOUCH_INTERRUPT_PENDING.store(true, Ordering::Relaxed);
-        log::info!("GT911 interrupts enabled, mode={interrupt_mode}");
+        log::trace!("GT911 interrupts enabled, mode={interrupt_mode}");
+        log::info!("GT911 touch ready");
         Ok(Self {
             controller: touch,
             interrupt: touch_interrupt,
@@ -143,8 +141,8 @@ impl Gt911 {
         if &product_id != b"911\0" {
             return Err(Error::UnknownController(product_id));
         }
-        log::info!(
-            "GT911 ready: {}x{}",
+        log::trace!(
+            "GT911 resolution: {}x{}",
             u16::from_le_bytes([id[6], id[7]]),
             u16::from_le_bytes([id[8], id[9]])
         );
@@ -221,7 +219,7 @@ impl Gt911 {
             return Ok(None);
         }
         self.last_event = event;
-        log::debug!("Touch: {event:?}");
+        log::trace!("Touch: {event:?}");
         Ok(Some(event))
     }
 }

@@ -1031,6 +1031,57 @@ mod tests {
         }
     }
 
+    #[async_test::test]
+    async fn test_process_eip1559_antiklepto() {
+        mock_unlocked();
+        let host_nonce = [1; 32];
+        let request = pb::EthSignEip1559Request {
+            keypath: vec![44 + HARDENED, 60 + HARDENED, 0 + HARDENED, 0, 0],
+            nonce: hex!("1fdc").to_vec(),
+            max_fee_per_gas: hex!("0165a0bc00").to_vec(),
+            gas_limit: hex!("5208").to_vec(),
+            recipient: hex!("04f264cf34440313b4a0192a352814fbe927b885").to_vec(),
+            value: hex!("075cf1259e9c4000").to_vec(),
+            host_nonce_commitment: Some(pb::AntiKleptoHostNonceCommitment {
+                commitment: bitbox_secp256k1::ecdsa_anti_exfil_host_commit(
+                    crate::secp256k1::SECP256K1,
+                    &host_nonce,
+                )
+                .unwrap(),
+            }),
+            chain_id: 1,
+            ..Default::default()
+        };
+        *crate::hww::MOCK_NEXT_REQUEST.0.borrow_mut() = Some(Box::new(move |response| {
+            let pb::response::Response::Eth(pb::EthResponse {
+                response: Some(Response::AntikleptoSignerCommitment(signer)),
+            }) = response
+            else {
+                panic!("expected anti-klepto signer commitment");
+            };
+            assert_eq!(
+                signer.commitment,
+                hex!("024777780cbf370e59bf365382a7788b5c6737ba04e9cd5afbd58b0df001858b56")
+            );
+            Ok(pb::request::Request::Eth(pb::EthRequest {
+                request: Some(pb::eth_request::Request::AntikleptoSignature(
+                    pb::AntiKleptoSignatureRequest {
+                        host_nonce: host_nonce.to_vec(),
+                    },
+                )),
+            }))
+        }));
+
+        let result = process(&mut TestingHal::new(), &Transaction::Eip1559(&request)).await;
+        *crate::hww::MOCK_NEXT_REQUEST.0.borrow_mut() = None;
+        assert_eq!(
+            result,
+            Ok(Response::Sign(pb::EthSignResponse {
+                signature: hex!("0e2b31760cb0fdc5e5dff3cb1bd110911ac2b66c4974f35addf39594aaf304457f4cc1809aa33733adeeaf2a1bec2e7cc9090a0889965fc121f9c32f745a2a3e01").to_vec(),
+            }))
+        );
+    }
+
     /// Test a transaction with an unusually high fee.
     #[async_test::test]
     async fn test_high_fee_warning() {

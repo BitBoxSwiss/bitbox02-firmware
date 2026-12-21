@@ -2368,6 +2368,62 @@ mod tests {
         );
     }
 
+    #[async_test::test]
+    async fn test_secp256k1_schnorr_sign_fixtures() {
+        mock_unlocked();
+        let keypath = [86 + HARDENED, 0 + HARDENED, 0 + HARDENED, 0, 0];
+        let msg = [0x88; 32];
+        let mut other_msg = msg;
+        other_msg[31] ^= 0x80;
+
+        for (tweak, mcu_random, expected) in [
+            (
+                None,
+                [0; 32],
+                hex!(
+                    "d82005892a84a65dafdafd4d86f53b4f5e968faba252620649002ddfe67b18f0a902524bc836bd86b0f770892f792dae0f17ea982629027c7d91929f1cc3c2ce"
+                ),
+            ),
+            (
+                None,
+                [1; 32],
+                hex!(
+                    "3d93cbb8def22f7ff6559936ade6fa85dcc4b9cfee96c115f721f8f00411fe734efcd1682b0e03edb969a7bf782e0c870c8bc13cfc5a5844ee05ba511cc98632"
+                ),
+            ),
+            (
+                Some(&[0x55; 32]),
+                [0; 32],
+                hex!(
+                    "71eca9b6d5914dbdcc5fa9685a9824d102a284e5a9d390ac32a0bb598ea53369383db5f1394710127b7939454822386cffd2e2492242384f238d3d8226081ba2"
+                ),
+            ),
+            (
+                Some(&[0x55; 32]),
+                [1; 32],
+                hex!(
+                    "ef5003c66872f8b019a9a223139c3947aa087eeca1c37c4564e2d3a21104738091afbdfdf9a1bc271b3da95e9e7fcc51cd4623625977e332d6e9f2bf9dde1ae9"
+                ),
+            ),
+        ] {
+            let mut mock_hal = TestingHal::new();
+            let mut sign = async |digest| {
+                // Cancel the factory randomness so the BIP340 auxiliary input is SHA256(mcu_random).
+                mock_hal
+                    .securechip
+                    .mock_random(TestingRandom::FACTORY_RANDOMNESS);
+                mock_hal.random.mock_next(mcu_random);
+                secp256k1_schnorr_sign(&mut mock_hal, &keypath, &digest, tweak)
+                    .await
+                    .unwrap()
+            };
+            let sig = sign(msg).await;
+            assert_eq!(sig, expected);
+            let other = sign(other_msg).await;
+            assert_ne!(sig[..32], other[..32]);
+        }
+    }
+
     // Functional test to store seeds, lock/unlock, retrieve seed.
     #[async_test::test]
     async fn test_seeds() {

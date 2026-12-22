@@ -95,7 +95,7 @@ pub(crate) fn fade_to<F>(
         // object is deleted.
         ffi::lv_anim_set_deleted_cb(&mut anim, Some(fade_deleted_cb::<F>));
         if ffi::lv_anim_start(&anim).is_null() {
-            // Out of memory: skip the animation.
+            // LV_ASSERT_MALLOC halts in our build. Skip the fade if LVGL returns null.
             obj.set_style_opa(opa, 0);
             fade_completed_cb::<F>(&mut anim);
             fade_deleted_cb::<F>(&mut anim);

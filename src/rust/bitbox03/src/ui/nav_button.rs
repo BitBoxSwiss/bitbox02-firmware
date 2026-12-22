@@ -11,6 +11,8 @@ use bitbox_lvgl::{
     LvStyleTransition, ObjExt, style::prop,
 };
 
+use super::{GRAY_LEVEL, gray};
+
 /// Style selector for the pressed state.
 const PRESSED_SELECTOR: u32 = LvState::LV_STATE_PRESSED as u32;
 /// Style selector for the disabled state.
@@ -94,10 +96,9 @@ pub(super) fn set_icon_button_enabled(button: &LvButton, enabled: bool) {
         button.add_state(LvState::LV_STATE_DISABLED);
         button.remove_flag(LvObjFlag::LV_OBJ_FLAG_CLICKABLE);
         let icon = button.child(0).expect("button icon");
-        let gray = super::keyboard::gray();
-        button.set_style_border_color(gray, DISABLED_SELECTOR);
+        button.set_style_border_color(gray(), DISABLED_SELECTOR);
         // White at this opacity on black gives the disabled gray without a recolor fade on enable.
-        icon.set_style_image_opa(gray.red, DISABLED_SELECTOR);
+        icon.set_style_image_opa(GRAY_LEVEL, DISABLED_SELECTOR);
 
         // Writing these properties cancels any pending release or caps lock transition.
         button.set_style_bg_opa(LvOpacityLevel::LV_OPA_TRANSP as u8, DISABLED_SELECTOR);

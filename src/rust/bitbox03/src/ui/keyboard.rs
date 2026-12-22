@@ -32,6 +32,7 @@ use bitbox_lvgl::{
     LvPart, LvState, ObjExt, TextareaExt,
 };
 
+use super::gray;
 use super::nav_button::{
     add_icon, set_icon_button_enabled, style_button_label, style_outline_button,
 };
@@ -163,11 +164,6 @@ const PRESSED: u32 = LvState::LV_STATE_PRESSED as u32;
 const CHECKED: u32 = LvState::LV_STATE_CHECKED as u32;
 const DISABLED: u32 = LvState::LV_STATE_DISABLED as u32;
 const ITEMS: u32 = LvPart::LV_PART_ITEMS as u32;
-
-/// Disabled/secondary gray, sampled from the mockup's inactive backspace button.
-pub(super) fn gray() -> lvgl::LvColor {
-    lvgl::color::hex(0x777777)
-}
 
 /// A set of lowercase letters `a`..=`z`, as a bitmask (bit 0 = `a`). Which wordlist-keyboard
 /// keys are currently enabled.

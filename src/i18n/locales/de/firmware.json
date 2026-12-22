@@ -70,6 +70,7 @@
       "receiveTo": "Empfangen an",
       "registration": {
         "enterAccountName": "Kontonamen eingeben",
+        "invalidName": "Ungültiger Name\nErneut versuchen",
         "multisigRegistered": "Multisig-Setup\nregistriert",
         "policyRegistered": "Policy\nregistriert",
         "registerAccount": {

@@ -63,50 +63,65 @@ pub fn process_is_script_config_registered(
     }
 }
 
+fn is_valid_name(hal: &mut impl crate::hal::Hal, name: &str) -> bool {
+    let has_all_glyphs = {
+        let ui = hal.ui();
+        name.chars().all(|c| ui.has_glyph(c))
+    };
+    util::name::validate(name, bitbox_hal::memory::MULTISIG_NAME_MAX_LEN) && has_all_glyphs
+}
+
 async fn get_name(
     hal: &mut impl crate::hal::Hal,
     request: &pb::BtcRegisterScriptConfigRequest,
 ) -> Result<String, Error> {
-    let name = if request.name.is_empty() {
-        let title = crate::tr!(hal, "Register");
-        let body = crate::tr!(hal, "Please name this\naccount");
-        hal.ui()
-            .confirm(&ConfirmParams {
-                title: &title,
-                body: &body,
-                accept_is_nextarrow: true,
-                ..Default::default()
-            })
-            .await?;
+    if !request.name.is_empty() {
+        if !is_valid_name(hal, &request.name) {
+            return Err(Error::InvalidInput);
+        }
+        return Ok(request.name.clone());
+    }
 
-        let title = crate::tr!(hal, "Enter account name");
+    let title = crate::tr!(hal, "Register");
+    let body = crate::tr!(hal, "Please name this\naccount");
+    hal.ui()
+        .confirm(&ConfirmParams {
+            title: &title,
+            body: &body,
+            accept_is_nextarrow: true,
+            ..Default::default()
+        })
+        .await?;
+
+    let title = crate::tr!(hal, "Enter account name");
+    let mut preset = String::new();
+    loop {
         let name = hal
             .ui()
             .enter_string(
                 &crate::hal::ui::EnterStringParams {
                     title: &title,
+                    special_chars: true,
                     longtouch: true,
                     ..Default::default()
                 },
                 CanCancel::Yes,
-                "",
+                &preset,
             )
             .await?;
         // We truncate the user input string to fit into the maximum allowed multisig
         // account name length. This is not very nice, but it has to do until we have some
         // sort of indication in the input component.
-        util::strings::truncate_str(name.as_str(), bitbox_hal::memory::MULTISIG_NAME_MAX_LEN).into()
-    } else {
-        request.name.clone()
-    };
-    let has_all_glyphs = {
-        let ui = hal.ui();
-        name.chars().all(|c| ui.has_glyph(c))
-    };
-    if !util::name::validate(&name, bitbox_hal::memory::MULTISIG_NAME_MAX_LEN) || !has_all_glyphs {
-        return Err(Error::InvalidInput);
+        let name: String =
+            util::strings::truncate_str(name.as_str(), bitbox_hal::memory::MULTISIG_NAME_MAX_LEN)
+                .into();
+        if is_valid_name(hal, &name) {
+            return Ok(name);
+        }
+        let status = crate::tr!(hal, "Invalid name\nTry again");
+        hal.ui().status(&status, false).await;
+        preset = name;
     }
-    Ok(name)
 }
 
 pub async fn process_register_script_config(
@@ -187,6 +202,45 @@ mod tests {
     use util::bip32::HARDENED;
 
     use crate::hal::testing::TestingHal;
+
+    #[async_test::test]
+    async fn test_get_name_on_device_special_chars() {
+        let request = pb::BtcRegisterScriptConfigRequest::default();
+        let mut mock_hal = TestingHal::new();
+        mock_hal
+            .ui
+            .set_enter_string(alloc::boxed::Box::new(|params| {
+                assert!(params.special_chars);
+                Ok("My-Quorum! #1".into())
+            }));
+        assert_eq!(
+            get_name(&mut mock_hal, &request).await.unwrap(),
+            "My-Quorum! #1"
+        );
+    }
+
+    #[async_test::test]
+    async fn test_get_name_on_device_invalid_retry() {
+        let request = pb::BtcRegisterScriptConfigRequest::default();
+        let mut mock_hal = TestingHal::new();
+        let mut attempts = 0;
+        mock_hal
+            .ui
+            .set_enter_string(alloc::boxed::Box::new(move |params| {
+                assert!(params.special_chars);
+                attempts += 1;
+                match attempts {
+                    1 => Ok(" leading".into()),
+                    2 => Ok("trailing ".into()),
+                    3 => Ok("".into()),
+                    _ => Ok("Valid@Name!".into()),
+                }
+            }));
+        assert_eq!(
+            get_name(&mut mock_hal, &request).await.unwrap(),
+            "Valid@Name!"
+        );
+    }
 
     #[async_test::test]
     async fn test_get_name_utf8() {

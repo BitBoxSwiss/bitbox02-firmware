@@ -70,6 +70,7 @@
       "receiveTo": "Receive to",
       "registration": {
         "enterAccountName": "Enter account name",
+        "invalidName": "Invalid name\nTry again",
         "multisigRegistered": "Multisig account\nregistered",
         "policyRegistered": "Policy\nregistered",
         "registerAccount": {

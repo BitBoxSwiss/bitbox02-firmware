@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	// See securechip.h/securechip.c for how the slots are used.
+	// See bitbox-securechip/src/atecc.rs for how the slots are used.
 
 	// ioProtectionKeySlot holds the io protection key and is referenced by the kdf slots for output
 	// encryption. Use needs to be authorized using authKeySlot for encrypted reads/writes.
@@ -388,27 +388,23 @@ func main() {
 	fmt.Println("Hex:")
 	fmt.Println(finalConfigurationHex)
 	fmt.Println("")
-	fmt.Println("C code:")
-	fmt.Println(`// Chip Configuration, generated with "make generate-atecc608-config"
-// The first 16 bytes, as well as the LockValue/LockConfig can't be changed and are ignored when
-// writing the configuration to the device. Locking is performed via the Lock command during setup,
-// after writing the configuration.
-// UserExtra and UserExtraAdd are setup automatically via the UpdateExtra command based on this
-// configuration.
-// The Counter0/Counter1 values are overwritten at setup via atcab_write_config_counter().
-// Individual slot locking is performed at setup via atcab_lock_data_slot().
-#if (ATCA_ECC_CONFIG_SIZE != 128)
-#error "Unexpected configuration size"
-#endif`)
-	fmt.Println("// clang-format off")
-	fmt.Println("static uint8_t _configuration[ATCA_ECC_CONFIG_SIZE] = {")
-	for i := 0; i < 16; i++ {
-		fmt.Print("    ")
-		for j := 0; j < 8; j++ {
-			fmt.Printf("0x%02x, ", finalConfiguration[i*8+j])
+	fmt.Println("Rust code:")
+	fmt.Println(`// Chip configuration, generated with "make generate-atecc608-config".
+// The first 16 bytes, as well as LockValue/LockConfig, are ignored when writing
+// the configuration. Locking is performed via the Lock command during setup.
+// UserExtra and UserExtraAdd are set via UpdateExtra based on this configuration.
+// The Counter0/Counter1 values are overwritten at setup.
+// Individual slot locking is performed at setup.
+#[rustfmt::skip]
+const CONFIGURATION: [u8; 128] = [`)
+	for i, value := range finalConfiguration {
+		if i%8 == 0 {
+			fmt.Print("   ")
 		}
-		fmt.Print("\n")
+		fmt.Printf(" 0x%02x,", value)
+		if i%8 == 7 {
+			fmt.Println()
+		}
 	}
-	fmt.Println("};")
-	fmt.Println("// clang-format on")
+	fmt.Println("];")
 }

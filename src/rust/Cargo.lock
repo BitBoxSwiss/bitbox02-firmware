@@ -376,8 +376,11 @@ dependencies = [
  "ccm",
  "critical-section",
  "der",
+ "embassy-futures",
+ "embedded-hal-async",
  "grounded",
  "hex_lit",
+ "sha2",
  "util",
  "zeroize",
 ]
@@ -429,6 +432,8 @@ dependencies = [
  "bitbox-securechip-sys",
  "bitbox-usb-report-queue",
  "bitbox02-sys",
+ "embassy-sync",
+ "embedded-hal-async",
  "futures-core",
  "futures-lite",
  "grounded",
@@ -980,6 +985,7 @@ dependencies = [
  "const-oid",
  "crypto-common",
  "ctutils",
+ "zeroize",
 ]
 
 [[package]]

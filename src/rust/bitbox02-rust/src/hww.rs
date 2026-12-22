@@ -17,11 +17,15 @@ const OP_STATUS_FAILURE_UNINITIALIZED: u8 = 2;
 
 /// Reset the host session. Call between task polls, after transport arbitration has ensured
 /// that no U2F workflow owns the shared UI.
-pub fn reset_session(hal: &mut impl crate::hal::Hal) {
+#[must_use]
+pub fn reset_session(hal: &mut impl crate::hal::Hal) -> bool {
     // Drop the task first: its UI components must be dropped before resetting the screen stack.
-    crate::async_usb::cancel();
+    if !crate::async_usb::try_cancel() {
+        return false;
+    }
     noise::reset();
     hal.ui().reset();
+    true
 }
 
 /// Must be called during the execution of a usb task. This sends out the response to the host and
@@ -231,12 +235,12 @@ mod tests {
     async fn test_reset_session_resets_noise() {
         let mut old_query = init_noise();
         let mut hal = TestingHal::new();
-        reset_session(&mut hal);
+        assert!(reset_session(&mut hal));
         assert!(noise::encrypt(b"response", &mut Vec::new()).is_err());
         assert!(old_query(&mut hal, b"request").is_err());
 
         // Starting a session repeatedly is safe, and a new handshake works normally.
-        reset_session(&mut hal);
+        assert!(reset_session(&mut hal));
         let mut new_query = init_noise();
         let request = crate::pb::Request {
             request: Some(crate::pb::request::Request::ListBackups(

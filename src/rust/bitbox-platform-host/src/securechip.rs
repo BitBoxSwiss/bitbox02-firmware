@@ -22,6 +22,10 @@ pub struct FakeSecureChip {
     u2f_counter: u32,
     mock_attestation_signature: [u8; 64],
     mock_random_values: VecDeque<[u8; 32]>,
+    #[cfg(feature = "testing")]
+    pub mock_random_pending_once: bool,
+    #[cfg(all(feature = "testing", feature = "app-u2f"))]
+    pub mock_u2f_counter_set_pending_once: bool,
     last_attestation_challenge: Option<[u8; 32]>,
 }
 
@@ -34,6 +38,10 @@ impl FakeSecureChip {
             u2f_counter: 0,
             mock_attestation_signature: [0u8; 64],
             mock_random_values: VecDeque::new(),
+            #[cfg(feature = "testing")]
+            mock_random_pending_once: false,
+            #[cfg(all(feature = "testing", feature = "app-u2f"))]
+            mock_u2f_counter_set_pending_once: false,
             last_attestation_challenge: None,
         }
     }
@@ -71,8 +79,23 @@ impl FakeSecureChip {
     }
 }
 
+#[cfg(feature = "testing")]
+async fn pending_once(pending: &mut bool) {
+    core::future::poll_fn(|cx| {
+        if core::mem::take(pending) {
+            cx.waker().wake_by_ref();
+            core::task::Poll::Pending
+        } else {
+            core::task::Poll::Ready(())
+        }
+    })
+    .await
+}
+
 impl bitbox_hal::SecureChip for FakeSecureChip {
     async fn random(&mut self) -> Result<Box<zeroize::Zeroizing<[u8; 32]>>, Error> {
+        #[cfg(feature = "testing")]
+        pending_once(&mut self.mock_random_pending_once).await;
         Ok(Box::new(zeroize::Zeroizing::new(
             self.mock_random_values.pop_front().unwrap_or([0u8; 32]),
         )))
@@ -180,6 +203,8 @@ impl bitbox_hal::SecureChip for FakeSecureChip {
 
     #[cfg(feature = "app-u2f")]
     async fn u2f_counter_set(&mut self, counter: u32) -> Result<(), ()> {
+        #[cfg(feature = "testing")]
+        pending_once(&mut self.mock_u2f_counter_set_pending_once).await;
         self.u2f_counter = counter;
         Ok(())
     }

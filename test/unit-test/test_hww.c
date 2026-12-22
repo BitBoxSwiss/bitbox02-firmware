@@ -12,6 +12,7 @@
 #include <version.h>
 
 static bool _u2f_workflow_active = false;
+static bool _guarded = false;
 static unsigned int _session_resets = 0;
 static unsigned int _aborts = 0;
 static UsbResponse _pending_response = UsbResponseNotReady;
@@ -21,15 +22,23 @@ bool __wrap_rust_workflow_u2f_is_active(void)
     return _u2f_workflow_active;
 }
 
-void __wrap_rust_hww_reset_session(void)
+bool __wrap_rust_hww_reset_session(void)
 {
+    if (_guarded) {
+        return false;
+    }
     _session_resets++;
     _pending_response = UsbResponseNack;
+    return true;
 }
 
-void __wrap_rust_async_usb_cancel(void)
+bool __wrap_rust_async_usb_cancel(void)
 {
+    if (_guarded) {
+        return false;
+    }
     _aborts++;
+    return true;
 }
 
 UsbResponse __wrap_rust_async_usb_copy_response(buffer_t* out)
@@ -49,6 +58,7 @@ static int _setup(void** state)
     usb_processing_init_u2f(queue);
     usb_processing_timeout_reset(0);
     _u2f_workflow_active = false;
+    _guarded = false;
     _session_resets = 0;
     _aborts = 0;
     _pending_response = UsbResponseNotReady;
@@ -117,6 +127,40 @@ static void test_hww_reset_session_is_busy_while_u2f_active(void** state)
     assert_int_equal(_session_resets, 0);
 }
 
+static void test_hww_reset_session_while_guarded(void** state)
+{
+    usb_processing_lock(usb_processing_hww());
+    _guarded = true;
+    const uint8_t request[] = {3};
+    USB_FRAME response = _query(state, request, sizeof(request));
+    assert_int_equal(response.init.data[0], 2); // HWW_RSP_BUSY
+    assert_true(usb_processing_locked(usb_processing_hww()));
+    assert_int_equal(_session_resets, 0);
+
+    _guarded = false;
+    response = _query(state, request, sizeof(request));
+    assert_int_equal(response.init.data[0], 0); // HWW_RSP_ACK
+    assert_false(usb_processing_locked(usb_processing_hww()));
+    assert_int_equal(_session_resets, 1);
+}
+
+static void test_hww_timeout_while_guarded(void** state)
+{
+    usb_processing_lock(usb_processing_hww());
+    _guarded = true;
+    usb_processing_timeout_reset(6);
+    const uint8_t request[] = {3};
+    USB_FRAME response = _query(state, request, sizeof(request));
+    assert_int_equal(response.init.data[0], 2);
+    assert_true(usb_processing_locked(usb_processing_hww()));
+    assert_int_equal(_aborts, 0);
+
+    _guarded = false;
+    usb_processing_process(usb_processing_hww());
+    assert_int_equal(_aborts, 1);
+    assert_false(usb_processing_locked(usb_processing_hww()));
+}
+
 static void test_hww_control_requests_respect_u2f_lock(void** state)
 {
     usb_processing_lock(usb_processing_u2f());
@@ -180,6 +224,8 @@ int main(void)
         cmocka_unit_test_setup_teardown(
             test_hww_new_request_is_busy_while_u2f_active, _setup, _teardown),
         cmocka_unit_test_setup_teardown(test_hww_reset_session, _setup, _teardown),
+        cmocka_unit_test_setup_teardown(test_hww_reset_session_while_guarded, _setup, _teardown),
+        cmocka_unit_test_setup_teardown(test_hww_timeout_while_guarded, _setup, _teardown),
         cmocka_unit_test_setup_teardown(
             test_hww_reset_session_is_busy_while_u2f_active, _setup, _teardown),
         cmocka_unit_test_setup_teardown(

@@ -170,6 +170,7 @@ if(CMAKE_CROSSCOMPILING)
   # All drivers
   add_library(asf4-drivers STATIC
     asf4-drivers/hal/src/hal_mci_sync.c
+    asf4-drivers/hal/src/hal_i2c_m_async.c
     asf4-drivers/hal/src/hal_i2c_m_sync.c
     asf4-drivers/hpl/sdhc/hpl_sdhc.c
     asf4-drivers/hpl/sercom/hpl_sercom.c
@@ -196,50 +197,6 @@ set_property(TARGET asf4-drivers PROPERTY INTERFACE_LINK_LIBRARIES "")
   find_library(QTOUCHLIB_B qtm_binding_layer_cm4_0x0005 PATHS asf4-drivers/qtouch/lib/gcc NO_CMAKE_FIND_ROOT_PATH)
   find_library(QTOUCHLIB_T qtm_touch_key_cm4_0x0002 PATHS asf4-drivers/qtouch/lib/gcc NO_CMAKE_FIND_ROOT_PATH)
 
-  add_library(cryptoauthlib
-    cryptoauthlib/lib/atca_cfgs.c
-    cryptoauthlib/lib/atca_command.c
-    cryptoauthlib/lib/atca_device.c
-    cryptoauthlib/lib/atca_iface.c
-    cryptoauthlib/lib/hal/atca_hal.c
-    cryptoauthlib/lib/hal/hal_timer_start.c
-    cryptoauthlib/lib/atca_basic.c
-    cryptoauthlib/lib/atca_debug.c
-    cryptoauthlib/lib/calib/calib_basic.c
-    cryptoauthlib/lib/calib/calib_command.c
-    cryptoauthlib/lib/calib/calib_execution.c
-    cryptoauthlib/lib/calib/calib_counter.c
-    cryptoauthlib/lib/calib/calib_gendig.c
-    cryptoauthlib/lib/calib/calib_nonce.c
-    cryptoauthlib/lib/calib/calib_checkmac.c
-    cryptoauthlib/lib/calib/calib_info.c
-    cryptoauthlib/lib/calib/calib_derivekey.c
-    cryptoauthlib/lib/calib/calib_random.c
-    cryptoauthlib/lib/calib/calib_selftest.c
-    cryptoauthlib/lib/calib/calib_read.c
-    cryptoauthlib/lib/calib/calib_privwrite.c
-    cryptoauthlib/lib/calib/calib_verify.c
-    cryptoauthlib/lib/calib/calib_write.c
-    cryptoauthlib/lib/calib/calib_updateextra.c
-    cryptoauthlib/lib/calib/calib_lock.c
-    cryptoauthlib/lib/calib/calib_kdf.c
-    cryptoauthlib/lib/calib/calib_genkey.c
-    cryptoauthlib/lib/calib/calib_sign.c
-    cryptoauthlib/lib/host/atca_host.c
-    cryptoauthlib/lib/crypto/hashes/sha2_routines.c
-    cryptoauthlib/lib/crypto/atca_crypto_sw_sha2.c
-  )
-  target_link_libraries(cryptoauthlib samd51a-ds asf4-drivers-min)
-  set_property(TARGET cryptoauthlib PROPERTY INTERFACE_LINK_LIBRARIES "")
-  target_include_directories(cryptoauthlib SYSTEM PUBLIC
-    cryptoauthlib/lib
-    ${CMAKE_CURRENT_SOURCE_DIR} # for the BitBox02-custom "atca_config.h"
-    )
-  target_compile_options(cryptoauthlib PRIVATE
-    -flto -ffat-lto-objects
-    -Wno-pedantic -Wno-incompatible-pointer-types -Wno-unused-parameter -Wno-unused-variable -Wno-cast-qual
-    -Wno-switch-default -Wno-format-nonliteral -Wno-missing-prototypes -Wno-missing-declarations
-  )
   add_library(embedded-swd
     embedded-swd/dap.c
     embedded-swd/dap_target.c

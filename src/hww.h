@@ -21,8 +21,7 @@ void hww_setup(void);
  */
 bool hww_blocking_request_can_go_through(const Packet* in_packet);
 
-/** Whether this is an INFO request, which must not change an operation's timeout. */
-bool hww_request_is_info(const Packet* in_packet);
+bool hww_request_preserves_timeout(const Packet* in_packet);
 
 /**
  * Create an output packet used to signal to the client
@@ -36,8 +35,8 @@ bool hww_request_is_info(const Packet* in_packet);
 void hww_blocked_req_error(Packet* out_packet, const Packet* in_packet);
 
 /**
- * Called to abort any operation that blocked the HWW stack.
+ * Returns false while the HWW operation cannot be interrupted.
  */
-void hww_abort_outstanding_op(void);
+bool hww_abort_outstanding_op(void);
 
 #endif

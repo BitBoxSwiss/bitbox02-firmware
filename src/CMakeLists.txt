@@ -141,7 +141,7 @@ set(PLATFORM-BITBOX02-SOURCES
 set(PLATFORM-BITBOX02-SOURCES ${PLATFORM-BITBOX02-SOURCES} PARENT_SCOPE)
 
 set(SECURECHIP-SOURCES
-  ${CMAKE_SOURCE_DIR}/src/atecc/atecc.c
+  ${CMAKE_SOURCE_DIR}/src/atecc/wake.c
   ${CMAKE_SOURCE_DIR}/src/optiga/pal/pal.c
   ${CMAKE_SOURCE_DIR}/src/optiga/pal/pal_crypt.c
   ${CMAKE_SOURCE_DIR}/src/optiga/pal/pal_gpio.c
@@ -433,7 +433,6 @@ if(CMAKE_CROSSCOMPILING)
       PRIVATE
         optiga
         embedded-swd
-        cryptoauthlib
         c
         ${firmware}_rust_c
         samd51a-ds

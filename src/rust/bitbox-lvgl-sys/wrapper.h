@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 #include <lvgl.h>
+#include <src/image/lv_image_decoder_private.h>
 #include <src/misc/lv_text_private.h>
 
 typedef enum {

@@ -36,13 +36,16 @@ pub enum MnemonicQuizAbort {
 }
 
 #[derive(Copy, Clone, Default)]
-pub enum ConfirmKind {
+pub enum ConfirmKind<'a> {
     #[default]
     Default,
     PairingCode,
     Passphrase,
     /// A coin address. The BitBox03 renders it in a monospace font; the BitBox02 ignores it.
     Address,
+    /// The original receive address for the BitBox03 QR code. The body contains the grouped
+    /// address for display. The BitBox02 ignores the QR data.
+    ReceiveAddress(&'a str),
 }
 
 #[derive(Default)]
@@ -53,7 +56,7 @@ pub struct ConfirmParams<'a> {
     /// The confirmation body of the screen. UIs truncate bodies longer than
     /// [`MAX_CONFIRM_BODY_SIZE`].
     pub body: &'a str,
-    pub kind: ConfirmKind,
+    pub kind: ConfirmKind<'a>,
     /// If true, the body is horizontally scrollable.
     pub scrollable: bool,
     /// If true, require the hold gesture to confirm instead of tap.

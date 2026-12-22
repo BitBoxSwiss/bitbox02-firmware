@@ -46,7 +46,7 @@ async fn process_address(
                 title_autowrap: true,
                 body: &address_display,
                 scrollable: true,
-                kind: ConfirmKind::Address,
+                kind: ConfirmKind::ReceiveAddress(&address),
                 ..Default::default()
             })
             .await?;
@@ -229,6 +229,10 @@ mod tests {
                     longtouch: false,
                 }]
             );
+            assert_eq!(
+                mock_hal.ui.confirm_qr_codes,
+                vec![Some(expected_address.into())]
+            );
         }
 
         // All good, with display, unusual keypath.
@@ -265,6 +269,10 @@ mod tests {
                     longtouch: false,
                 },
             ]
+        );
+        assert_eq!(
+            mock_hal.ui.confirm_qr_codes,
+            vec![None, Some(ADDRESS.into())]
         );
 
         // Keystore locked.

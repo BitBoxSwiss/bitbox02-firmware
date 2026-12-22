@@ -14,10 +14,16 @@ use bitbox_platform_stm32u5::{
     display::{Display, Error as DisplayError},
     touch::{self, Error as TouchError, InterruptHandler, Touch},
 };
+use core::sync::atomic::{AtomicBool, Ordering};
 use embassy_stm32::{
-    gpio::{Level, Output, Speed},
-    i2c,
+    exti::{ExtiInput, TriggerEdge},
+    gpio::{Level, Output, Pull, Speed},
+    i2c, interrupt,
+    mode::Blocking,
+    pac,
 };
+
+static POWER_EVENT_PENDING: AtomicBool = AtomicBool::new(false);
 
 embassy_stm32::bind_interrupts!(struct TouchInterrupts {
     EXTI8 => InterruptHandler;
@@ -55,6 +61,7 @@ impl I2cBuses {
 
 pub struct Hardware {
     pub i2c: I2cBuses,
+    pub pmic_interrupt: ExtiInput<'static, Blocking>,
     pub display: Result<Display, DisplayError>,
     pub touch: Option<Result<Touch, TouchError>>,
 }
@@ -64,6 +71,7 @@ pub fn init_hardware(
     init_charger: impl FnOnce(&mut I2cBus),
 ) -> Hardware {
     let mut config = i2c::Config::default();
+    config.timeout = embassy_time::Duration::from_millis(50);
     // Keep the CN9 lines idle high when no charger board is attached.
     config.scl_pullup = true;
     config.sda_pullup = true;
@@ -71,6 +79,8 @@ pub fn init_hardware(
         i2c2: I2cBus::new_blocking(p.I2C2, p.PF1, p.PF0, config),
         i2c5: I2cBus::new_blocking(p.I2C5, p.PH5, p.PH4, touch::i2c_config()),
     };
+    // Keep CN10 pin 34 low when no charger board is attached.
+    let pmic_interrupt = ExtiInput::new_blocking(p.PF5, p.EXTI5, Pull::Down, TriggerEdge::Rising);
     init_charger(i2c.charger());
 
     let mut reset = Output::new(p.PD5, Level::Low, Speed::Low);
@@ -83,7 +93,20 @@ pub fn init_hardware(
         .map(|_| Touch::new(p.PE8, p.EXTI8, i2c.touch(), TouchInterrupts));
     Hardware {
         i2c,
+        pmic_interrupt,
         display,
         touch,
     }
+}
+
+#[interrupt]
+fn EXTI5() {
+    // Rising-edge pending bits are cleared by writing a one.
+    pac::EXTI.rpr(0).write(|w| w.set_line(5, true));
+    POWER_EVENT_PENDING.store(true, Ordering::Relaxed);
+    cortex_m::asm::sev();
+}
+
+pub fn take_power_event() -> bool {
+    POWER_EVENT_PENDING.swap(false, Ordering::Relaxed)
 }

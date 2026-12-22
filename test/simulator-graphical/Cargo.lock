@@ -574,6 +574,7 @@ dependencies = [
  "bitbox-lvgl",
  "bitbox-npm1300",
  "embedded-hal 1.0.0",
+ "log",
  "png-decoder",
  "tracing",
  "util",

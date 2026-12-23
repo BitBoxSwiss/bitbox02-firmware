@@ -25,7 +25,7 @@ jobs:
     container: ${{ inputs.container-repo }}:${{ inputs.container-version }}
     steps:
       - name: Clone the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Check sigs
         run: ./.ci/check-release-sigs
@@ -35,7 +35,7 @@ jobs:
     container: ${{ inputs.container-repo }}:${{ inputs.container-version }}
     steps:
       - name: Clone the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Check sigs
         run: ./.ci/check-hashes
@@ -47,7 +47,7 @@ jobs:
       TARGET_BRANCH: ${{ inputs.base-sha }}
     steps:
       - name: Clone the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
 
@@ -82,7 +82,7 @@ jobs:
       TARGET_BRANCH: ${{ inputs.base-sha }}
     steps:
       - name: Clone the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           # Unfortunately linting the sources requires running cmake, so we need to do a full checkout
           fetch-depth: 0
@@ -109,7 +109,7 @@ jobs:
       image: ${{ inputs.container-repo }}:${{ inputs.container-version }}
     steps:
       - name: Clone the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Mark directory as safe
         run: git config --global --add safe.directory $GITHUB_WORKSPACE
@@ -128,7 +128,7 @@ jobs:
       image: ${{ inputs.container-repo }}:${{ inputs.container-version }}
     steps:
       - name: Clone the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           fetch-tags: true
@@ -159,7 +159,7 @@ jobs:
     runs-on: macos-15
     steps:
       - name: Clone the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           fetch-tags: true
@@ -171,7 +171,7 @@ jobs:
         run: make bootstrap
 
       - name: install rust
-        uses: actions-rust-lang/setup-rust-toolchain@v1
+        uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1
         with:
           cache-workspaces: src/rust
 
@@ -186,7 +186,7 @@ jobs:
     container: ${{ inputs.container-repo }}:${{ inputs.container-version }}
     steps:
       - name: Clone the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           fetch-tags: true
@@ -254,11 +254,11 @@ jobs:
       image: ${{ inputs.container-repo }}:${{ inputs.container-version }}
     steps:
       - name: Clone the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           # Github action is broken: https://github.com/actions/checkout/issues/1638
           # Remove the below line when the issue is resolved
-          ref: ${{ github.ref }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           fetch-tags: true
 
@@ -293,7 +293,7 @@ jobs:
 
       - name: Upload artifact
         if: github.event_name == 'push' && matrix.target != 'simulator-graphical' && !cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ${{matrix.product}}${{ matrix.board && format('-{0}', matrix.board) || '' }}-${{matrix.edition}}-${{matrix.target}}${{ matrix.debug == 'yes' && '-debug' || '' }}-locked-${{ matrix.locked || 'no' }}-development-${{ matrix.development || 'yes' }}-embed-stage1-${{ matrix.embed-stage1 || 'no' }}-${{github.sha}}.bin
           path: |
@@ -314,7 +314,7 @@ jobs:
 
       - name: Upload graphical simulator
         if: matrix.target == 'simulator-graphical'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: simulator-graphical-linux-x86_64-${{ matrix.product }}-${{ matrix.edition }}-${{ matrix.debug == 'yes' && 'debug' || 'release' }}-${{ github.sha }}
           path: simulator-graphical-linux-x86_64-${{ matrix.product }}-${{ matrix.edition }}-${{ matrix.debug == 'yes' && 'debug' || 'release' }}.tar.gz
@@ -333,11 +333,11 @@ jobs:
     runs-on: macos-15
     steps:
       - name: Clone the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           # Github action is broken: https://github.com/actions/checkout/issues/1638
           # Remove the below line when the issue is resolved
-          ref: ${{ github.ref }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           fetch-tags: true
 
@@ -348,7 +348,7 @@ jobs:
         run: make bootstrap
 
       - name: install rust
-        uses: actions-rust-lang/setup-rust-toolchain@v1
+        uses: actions-rust-lang/setup-rust-toolchain@166cdcfd11aee3cb47222f9ddb555ce30ddb9659 # v1
         with:
           cache-workspaces: src/rust
           components: rust-src rustfmt
@@ -368,7 +368,7 @@ jobs:
 
       - name: Upload artifact
         if: github.event_name == 'push' && matrix.target != 'simulator-graphical' && !cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ${{matrix.target}}-apple-aarch64-darwin-${{github.sha}}.bin
           path: |
@@ -384,7 +384,7 @@ jobs:
 
       - name: Upload graphical simulator
         if: matrix.target == 'simulator-graphical'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: simulator-graphical-macos-aarch64-${{ matrix.product }}-${{ matrix.edition }}-${{ matrix.debug == 'yes' && 'debug' || 'release' }}-${{ github.sha }}
           path: simulator-graphical-macos-aarch64-${{ matrix.product }}-${{ matrix.edition }}-${{ matrix.debug == 'yes' && 'debug' || 'release' }}.tar.gz
@@ -395,7 +395,7 @@ jobs:
     container: ${{ inputs.container-repo }}:${{ inputs.container-version }}
     steps:
       - name: Clone the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           fetch-tags: true
@@ -418,7 +418,7 @@ jobs:
       contents: read
     steps:
       - name: Clone the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
       - name: Create vars

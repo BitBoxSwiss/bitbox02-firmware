@@ -41,10 +41,18 @@ fi
 
 # Build the Docker image (this can take a while):
 # -  The firmware is only reproducible with the same host compiler. For now we force linux/amd64.
-docker build --pull --platform linux/amd64 --force-rm --no-cache -t bitbox02-firmware .
+image_id_file=$(mktemp)
+trap 'rm -f "$image_id_file"' EXIT
+docker build --pull --platform linux/amd64 --force-rm --no-cache --iidfile "$image_id_file" -t bitbox02-firmware .
 
 # Revert the above local patch to the Dockerfile again to have a clean state.
 git checkout -- Dockerfile
+
+run_args=(--platform linux/amd64)
+# Older releases may need to download dependencies during compilation.
+if [[ -f py/requirements-docker.txt ]]; then
+  run_args+=(--network=none)
+fi
 
 # Build the firmware.
 #
@@ -53,7 +61,7 @@ git checkout -- Dockerfile
 #
 # The safe.directory config is so that git commands work. even though the repo folder mounted in
 # Docker is owned by root, which can be different from the owner on the host.
-docker run -it --rm --volume `pwd`:/bb02 bitbox02-firmware bash -c "git config --global --add safe.directory /bb02 && cd /bb02 && $2"
+docker run -it --rm "${run_args[@]}" --volume `pwd`:/bb02 "$(cat "$image_id_file")" bash -c "git config --global --add safe.directory /bb02 && cd /bb02 && $2"
 
 echo "Firmware binaries created at:"
 for binary in "$PWD"/build/bin/firmware*.bin "$PWD"/build-bitbox02*-cmake-*/bin/firmware*.bin; do

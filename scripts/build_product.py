@@ -36,7 +36,6 @@ def run(command: list[str], cwd: Path = ROOT) -> None:
 def cmake(config: Config, profile: str, targets: list[str]) -> None:
     directory = build_dir(config, profile)
     run([str(ROOT / "scripts/bootstrap-cargo-config")])
-    first_build = not (directory / "Makefile").exists()
     run(
         [
             "cmake",
@@ -51,8 +50,6 @@ def cmake(config: Config, profile: str, targets: list[str]) -> None:
             f"-DEMBED_STAGE1={'ON' if config.embed_stage1 == 'yes' else 'OFF'}",
         ]
     )
-    if first_build:
-        run(["make", "-C", str(ROOT / "py/bitbox02")])
     run(["make", "-C", str(directory), *targets])
 
 

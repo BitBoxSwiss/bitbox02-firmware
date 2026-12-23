@@ -119,6 +119,14 @@ jobs:
           make bootstrap
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 
+      - name: Compile committed bindings without the generator
+        working-directory: src/rust
+        run: |
+          # Shadow prost-build-proto with /bin/false on PATH so cargo check fails
+          # if the release build tries to regenerate the committed bindings.
+          ln -s /bin/false "$RUNNER_TEMP/prost-build-proto"
+          PATH="$RUNNER_TEMP:$PATH" cargo check --release --frozen -p bitbox-proto
+
       - name: Check protobuf bindings
         run: ./.ci/check-protobuf
 

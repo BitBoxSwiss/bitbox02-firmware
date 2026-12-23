@@ -9,6 +9,11 @@ fn repo_root(manifest_dir: &Path) -> PathBuf {
 }
 
 fn main() {
+    // Release builds use the reviewed bindings. CI checks regeneration separately.
+    if env::var("PROFILE").unwrap() == "release" {
+        return;
+    }
+
     let manifest_dir = PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
     let repo_root = repo_root(&manifest_dir);
 

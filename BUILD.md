@@ -161,6 +161,9 @@ Run `make bootstrap` once to initialize submodules, configure Cargo, and install
 dependencies, including pinned protobuf generators, from [py/requirements.txt](py/requirements.txt).
 It also installs the local `bitbox02` Python package in editable mode.
 
+Release builds use the committed protobuf bindings. After editing `messages/*.proto`, activate
+the virtualenv and run `make generate-protobufs` and `make -C py/bitbox02`.
+
 Bootstrap creates `.venv/` in the repository root if it is missing and reuses it otherwise,
 including inside the development container. It installs the dependencies there regardless of which
 virtualenv is active in your shell. All top-level Make targets prefer `.venv/bin` on `PATH`, so

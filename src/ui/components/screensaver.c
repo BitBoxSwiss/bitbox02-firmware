@@ -7,48 +7,43 @@
 
 #include <hardfault.h>
 #include <screen.h>
+#include <ui/screen_process.h>
 #include <ui/ui_util.h>
 
 #include <stdint.h>
 #include <string.h>
 
-static void _render(component_t* component)
+#define PIXELS_PER_SECOND 30
+
+static void _move(component_t* component)
 {
     component_t* image = component->sub_components.sub_components[0];
 
-    // The counter is used to slow down the animation, see the slowdown vars below.
-    static uint16_t counter = 0;
-    counter++;
-
-    // these flip between positive and negative when boncing, can also be used to move multiple
-    // pixels per frame
     static int8_t x_direction = 1;
     static int8_t y_direction = 1;
-    // setting relative speed for both axes
-    const int8_t x_slowdown = 6;
-    const int8_t y_slowdown = 6;
 
-    if (counter % x_slowdown == 0) {
-        image->position.left += x_direction;
-        // if the screensaver is at the edge (or outside e.g. due to screensaver_reset), and moving
-        // away from the screen, flip the direction so it will always be moving inside or towards
-        // the screen
-        if ((x_direction > 0 &&
-             (image->position.left + image->dimension.width) >= component->dimension.width) ||
-            (x_direction < 0 && image->position.left < 0)) {
-            x_direction *= -1;
-        }
+    image->position.left += x_direction;
+    image->position.top += y_direction;
+    // After screensaver_reset the image starts offscreen. Only bounce when moving away.
+    if ((x_direction > 0 &&
+         (image->position.left + image->dimension.width) >= component->dimension.width) ||
+        (x_direction < 0 && image->position.left < 0)) {
+        x_direction *= -1;
     }
-    if (counter % y_slowdown == 0) {
-        image->position.top += y_direction;
-        // if the screensaver is at the edge (or outside e.g. due to screensaver_reset), and moving
-        // away from the screen, flip the direction so it will always be moving inside or towards
-        // the screen
-        if ((y_direction > 0 &&
-             (image->position.top + image->dimension.height) >= component->dimension.height) ||
-            (y_direction < 0 && image->position.top < 0)) {
-            y_direction *= -1;
-        }
+    if ((y_direction > 0 &&
+         (image->position.top + image->dimension.height) >= component->dimension.height) ||
+        (y_direction < 0 && image->position.top < 0)) {
+        y_direction *= -1;
+    }
+}
+
+static void _render(component_t* component)
+{
+    static unsigned progress = 0;
+    progress += PIXELS_PER_SECOND;
+    if (progress >= SCREEN_FRAME_RATE) {
+        progress -= SCREEN_FRAME_RATE;
+        _move(component);
     }
     ui_util_component_render_subcomponents(component);
 }
@@ -90,5 +85,5 @@ void screensaver_reset(component_t* component)
     image->position.left = -image->dimension.width;
     // We move the image even more out of screen, to have a moment where the screen is just black
     // before the screensaver becomes visible.
-    image->position.left -= 30;
+    image->position.left -= PIXELS_PER_SECOND;
 }

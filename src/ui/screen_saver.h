@@ -12,7 +12,7 @@
 component_t* screen_saver_get(void);
 
 /**
- * Should be called from the mainloop. Handles the timing of the screensaver.
+ * Call once per frame, even when holding the last frame.
  * After a certain time, the screen saver becomes active.
  * Call `screen_saver_reset()` to reset the screensaver and the timer.
  */

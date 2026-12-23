@@ -8,13 +8,13 @@
 #include <string.h>
 #include <ui/components/ui_images.h>
 #include <ui/fonts/regular_fonts.h>
-#include <ui/oled/oled.h>
 #include <ui/ugui/ugui.h>
 #include <util.h>
 #include <utils_assert.h>
 
 #ifndef TESTING
     #include <hal_delay.h>
+    #include <ui/oled/oled.h>
 #endif
 
 static UG_GUI guioled; // Global GUI structure for OLED screen
@@ -57,7 +57,7 @@ void screen_print_debug(const char* message, int duration)
     screen_clear();
     UG_FontSelect(&font_regular_9);
     UG_PutString(0, 0, print);
-    UG_SendBuffer();
+    screen_present_blocking();
 #ifndef TESTING
     if (duration > 0) delay_ms(duration);
 #else
@@ -98,7 +98,7 @@ void screen_splash(void)
     image_arrow(x - height + 2, y, height, ARROW_RIGHT);
     image_arrow(SCREEN_WIDTH - x - 2, y, height, ARROW_LEFT);
 
-    UG_SendBuffer();
+    screen_present_blocking();
     screen_clear();
 }
 
@@ -135,3 +135,25 @@ void screen_clear(void)
     ASSERT(_clear_fn);
     _clear_fn();
 }
+
+#ifndef TESTING
+bool screen_present(void)
+{
+    return oled_present();
+}
+
+void screen_present_blocking(void)
+{
+    oled_send_buffer();
+}
+
+uint32_t screen_completed_frames(void)
+{
+    return oled_completed_frames();
+}
+
+void screen_set_brightness(uint8_t value)
+{
+    oled_set_brightness(value);
+}
+#endif

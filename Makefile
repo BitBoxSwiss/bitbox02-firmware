@@ -117,8 +117,6 @@ dockerdev:
 	./scripts/dockerenv.sh
 dockerrel:
 	./scripts/dockerenv.sh release
-generate-protobufs:
-	./scripts/generate-protobuf-rust.sh
 generate-atecc608-config:
 	cd tools/atecc608 && go run main.go
 ci:
@@ -142,5 +140,5 @@ vendor-rust-deps:
 	build-build build-build-noasan simulator simulator-graphical \
 	run-simulator run-simulator-graphical unit-test run-unit-tests run-rust-unit-tests run-rust-clippy \
 	run-valgrind-on-unit-tests flash-dev-firmware \
-	rtt-client dockerinit dockerpull dockerdev dockerrel generate-protobufs \
+	rtt-client dockerinit dockerpull dockerdev dockerrel \
 	generate-atecc608-config ci prepare-tidy clean distclean vendor-rust-deps

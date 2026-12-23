@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: Apache-2.0
 
-use crate::hal::Ui;
+use crate::hal::memory::{Platform, SecurechipType};
 use crate::hal::ui::{CanCancel, ConfirmParams, UserAbort};
+use crate::hal::{Memory, Ui};
 use crate::i18n::I18n as _;
 
-use crate::hal::{Memory, memory::SecurechipType};
-
-use alloc::string::String;
+use alloc::string::{String, ToString};
 
 async fn prompt_cancel(hal: &mut impl crate::hal::Hal) -> Result<(), crate::hal::ui::UserAbort> {
     let body = crate::tr!(hal, "Do you really\nwant to cancel?");
@@ -99,9 +98,9 @@ impl core::convert::From<EnterError> for EnterTwiceError {
     }
 }
 
-/// Prompt the user to enter a password twice. A warning is displayed
-/// if the password has fewer than 4 chars. Returns `Err` if the two
-/// passwords do not match, or if the user aborts at the warning.
+/// Prompt the user to enter a password twice. Warn for passwords shorter than
+/// 5 characters on BitBox02 Classic and 4 on other devices. Returns `Err` if
+/// the passwords do not match, or if the user aborts at the warning.
 ///
 /// Example:
 /// ```no_run
@@ -119,11 +118,20 @@ pub async fn enter_twice(
         hal.ui().status(&status, false).await;
         return Err(EnterTwiceError::DoNotMatch);
     }
-    if password.as_str().len() < 4 {
+    let warning_threshold = match hal
+        .memory()
+        .get_platform()
+        .map_err(|_| EnterError::Memory)?
+    {
+        Platform::BitBox02 => 5,
+        Platform::BitBox02Plus | Platform::BitBox03 => 4,
+    };
+    if password.as_str().len() < warning_threshold {
         let title = crate::tr!(hal, "WARNING");
-        let body = crate::tr!(
+        let body = crate::tr_format!(
             hal,
-            "Your password\n has fewer than\n 4 characters.\nContinue?"
+            "Your password\n has fewer than\n {} characters.\nContinue?",
+            &[&warning_threshold.to_string()],
         );
         loop {
             match hal
@@ -152,8 +160,41 @@ pub async fn enter_twice(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::hal::testing::TestingHal;
+    use crate::hal::testing::{Screen, TestingHal};
     use alloc::boxed::Box;
+
+    #[async_test::test]
+    async fn test_enter_twice_short_password_warning() {
+        for (platform, password, expected_threshold) in [
+            (Platform::BitBox02, "1234", Some(5)),
+            (Platform::BitBox02, "12345", None),
+            (Platform::BitBox02Plus, "123", Some(4)),
+            (Platform::BitBox02Plus, "1234", None),
+            (Platform::BitBox03, "123", Some(4)),
+            (Platform::BitBox03, "1234", None),
+        ] {
+            let mut hal = TestingHal::new();
+            hal.memory.set_platform(platform);
+            hal.ui.set_enter_string(Box::new(|_| Ok(password.into())));
+
+            assert!(enter_twice(&mut hal).await.is_ok());
+            let warning = hal
+                .ui
+                .screens
+                .into_iter()
+                .find(|screen| matches!(screen, Screen::Confirm { .. }));
+            assert_eq!(
+                warning,
+                expected_threshold.map(|threshold| Screen::Confirm {
+                    title: "WARNING".into(),
+                    body: format!(
+                        "Your password\n has fewer than\n {threshold} characters.\nContinue?"
+                    ),
+                    longtouch: true,
+                })
+            );
+        }
+    }
 
     #[async_test::test]
     async fn test_enter_default_to_digits_atecc() {

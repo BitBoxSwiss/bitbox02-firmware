@@ -279,7 +279,7 @@
   },
   "password": {
     "characterWarning": {
-      "body": "Your password\n has fewer than\n 4 characters.\nContinue?",
+      "body": "Your password\n has fewer than\n {} characters.\nContinue?",
       "title": "WARNING"
     },
     "confirmCancel": "Do you really\nwant to cancel?",

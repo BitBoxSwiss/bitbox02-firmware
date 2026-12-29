@@ -35,6 +35,7 @@ impl LvHandle<class::QrcodeTag> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_util::get_i1_px;
     use crate::{CanvasExt, LvColor32, LvObj};
 
     #[test]
@@ -120,8 +121,8 @@ mod tests {
         let rgba = |c: LvColor32| (c.red, c.green, c.blue, c.alpha);
         let light = (255, 255, 255, 255);
         let dark = (0, 0, 0, 255);
-        assert_eq!(rgba(qrcode.get_px(3, 3)), light);
-        let module = |column, row| rgba(qrcode.get_px(4 + 2 * column, 4 + 2 * row));
+        assert_eq!(rgba(get_i1_px(&qrcode, 3, 3)), light);
+        let module = |column, row| rgba(get_i1_px(&qrcode, 4 + 2 * column, 4 + 2 * row));
         // The finder pattern in the top left corner: a dark ring around a dark center.
         assert_eq!(module(0, 0), dark);
         assert_eq!(module(6, 6), dark);
@@ -130,9 +131,9 @@ mod tests {
         assert_eq!(module(7, 7), light);
 
         let canvas = qrcode.try_downcast::<class::CanvasTag>().unwrap();
-        assert_eq!(rgba(canvas.get_px(4, 4)), dark);
-        assert_eq!(rgba(canvas.get_px(-1, 0)), (0, 0, 0, 0));
-        assert_eq!(rgba(canvas.get_px(0, 50)), (0, 0, 0, 0));
+        assert_eq!(rgba(get_i1_px(&canvas, 4, 4)), dark);
+        assert_eq!(rgba(get_i1_px(&canvas, -1, 0)), (0, 0, 0, 0));
+        assert_eq!(rgba(get_i1_px(&canvas, 0, 50)), (0, 0, 0, 0));
         unsafe {
             canvas.delete();
             ffi::lv_display_delete(display.as_ptr());

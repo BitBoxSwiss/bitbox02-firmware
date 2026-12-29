@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- Bitcoin: `btc_sign_msg()` signs messages with taproot (P2TR) keys, as BIP-322 simple signatures
+- Bitcoin: add `bip322_message` to `btc_sign()` to sign BIP-322 messages and proofs of funds
+
 ## 8.0.0
 - Bitcoin: require exactly one signature per input and return signatures in input order
 - Breaking: `Bootloader.versions()` returns a `VersionInfo` dictionary instead of a tuple,

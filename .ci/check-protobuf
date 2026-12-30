@@ -2,16 +2,14 @@
 
 set -euo pipefail
 
-rust_dir=src/rust/bitbox-proto
 python_dir=py/bitbox02/bitbox02/communication/generated
 
-rm -rf -- "$rust_dir/src/generated" "$python_dir"
-./scripts/generate-protobuf-rust.sh
+rm -rf -- "$python_dir"
 make -C py/bitbox02
 
-changes=$(git status --porcelain --untracked-files=all -- "$rust_dir" "$python_dir")
+changes=$(git status --porcelain --untracked-files=all -- "$python_dir")
 if [[ -n "$changes" ]]; then
-    git diff -- "$rust_dir" "$python_dir"
+    git diff -- "$python_dir"
     printf '%s\n' "$changes"
     exit 1
 fi

@@ -3,11 +3,17 @@
 #![no_std]
 
 pub mod pb {
-    include!("./generated/shiftcrypto.bitbox02.rs");
+    include!(concat!(
+        env!("OUT_DIR"),
+        "/protobuf/shiftcrypto.bitbox02.rs"
+    ));
 }
 
 pub mod pb_backup {
-    include!("./generated/shiftcrypto.bitbox02.backups.rs");
+    include!(concat!(
+        env!("OUT_DIR"),
+        "/protobuf/shiftcrypto.bitbox02.backups.rs"
+    ));
 }
 
 impl zeroize::Zeroize for pb_backup::BackupData {

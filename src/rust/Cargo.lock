@@ -160,7 +160,9 @@ dependencies = [
  "bitbox-board-stm32u5a9j-dk-sys",
  "bitbox-platform-stm32u5",
  "bitbox-platform-stm32u5-sys",
+ "cortex-m",
  "embassy-stm32",
+ "embassy-time",
 ]
 
 [[package]]
@@ -183,6 +185,7 @@ version = "0.1.0"
 dependencies = [
  "bitbox-platform-stm32u5",
  "bitbox-platform-stm32u5-sys",
+ "cortex-m",
  "embassy-stm32",
  "log",
 ]
@@ -533,6 +536,7 @@ dependencies = [
  "bitbox-lvgl",
  "bitbox-npm1300",
  "embedded-hal 1.0.0",
+ "log",
  "png-decoder",
  "tracing",
  "util",

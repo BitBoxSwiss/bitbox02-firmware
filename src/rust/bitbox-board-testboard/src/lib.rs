@@ -10,7 +10,16 @@ use bitbox_platform_stm32u5::{
     display::{Display, Error as DisplayError},
     touch::{self, Error as TouchError, InterruptHandler, Touch},
 };
-use embassy_stm32::gpio::{Level, Output, Speed};
+use core::sync::atomic::{AtomicBool, Ordering};
+use embassy_stm32::{
+    exti::{ExtiInput, TriggerEdge},
+    gpio::{Level, Output, Pull, Speed},
+    interrupt,
+    mode::Blocking,
+    pac,
+};
+
+static POWER_EVENT_PENDING: AtomicBool = AtomicBool::new(false);
 
 embassy_stm32::bind_interrupts!(struct TouchInterrupts {
     EXTI1 => InterruptHandler;
@@ -54,6 +63,7 @@ impl I2cBuses {
 
 pub struct Hardware {
     pub i2c: I2cBuses,
+    pub pmic_interrupt: ExtiInput<'static, Blocking>,
     pub display: Result<Display, DisplayError>,
     pub touch: Option<Result<Touch, TouchError>>,
     _backlight: backlight::Backlight,
@@ -67,6 +77,7 @@ pub fn init_hardware(
     let mut i2c = I2cBuses {
         i2c1: I2cBus::new_blocking(p.I2C1, p.PG14, p.PG13, touch::i2c_config()),
     };
+    let pmic_interrupt = ExtiInput::new_blocking(p.PD10, p.EXTI10, Pull::None, TriggerEdge::Rising);
     init_charger(i2c.charger());
 
     let mut backlight = backlight::Backlight::new(p.PB9, p.TIM2, p.PB10);
@@ -82,9 +93,22 @@ pub fn init_hardware(
     });
     Hardware {
         i2c,
+        pmic_interrupt,
         display,
         touch,
         _backlight: backlight,
         _touch_reset: touch_reset,
     }
+}
+
+#[interrupt]
+fn EXTI10() {
+    // Rising-edge pending bits are cleared by writing a one.
+    pac::EXTI.rpr(0).write(|w| w.set_line(10, true));
+    POWER_EVENT_PENDING.store(true, Ordering::Relaxed);
+    cortex_m::asm::sev();
+}
+
+pub fn take_power_event() -> bool {
+    POWER_EVENT_PENDING.swap(false, Ordering::Relaxed)
 }

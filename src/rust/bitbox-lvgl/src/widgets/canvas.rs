@@ -83,23 +83,9 @@ pub trait CanvasExt: ImageExt {
         NonNull::new(unsafe { ffi::lv_canvas_get_draw_buf(self.as_ptr()) })
     }
 
+    /// LVGL returns transparent black for indexed formats, including QR codes.
     fn get_px(&self, x: i32, y: i32) -> LvColor32 {
-        let Some(buf) = self.get_draw_buf() else {
-            return LvColor32::default();
-        };
-        let buf = unsafe { buf.as_ref() };
-        // LVGL's canvas getter only handles non-indexed formats.
-        let Some(bpp) = indexed_bpp(buf.header.cf()) else {
-            return unsafe { ffi::lv_canvas_get_px(self.as_ptr(), x, y) };
-        };
-        let (x, y) = (x as u32, y as u32);
-        if x >= buf.header.w() || y >= buf.header.h() {
-            return LvColor32::default();
-        }
-        let byte = unsafe { *ffi::lv_draw_buf_goto_xy(buf, x, y).cast::<u8>() };
-        let shift = 8 - bpp - (x * bpp % 8);
-        let index = (byte >> shift) & (u8::MAX >> (8 - bpp));
-        unsafe { *buf.data.cast::<LvColor32>().add(usize::from(index)) }
+        unsafe { ffi::lv_canvas_get_px(self.as_ptr(), x, y) }
     }
 
     fn get_image(&self) -> Option<NonNull<LvImageDsc>> {
@@ -167,6 +153,7 @@ mod tests {
     extern crate std;
 
     use super::*;
+    use crate::test_util::get_i1_px;
     use crate::{LvDisplay, LvQrcode, ObjExt};
     use alloc::boxed::Box;
     use std::panic::catch_unwind;
@@ -206,12 +193,12 @@ mod tests {
             ..Default::default()
         };
         qr.set_palette(0, color);
-        assert_eq!(qr.get_px(3, 3).red, 123);
+        assert_eq!(get_i1_px(&qr, 3, 3).red, 123);
         assert!(catch_unwind(|| qr.set_palette(2, color)).is_err());
 
         let canvas = qr.try_downcast::<class::CanvasTag>().unwrap();
         canvas.set_palette(1, color);
-        assert_eq!(canvas.get_px(4, 4).red, 123);
+        assert_eq!(get_i1_px(&canvas, 4, 4).red, 123);
         assert!(catch_unwind(|| canvas.set_palette(u8::MAX, color)).is_err());
         let rgb = LvCanvas::new(&screen, alloc::vec![[0; 4]], 1, 1).unwrap();
         assert!(catch_unwind(|| rgb.set_palette(0, color)).is_err());

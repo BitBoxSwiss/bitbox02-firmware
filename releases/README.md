@@ -96,7 +96,7 @@ quality of the binary itself.
 ### How to reproduce
 
 Run `./build.sh <version tag> <make command>` from the `releases/` directory. The script clones
-the requested tag into `temp/` and builds the firmware in Docker.
+the requested tag into `temp/` and builds the firmware in Docker on `linux/amd64`.
 
 This script is very simple and you can review it or run all the steps inside manually.
 

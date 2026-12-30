@@ -148,16 +148,8 @@ static void _firmware_loader_poll(
         if (*buf_in_len == 1) {
             if (buf_in[0] == ACK) {
                 util_log("da14513: sending firmware");
-                // Wait until uart tx is ready, and issue a write for the firmware.
-                // Don't use bytequeue as the source is static
-                if (ble_fw != NULL) {
-                    // This should never happen
-                    // TODO
-                }
-
-#ifndef TESTING
+                // Send directly from the firmware buffer as it won't fit in the bytequeue.
                 while (!(uart_0_write(ble_fw, ble_fw_size)));
-#endif
                 self->state = FIRMWARE_LOADER_STATE_SENT_FIRMWARE;
             } else {
                 self->state = FIRMWARE_LOADER_STATE_IDLE;
@@ -166,6 +158,15 @@ static void _firmware_loader_poll(
         }
         break;
     case FIRMWARE_LOADER_STATE_SENT_FIRMWARE:
+        if (ble_fw != NULL) {
+            // A premature reply can arrive while the UART interrupt is still reading ble_fw.
+            if (uart_0_is_writing(ble_fw)) {
+                *buf_in_len = 0;
+                break;
+            }
+            free(ble_fw);
+            ble_fw = NULL;
+        }
         if (*buf_in_len == 1) {
             if (buf_in[0] == ble_fw_checksum) {
                 util_log("da14531: checksum success (%x)", buf_in[0]);
@@ -177,8 +178,6 @@ static void _firmware_loader_poll(
                 self->state = FIRMWARE_LOADER_STATE_IDLE;
             }
             ASSERT(buf_in[0] == ble_fw_checksum);
-            free(ble_fw);
-            ble_fw = NULL;
             *buf_in_len = 0;
         }
         break;

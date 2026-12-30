@@ -84,6 +84,11 @@ bool uart_0_write(const uint8_t* buf, uint16_t buf_len)
     return wrote == buf_len;
 }
 
+bool uart_0_is_writing(const uint8_t* buf)
+{
+    return !(_usart_0_readyness & EVENT_WRITE) && USART_0.tx_buffer == buf;
+}
+
 bool uart_0_write_from_queue(struct RustByteQueue* queue)
 {
     // Must be static becuase UART driver will read from it until all bytes has been written out

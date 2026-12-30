@@ -8,7 +8,7 @@
 rm -rf temp
 
 # Copying repo at the specified version into `./temp`
-git clone --depth 1 --branch $1 --recurse-submodules https://github.com/BitBoxSwiss/bitbox02-firmware temp
+git clone --depth 1 --branch "$1" --recurse-submodules https://github.com/BitBoxSwiss/bitbox02-firmware temp
 
 cd temp;
 
@@ -49,6 +49,9 @@ docker build --pull --platform linux/amd64 --force-rm --no-cache --iidfile "$ima
 git checkout -- Dockerfile
 
 run_args=(--platform linux/amd64)
+if [[ -t 0 && -t 1 ]]; then
+  run_args+=(-it)
+fi
 # Older releases may need to download dependencies during compilation.
 if [[ -f py/requirements-docker.txt ]]; then
   run_args+=(--network=none)
@@ -59,12 +62,13 @@ fi
 # For firmware versions v4.1.0 and older, you'll need to manually install `python` inside the Docker
 # container, as it is missing in the Dockerfile of that release.
 #
-# The safe.directory config is so that git commands work. even though the repo folder mounted in
+# The safe.directory config is so that git commands work even though the repo folder mounted in
 # Docker is owned by root, which can be different from the owner on the host.
-docker run -it --rm "${run_args[@]}" --volume `pwd`:/bb02 "$(cat "$image_id_file")" bash -c "git config --global --add safe.directory /bb02 && cd /bb02 && $2"
+docker run --rm "${run_args[@]}" --volume "$PWD:/bb02" --workdir /bb02 "$(cat "$image_id_file")" \
+  bash -c "git config --global --add safe.directory /bb02 && $2"
 
-echo "Firmware binaries created at:"
-for binary in "$PWD"/build/bin/firmware*.bin "$PWD"/build-bitbox02*-cmake-*/bin/firmware*.bin; do
+echo "Binaries created at:"
+for binary in "$PWD"/build/bin/firmware*.bin "$PWD"/build-bitbox02*-cmake-*/bin/*.bin; do
   if [[ -f "$binary" ]]; then
     echo "$binary"
   fi

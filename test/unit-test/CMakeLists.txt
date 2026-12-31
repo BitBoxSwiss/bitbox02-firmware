@@ -43,6 +43,8 @@ else()
      "-Wl,--wrap=util_cleanup_32"
      da14531_handler
      "-Wl,--wrap=confirm_create,--wrap=rust_async_usb_is_idle,--wrap=rust_workflow_u2f_is_active"
+     da14531_protocol
+     "-Wl,--wrap=memory_spi_get_active_ble_firmware"
      gestures
      ""
      hww

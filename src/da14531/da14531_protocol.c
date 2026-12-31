@@ -115,6 +115,10 @@ static void _firmware_loader_poll(
     //         util_dbg_hex(buf_in, *buf_in_len));
     // }
 
+    // Loader replies are single bytes. Retaining a batch would prevent all subsequent replies
+    // from matching and eventually fill the UART buffer.
+    const uint16_t len = *buf_in_len;
+    *buf_in_len = 0;
     switch (self->state) {
     case FIRMWARE_LOADER_STATE_IDLE:
         if (ble_fw == NULL) {
@@ -122,11 +126,10 @@ static void _firmware_loader_poll(
                 rust_communication_mode_ble_disable();
                 util_log("da14531: no valid firmware");
             }
-            *buf_in_len = 0;
             break;
         }
 
-        for (uint16_t i = 0; i < *buf_in_len; i++) {
+        for (uint16_t i = 0; i < len; i++) {
             if (buf_in[i] == STX) {
                 util_log("da14531: requested firmware");
                 self->state = FIRMWARE_LOADER_STATE_SEEN_STX;
@@ -135,7 +138,6 @@ static void _firmware_loader_poll(
                 break;
             }
         }
-        *buf_in_len = 0;
         break;
     case FIRMWARE_LOADER_STATE_SEEN_STX: {
         rust_bytequeue_put(out_queue, SOH);
@@ -145,8 +147,13 @@ static void _firmware_loader_poll(
     } break;
 
     case FIRMWARE_LOADER_STATE_SENT_HEADER:
-        if (*buf_in_len == 1) {
-            if (buf_in[0] == ACK) {
+        if (len > 0) {
+            // Repeated boot requests can arrive in the same UART read as the ACK.
+            uint16_t i = 0;
+            while (i < len && buf_in[i] == STX) {
+                i++;
+            }
+            if (i + 1 == len && buf_in[i] == ACK) {
                 util_log("da14513: sending firmware");
                 // Wait until uart tx is ready, and issue a write for the firmware.
                 // Don't use bytequeue as the source is static
@@ -162,11 +169,12 @@ static void _firmware_loader_poll(
             } else {
                 self->state = FIRMWARE_LOADER_STATE_IDLE;
             }
-            *buf_in_len = 0;
         }
         break;
     case FIRMWARE_LOADER_STATE_SENT_FIRMWARE:
-        if (*buf_in_len == 1) {
+        if (len > 1) {
+            self->state = FIRMWARE_LOADER_STATE_IDLE;
+        } else if (len == 1) {
             if (buf_in[0] == ble_fw_checksum) {
                 util_log("da14531: checksum success (%x)", buf_in[0]);
                 rust_bytequeue_put(out_queue, ACK);
@@ -179,7 +187,6 @@ static void _firmware_loader_poll(
             ASSERT(buf_in[0] == ble_fw_checksum);
             free(ble_fw);
             ble_fw = NULL;
-            *buf_in_len = 0;
         }
         break;
     case FIRMWARE_LOADER_STATE_DONE:

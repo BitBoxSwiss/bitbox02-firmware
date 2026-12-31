@@ -12,16 +12,8 @@
 #include <stdint.h>
 #include <string.h>
 
-// This many iterations times the slowdown factor to render the whole animation.
 #define LOCK_ANIMATION_N_FRAMES (38)
-
-// Since BIP39 unlock takes 2048*2 iterations (it is performed twice), and the screen frame rate is
-// 30 (SCREEN_FRAME_RATE, render is called only every 30th iteration), if we want both to finish at
-// the same time, the slowdown factor becomes the following:
-// (1.1f * (2048*2 / ((float)LOCK_ANIMATION_N_FRAMES * (float)SCREEN_FRAME_RATE)))
-// 10% is added so the animation takes a bit longer than the actual unlock.
-// The above value is 3.95, we simply round up to 4.
-#define SLOWDOWN_FACTOR (4)
+#define LOCK_ANIMATION_FPS 30
 
 #define LOCK_ANIMATION_FRAME_WIDTH (28)
 #define LOCK_ANIMATION_FRAME_HEIGHT (25)
@@ -45,9 +37,6 @@ typedef struct {
 #define LOCK_ANIMATION_FRAMES_STOP_TIME \
     ((LOCK_ANIMATION_N_FRAMES - LOCK_ANIMATION_ACTUAL_N_FRAMES) / 3)
 
-/**
- * At frame 4, the animation will pause for a second.
- */
 #define LOCK_ANIMATION_PAUSE_FRAME (2)
 
 static const uint8_t LOCK_ANIMATION[LOCK_ANIMATION_ACTUAL_N_FRAMES][LOCK_ANIMATION_FRAME_SIZE] = {
@@ -164,7 +153,7 @@ static void _render(component_t* component)
         graphics_draw_image(&pos, &dim, &image);
         return;
     }
-    int frame = data->frame / SLOWDOWN_FACTOR;
+    int frame = data->frame * LOCK_ANIMATION_FPS / SCREEN_FRAME_RATE;
 
     if (frame >= LOCK_ANIMATION_N_FRAMES + LOCK_ANIMATION_FRAMES_STOP_TIME) {
         /* End of the animation */

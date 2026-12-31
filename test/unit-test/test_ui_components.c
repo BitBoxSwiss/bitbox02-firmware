@@ -8,14 +8,17 @@
 
 #include <touch/gestures.h>
 #include <ui/components/confirm.h>
+#include <ui/components/confirm_gesture.h>
 #include <ui/components/image.h>
 #include <ui/components/info_centered.h>
 #include <ui/components/keyboard_switch.h>
 #include <ui/components/label.h>
 #include <ui/components/left_arrow.h>
 #include <ui/components/right_arrow.h>
+#include <ui/components/screensaver.h>
 #include <ui/components/status.h>
 #include <ui/fonts/regular_fonts.h>
+#include <ui/screen_process.h>
 #include <ui/ugui/ugui.h>
 #include <ui/ui_util.h>
 
@@ -168,6 +171,52 @@ static void test_ui_components_status(void** state)
     status->f->cleanup(status);
 }
 
+static void test_screensaver_motion(void** state)
+{
+    component_t* saver = screensaver_create();
+    component_t* image = saver->sub_components.sub_components[0];
+    for (int i = 0; i < SCREEN_FRAME_RATE; i++) {
+        int left = image->position.left;
+        int top = image->position.top;
+        saver->f->render(saver);
+        int step = i % 2;
+        assert_int_equal(image->position.left, left + step);
+        assert_true(image->position.top == top + step || image->position.top == top - step);
+    }
+    assert_int_equal(image->position.left + image->dimension.width, 0);
+    saver->f->cleanup(saver);
+}
+
+static void _confirm(void* user_data)
+{
+    unsigned* confirmations = user_data;
+    (*confirmations)++;
+}
+
+static void test_confirm_gesture(void** state)
+{
+    unsigned confirmations = 0;
+    component_t* gesture = confirm_gesture_create(_confirm, &confirmations);
+    event_t tap = {
+        .id = EVENT_CONTINUOUS_TAP,
+        .data = {.source = top_slider, .position = MAX_SLIDER_POS},
+    };
+    gesture->f->on_event(&tap, gesture);
+    for (int i = 0; i < SCREEN_FRAME_RATE; i++) {
+        gesture->f->render(gesture);
+    }
+    tap.data.source = bottom_slider;
+    gesture->f->on_event(&tap, gesture);
+    for (int i = 0; i < SCREEN_FRAME_RATE; i++) {
+        gesture->f->render(gesture);
+    }
+    assert_int_equal(confirmations, 0);
+    gesture->f->render(gesture);
+    gesture->f->render(gesture);
+    assert_int_equal(confirmations, 1);
+    gesture->f->cleanup(gesture);
+}
+
 int main(void)
 {
     const struct CMUnitTest tests[] = {
@@ -178,6 +227,8 @@ int main(void)
         cmocka_unit_test(test_ui_components_info_centered),
         cmocka_unit_test(test_ui_components_keyboard_switch),
         cmocka_unit_test(test_ui_components_status),
+        cmocka_unit_test(test_screensaver_motion),
+        cmocka_unit_test(test_confirm_gesture),
         cmocka_unit_test(test_ui_components_confirm)};
 
     return cmocka_run_group_tests(tests, _setup, NULL);

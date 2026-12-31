@@ -20,8 +20,9 @@ static void _render(component_t* component)
 {
     knight_rider_data_t* data = (knight_rider_data_t*)component->data;
     int x, y;
-    float cos = (float)((512 / 4 + data->screen_count++) % (512 + 1));
-    cos = (float)(cos / 512 * 3.14 * 2 - 3.14);
+    float cos = (float)((1024 / 4 + data->screen_count) % 1024);
+    data->screen_count += 5;
+    cos = (float)(cos / 1024 * 3.14 * 2 - 3.14);
     if (cos > 0) {
         cos = 1.27323954F * cos - 0.405284735F * cos * cos;
     } else {

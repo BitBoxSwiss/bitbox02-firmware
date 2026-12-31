@@ -8,6 +8,8 @@
 #include <string.h>
 #include <cmocka.h>
 
+#include <screen.h>
+#include <ui/frame_clock.h>
 #include <ui/screen_process.h>
 #include <ui/screen_stack.h>
 
@@ -68,9 +70,30 @@ component_t* __wrap_waiting_create(void)
     return &_waiting_component;
 }
 
+static void test_screen_frame_due(void** state)
+{
+    (void)state;
+    uint32_t last = UINT32_MAX;
+    unsigned frames = 0;
+    // 32768 timer interrupts span 33 seconds at COMP0 = 32.
+    for (uint32_t tick = 0; tick < 32768; tick++) {
+        frames += screen_frame_due(&last, tick);
+        assert_false(screen_frame_due(&last, tick));
+    }
+    assert_int_equal(frames, 33 * 60);
+    assert_true(screen_frame_due(&last, 40000));
+    assert_true(screen_frame_due(&last, 40001));
+    assert_false(screen_frame_due(&last, 40002));
+    assert_true(screen_frame_due(&last, UINT32_MAX));
+    assert_true(screen_frame_due(&last, 0));
+    assert_false(screen_frame_due(&last, 16));
+    assert_true(screen_frame_due(&last, 17));
+}
+
 static void test_screen_process_frame_hold(void** state)
 {
     (void)state;
+    const uint32_t before = screen_completed_frames();
 
     // Popped components must still be cleaned while the framebuffer is held.
     component_state_t popped_state = {.free_on_cleanup = true};
@@ -80,6 +103,7 @@ static void test_screen_process_frame_hold(void** state)
     screen_process(true);
     assert_int_equal(popped_state.cleanups, 1);
     assert_int_equal(_waiting_creates, 0);
+    assert_int_equal(screen_completed_frames(), before);
 
     // An explicit component takes precedence over the framebuffer hold.
     component_state_t stacked_state = {.free_on_cleanup = true};
@@ -87,11 +111,13 @@ static void test_screen_process_frame_hold(void** state)
     ui_screen_stack_push(stacked);
     screen_process(true);
     screen_process(true);
-    assert_true(stacked_state.renders > 0);
+    assert_int_equal(stacked_state.renders, 2);
+    assert_int_equal(screen_completed_frames(), before + 2);
     assert_int_equal(_waiting_creates, 0);
     ui_screen_stack_pop();
     screen_process(true);
     assert_int_equal(stacked_state.cleanups, 1);
+    assert_int_equal(screen_completed_frames(), before + 2);
 
     // The screensaver also takes precedence over the framebuffer hold.
     component_state_t screensaver_state = {0};
@@ -116,6 +142,7 @@ static void test_screen_process_frame_hold(void** state)
 int main(void)
 {
     const struct CMUnitTest tests[] = {
+        cmocka_unit_test(test_screen_frame_due),
         cmocka_unit_test(test_screen_process_frame_hold),
     };
 

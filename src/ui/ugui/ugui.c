@@ -52,7 +52,6 @@
 #include <stdbool.h>
 #include <string.h>
 #include <hardfault.h>
-#include <ui/oled/oled.h>
 #include <util.h>
 #include <utils_assert.h>
 #include "ugui.h"
@@ -61,14 +60,12 @@
 static UG_GUI *gui = NULL;
 
 typedef struct {
-    bool active;
-    UG_S16 x;
-    UG_S16 y;
-    UG_S16 width;
-    UG_S16 height;
-} ug_rotation_t;
+    void (*pset)(UG_S16, UG_S16, UG_COLOR);
+    UG_S32 offset_x;
+    UG_S32 offset_y;
+} ug_draw_state_t;
 
-static ug_rotation_t rotation = {0};
+static ug_draw_state_t draw;
 
 static void _copy_slice(char* out, size_t out_len, const char* start, size_t len)
 {
@@ -77,15 +74,9 @@ static void _copy_slice(char* out, size_t out_len, const char* start, size_t len
     }
 }
 
-static void _UG_PSet(UG_S16 x, UG_S16 y, UG_COLOR c)
+static void _UG_PSetRotated(UG_S16 x, UG_S16 y, UG_COLOR c)
 {
-    ASSERT(gui != NULL);
-
-    if (rotation.active) {
-        x = rotation.x + rotation.width - 1 - (x - rotation.x);
-        y = rotation.y + rotation.height - 1 - (y - rotation.y);
-    }
-    gui->pset(x, y, c);
+    gui->pset(draw.offset_x - x, draw.offset_y - y, c);
 }
 
 static bool _UG_IsUtf8Continuation(uint8_t byte)
@@ -159,20 +150,10 @@ bool UG_GetCharWidth(const UG_FONT* font, uint32_t codepoint, UG_U16* width)
     return true;
 }
 
-static bool _UG_GlyphPixelSet(
-    const uint8_t* bitmap,
-    const lv_font_glyph_dsc_t* glyph_dsc,
-    UG_U16 x,
-    UG_U16 y)
-{
-    uint32_t bit_index = (uint32_t)y * glyph_dsc->box_w + x;
-    return ((bitmap[bit_index / 8] >> (7 - (bit_index % 8))) & 0x01) != 0;
-}
-
 // line_height must come from the selected font, even when the glyph uses a fallback font.
 static void _UG_DrawGlyph(
     lv_font_glyph_dsc_t* glyph_dsc, UG_S32 line_height,
-    UG_S16 x, UG_S16 y, UG_COLOR fc, UG_COLOR bc)
+    UG_S16 x, UG_S16 y, UG_COLOR fc)
 {
     const lv_font_t* resolved_font = glyph_dsc->resolved_font;
     if (resolved_font == NULL || glyph_dsc->format != LV_FONT_GLYPH_FORMAT_A1 ||
@@ -184,75 +165,30 @@ static void _UG_DrawGlyph(
         return;
     }
 
-    const uint8_t* bitmap = NULL;
-    if (glyph_dsc->box_w != 0 && glyph_dsc->box_h != 0 &&
-        resolved_font->get_glyph_bitmap != NULL) {
-        bitmap = (const uint8_t*)resolved_font->get_glyph_bitmap(glyph_dsc, NULL);
-    }
-    UG_S16 glyph_y =
-        line_height - resolved_font->base_line - glyph_dsc->box_h - glyph_dsc->ofs_y;
-    if (bitmap != NULL && glyph_dsc->ofs_x >= 0 && glyph_y >= 0 &&
-        glyph_dsc->ofs_x + glyph_dsc->box_w <= glyph_dsc->adv_w &&
-        glyph_y + glyph_dsc->box_h <= line_height) {
-        const int advance = glyph_dsc->adv_w;
-        const int left = glyph_dsc->ofs_x;
-        const int right = left + glyph_dsc->box_w;
-        const int bottom = glyph_y + glyph_dsc->box_h;
-        int row = 0;
-        for (; row < glyph_y; row++) {
-            for (int col = 0; col < advance; col++) {
-                _UG_PSet(x + col, y + row, bc);
-            }
-        }
-        unsigned bits = 0;
-        unsigned mask = 0;
-        for (; row < bottom; row++) {
-            int col = 0;
-            for (; col < left; col++) {
-                _UG_PSet(x + col, y + row, bc);
-            }
-            for (; col < right; col++) {
-                if (mask == 0) {
-                    bits = *bitmap++;
-                    mask = 0x80;
-                }
-                _UG_PSet(x + col, y + row, bits & mask ? fc : bc);
-                mask >>= 1;
-            }
-            for (; col < advance; col++) {
-                _UG_PSet(x + col, y + row, bc);
-            }
-        }
-        for (; row < line_height; row++) {
-            for (int col = 0; col < advance; col++) {
-                _UG_PSet(x + col, y + row, bc);
-            }
-        }
+    if (glyph_dsc->box_w == 0 || glyph_dsc->box_h == 0 ||
+        resolved_font->get_glyph_bitmap == NULL) {
         return;
     }
-
-    for (UG_S16 row = 0; row < line_height; row++) {
-        for (UG_U16 col = 0; col < glyph_dsc->adv_w; col++) {
-            _UG_PSet(x + col, y + row, bc);
-        }
-    }
+    const uint8_t* bitmap = resolved_font->get_glyph_bitmap(glyph_dsc, NULL);
     if (bitmap == NULL) {
         return;
     }
 
+    const int left = x + glyph_dsc->ofs_x;
+    const int top = y + line_height - resolved_font->base_line - glyph_dsc->box_h - glyph_dsc->ofs_y;
+    void (*pset)(UG_S16, UG_S16, UG_COLOR) = draw.pset;
+    uint32_t bit = 0;
     for (UG_U16 row = 0; row < glyph_dsc->box_h; row++) {
-        for (UG_U16 col = 0; col < glyph_dsc->box_w; col++) {
-            UG_S16 xo = x + glyph_dsc->ofs_x + col;
-            UG_S16 yo = y + glyph_y + row;
-            if (_UG_GlyphPixelSet(bitmap, glyph_dsc, col, row)) {
-                _UG_PSet(xo, yo, fc);
+        for (UG_U16 col = 0; col < glyph_dsc->box_w; col++, bit++) {
+            if (bitmap[bit / 8] & (0x80u >> (bit % 8))) {
+                pset(left + col, top + row, fc);
             }
         }
     }
 }
 
 static void _UG_PutString( UG_S16 x, UG_S16 y, UG_S16 *xout, UG_S16 *yout, const char *str,
-                    int autobreak, int calconly )
+                    int autobreak, bool measure_only )
 {
     ASSERT(gui != NULL);
 
@@ -291,9 +227,8 @@ static void _UG_PutString( UG_S16 x, UG_S16 y, UG_S16 *xout, UG_S16 *yout, const
             yp += gui->font->line_height + gui->char_v_space;
         }
 
-        if (!calconly) {
-            _UG_DrawGlyph(
-                &glyph, gui->font->line_height, xp, yp, gui->fore_color, gui->back_color);
+        if (!measure_only) {
+            _UG_DrawGlyph(&glyph, gui->font->line_height, xp, yp, gui->fore_color);
         }
 
         xp += cw + gui->char_h_space;
@@ -323,8 +258,7 @@ UG_S16 UG_Init( UG_GUI *g, void (*p)(UG_S16, UG_S16, UG_COLOR),
     g->char_h_space = 1;
     g->char_v_space = 1;
     g->fore_color = C_WHITE;
-    g->back_color = C_BLACK;
-    rotation.active = false;
+    draw = (ug_draw_state_t){.pset = p};
 
     gui = g;
     return 1;
@@ -364,7 +298,7 @@ void UG_FillFrame( UG_S16 x1, UG_S16 y1, UG_S16 x2, UG_S16 y2, UG_COLOR c )
 
     for ( m = y1; m <= y2; m++ ) {
         for ( n = x1; n <= x2; n++ ) {
-            _UG_PSet(n, m, c);
+            draw.pset(n, m, c);
         }
     }
 }
@@ -458,7 +392,7 @@ void UG_DrawPixel( UG_S16 x0, UG_S16 y0, UG_COLOR c )
 {
     ASSERT(gui != NULL);
 
-    _UG_PSet(x0, y0, c);
+    draw.pset(x0, y0, c);
 }
 
 void UG_DrawCircle( UG_S16 x0, UG_S16 y0, UG_S16 r, UG_COLOR c )
@@ -484,14 +418,14 @@ void UG_DrawCircle( UG_S16 x0, UG_S16 y0, UG_S16 r, UG_COLOR c )
     y = 0;
 
     while ( x >= y ) {
-        _UG_PSet(x0 - x, y0 + y, c);
-        _UG_PSet(x0 - x, y0 - y, c);
-        _UG_PSet(x0 + x, y0 + y, c);
-        _UG_PSet(x0 + x, y0 - y, c);
-        _UG_PSet(x0 - y, y0 + x, c);
-        _UG_PSet(x0 - y, y0 - x, c);
-        _UG_PSet(x0 + y, y0 + x, c);
-        _UG_PSet(x0 + y, y0 - x, c);
+        draw.pset(x0 - x, y0 + y, c);
+        draw.pset(x0 - x, y0 - y, c);
+        draw.pset(x0 + x, y0 + y, c);
+        draw.pset(x0 + x, y0 - y, c);
+        draw.pset(x0 - y, y0 + x, c);
+        draw.pset(x0 - y, y0 - x, c);
+        draw.pset(x0 + y, y0 + x, c);
+        draw.pset(x0 + y, y0 - x, c);
 
         y++;
         e += yd;
@@ -567,34 +501,34 @@ void UG_DrawArc( UG_S16 x0, UG_S16 y0, UG_S16 r, UG_U8 s, UG_COLOR c )
     while ( x >= y ) {
         // Q1
         if ( s & 0x01 ) {
-            _UG_PSet(x0 + x, y0 - y, c);
+            draw.pset(x0 + x, y0 - y, c);
         }
         if ( s & 0x02 ) {
-            _UG_PSet(x0 + y, y0 - x, c);
+            draw.pset(x0 + y, y0 - x, c);
         }
 
         // Q2
         if ( s & 0x04 ) {
-            _UG_PSet(x0 - y, y0 - x, c);
+            draw.pset(x0 - y, y0 - x, c);
         }
         if ( s & 0x08 ) {
-            _UG_PSet(x0 - x, y0 - y, c);
+            draw.pset(x0 - x, y0 - y, c);
         }
 
         // Q3
         if ( s & 0x10 ) {
-            _UG_PSet(x0 - x, y0 + y, c);
+            draw.pset(x0 - x, y0 + y, c);
         }
         if ( s & 0x20 ) {
-            _UG_PSet(x0 - y, y0 + x, c);
+            draw.pset(x0 - y, y0 + x, c);
         }
 
         // Q4
         if ( s & 0x40 ) {
-            _UG_PSet(x0 + y, y0 + x, c);
+            draw.pset(x0 + y, y0 + x, c);
         }
         if ( s & 0x80 ) {
-            _UG_PSet(x0 + x, y0 + y, c);
+            draw.pset(x0 + x, y0 + y, c);
         }
 
         y++;
@@ -625,7 +559,7 @@ void UG_DrawLine( UG_S16 x1, UG_S16 y1, UG_S16 x2, UG_S16 y2, UG_COLOR c )
     drawx = x1;
     drawy = y1;
 
-    _UG_PSet(drawx, drawy, c);
+    draw.pset(drawx, drawy, c);
 
     if ( dxabs >= dyabs ) {
         for ( n = 0; n < dxabs; n++ ) {
@@ -635,7 +569,7 @@ void UG_DrawLine( UG_S16 x1, UG_S16 y1, UG_S16 x2, UG_S16 y2, UG_COLOR c )
                 drawy += sgndy;
             }
             drawx += sgndx;
-            _UG_PSet(drawx, drawy, c);
+            draw.pset(drawx, drawy, c);
         }
     } else {
         for ( n = 0; n < dyabs; n++ ) {
@@ -645,14 +579,14 @@ void UG_DrawLine( UG_S16 x1, UG_S16 y1, UG_S16 x2, UG_S16 y2, UG_COLOR c )
                 drawx += sgndx;
             }
             drawy += sgndy;
-            _UG_PSet(drawx, drawy, c);
+            draw.pset(drawx, drawy, c);
         }
     }
 }
 
 void UG_MeasureString(UG_S16 *xout, UG_S16 *yout, const char *str)
 {
-    _UG_PutString(0, 0, xout, yout, str, 1, 1);
+    _UG_PutString(0, 0, xout, yout, str, 1, true);
 }
 
 /**
@@ -661,7 +595,7 @@ void UG_MeasureString(UG_S16 *xout, UG_S16 *yout, const char *str)
  */
 void UG_MeasureStringNoBreak(UG_S16 *xout, UG_S16 *yout, const char *str)
 {
-    _UG_PutString(0, 0, xout, yout, str, 0, 1);
+    _UG_PutString(0, 0, xout, yout, str, 0, true);
 }
 
 /**
@@ -685,7 +619,7 @@ void UG_MeasureStringCentered(UG_S16 *xout, UG_S16 *yout, const char *str)
     for (c = str; *c != '\0'; c++) {
         if (*c == '\n') {
             _copy_slice(line, sizeof(line), start, (size_t)(c - start));
-            _UG_PutString(0, 0, &calc_width_line, &calc_height_line, line, 0, 1);
+            _UG_PutString(0, 0, &calc_width_line, &calc_height_line, line, 0, true);
             *yout += calc_height_line;
             *yout += gui->char_v_space;
             *xout = MAX(*xout, calc_width_line);
@@ -693,7 +627,7 @@ void UG_MeasureStringCentered(UG_S16 *xout, UG_S16 *yout, const char *str)
         }
     }
     _copy_slice(line, sizeof(line), start, (size_t)(c - start));
-    _UG_PutString(0, 0, &calc_width_line, &calc_height_line, line, 0, 1);
+    _UG_PutString(0, 0, &calc_width_line, &calc_height_line, line, 0, true);
     *yout += calc_height_line;
     *yout += gui->char_v_space;
     *xout = MAX(*xout, calc_width_line);
@@ -815,26 +749,24 @@ void UG_RenderRotated180(
         return;
     }
 
-    const ug_rotation_t previous_rotation = rotation;
-    rotation = (ug_rotation_t){
-        .active = true,
-        .x = x,
-        .y = y,
-        .width = width,
-        .height = height,
+    const ug_draw_state_t previous = draw;
+    draw = (ug_draw_state_t){
+        .pset = _UG_PSetRotated,
+        .offset_x = 2 * x + width - 1,
+        .offset_y = 2 * y + height - 1,
     };
     render(ctx);
-    rotation = previous_rotation;
+    draw = previous;
 }
 
 void UG_PutString( UG_S16 x, UG_S16 y, const char *str)
 {
-    _UG_PutString(x, y, NULL, NULL, str, 1, 0);
+    _UG_PutString(x, y, NULL, NULL, str, 1, false);
 }
 
 void UG_PutStringNoBreak( UG_S16 x, UG_S16 y, const char *str)
 {
-    _UG_PutString(x, y, NULL, NULL, str, 0, 0);
+    _UG_PutString(x, y, NULL, NULL, str, 0, false);
 }
 
 /**
@@ -865,7 +797,7 @@ void UG_PutStringCentered( UG_S16 x, UG_S16 y, UG_S16 width, UG_S16 height, cons
     }
 
     // calculate the height of each line
-    _UG_PutString(0, 0, NULL, &calc_height, "W", 0, 1);
+    _UG_PutString(0, 0, NULL, &calc_height, "W", 0, true);
     y = y + (height - ((calc_height + gui->char_v_space) * num_lines)) / 2;
     char line[UG_MAX_LINE_COLS];
     const char* start = str;
@@ -877,9 +809,9 @@ void UG_PutStringCentered( UG_S16 x, UG_S16 y, UG_S16 width, UG_S16 height, cons
         }
         _copy_slice(line, sizeof(line), start, (size_t)(c - start));
         UG_S16 current_y = y + (i * (calc_height + gui->char_v_space));
-        _UG_PutString(0, 0, &calc_width, NULL, line, 0, 1);
+        _UG_PutString(0, 0, &calc_width, NULL, line, 0, true);
         UG_S16 pos_x = x + (width - calc_width) / 2;
-        _UG_PutString(pos_x, current_y, NULL, NULL, line, 0, 0);
+        _UG_PutString(pos_x, current_y, NULL, NULL, line, 0, false);
         start = *c == '\n' ? c + 1 : c;
     }
 }
@@ -892,17 +824,17 @@ void UG_PutStringNoBreakCenter( UG_S16 x, UG_S16 y, UG_S16 width, const char *st
     if (x == 0 && width == 0) {
         width = gui->x_dim - 1;
     }
-    _UG_PutString(x, y, &calc_width, NULL, str, 0, 1);
-    _UG_PutString(x + (width - calc_width) / 2, y, NULL, NULL, str, 0, 0);
+    _UG_PutString(x, y, &calc_width, NULL, str, 0, true);
+    _UG_PutString(x + (width - calc_width) / 2, y, NULL, NULL, str, 0, false);
 }
 
-void UG_PutChar( char chr, UG_S16 x, UG_S16 y, UG_COLOR fc, UG_COLOR bc )
+void UG_PutChar( char chr, UG_S16 x, UG_S16 y, UG_COLOR fc )
 {
     ASSERT(gui != NULL);
 
     lv_font_glyph_dsc_t glyph;
     if (_UG_GetGlyph(gui->font, (UG_U8)chr, &glyph)) {
-        _UG_DrawGlyph(&glyph, gui->font->line_height, x, y, fc, bc);
+        _UG_DrawGlyph(&glyph, gui->font->line_height, x, y, fc);
     }
 }
 
@@ -911,13 +843,6 @@ void UG_SetForecolor( UG_COLOR c )
     ASSERT(gui != NULL);
 
     gui->fore_color = c;
-}
-
-void UG_SetBackcolor( UG_COLOR c )
-{
-    ASSERT(gui != NULL);
-
-    gui->back_color = c;
 }
 
 UG_S16 UG_GetXDim( void )
@@ -946,16 +871,4 @@ void UG_FontSetVSpace( UG_U16 s )
     ASSERT(gui != NULL);
 
     gui->char_v_space = s;
-}
-
-void UG_SendBuffer(void) {
-#ifndef TESTING
-    oled_send_buffer();
-#endif
-}
-
-void UG_ClearBuffer(void) {
-#ifndef TESTING
-    oled_clear_buffer();
-#endif
 }

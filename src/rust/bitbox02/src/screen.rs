@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 use crate::ui::ugui::UG_COLOR;
-pub use bitbox02_sys::{SCREEN_HEIGHT, SCREEN_WIDTH};
+pub use bitbox02_sys::{SCREEN_FRAME_RATE, SCREEN_HEIGHT, SCREEN_WIDTH};
 use util::cell::SyncCell;
 
 type PixelFn = fn(i16, i16, UG_COLOR);

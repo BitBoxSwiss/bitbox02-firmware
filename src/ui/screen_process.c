@@ -3,13 +3,14 @@
 #include "screen_process.h"
 #include "screen_stack.h"
 #include <hardfault.h>
+#include <screen.h>
 #include <touch/gestures.h>
 #include <ui/components/waiting.h>
-#include <ui/screen_process.h>
 #include <ui/screen_saver.h>
-#include <ui/ugui/ugui.h>
-
-static uint8_t screen_frame_cnt = 0;
+#ifndef TESTING
+    #include "frame_clock.h"
+    #include <driver_init.h>
+#endif
 
 void ui_screen_render_component(component_t* component)
 {
@@ -17,7 +18,6 @@ void ui_screen_render_component(component_t* component)
     component->position.left = 0;
     component->position.top = 0;
     component->f->render(component);
-    UG_SendBuffer();
 }
 
 static component_t* _get_waiting_screen(void)
@@ -56,15 +56,6 @@ component_t* screen_process_get_top_component(void)
     return result;
 }
 
-static void _screen_draw(component_t* component)
-{
-    if (screen_frame_cnt == SCREEN_FRAME_RATE) {
-        screen_frame_cnt = 0;
-        ui_screen_render_component(component);
-    }
-    screen_frame_cnt++;
-}
-
 #ifndef TESTING
 /**
  * Detects if the screen component being displayed has changed
@@ -86,7 +77,17 @@ static bool _screen_has_changed(const component_t* current_component)
 
 void screen_process(bool hold_last_frame)
 {
-    screen_saver_process();
+#ifdef TESTING
+    // The simulator calls screen_process once per frame.
+    bool draw = true;
+#else
+    static uint32_t last_frame = UINT32_MAX;
+    const volatile struct timer_descriptor* timer = &TIMER_0;
+    bool draw = screen_frame_due(&last_frame, timer->time);
+#endif
+    if (draw) {
+        screen_saver_process();
+    }
 
     if (hold_last_frame && screen_saver_get() == NULL && ui_screen_stack_top() == NULL) {
 #ifndef TESTING
@@ -99,7 +100,10 @@ void screen_process(bool hold_last_frame)
     }
 
     component_t* component = screen_process_get_top_component();
-    _screen_draw(component);
+    if (draw) {
+        ui_screen_render_component(component);
+        (void)screen_present();
+    }
 
 #ifndef TESTING
     /*

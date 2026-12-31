@@ -35,6 +35,9 @@ void platform_init(void)
     // these two functions are noops if "rtt" feature isn't enabled in rust
     util_log_init();
     util_log(PREFIX ": platform_init");
+    util_log(
+        PREFIX ": OLED %s",
+        memory_get_screen_type() == MEMORY_SCREEN_TYPE_SSD1312 ? "SSD1312" : "SH1107");
 #if !defined(BOOTLOADER)
     sd_mmc_start();
 #endif

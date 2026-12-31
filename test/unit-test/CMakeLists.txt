@@ -43,6 +43,8 @@ else()
      "-Wl,--wrap=util_cleanup_32"
      da14531_handler
      "-Wl,--wrap=confirm_create,--wrap=rust_async_usb_is_idle,--wrap=rust_workflow_u2f_is_active"
+     da14531_protocol
+     "-Wl,--wrap=memory_spi_get_active_ble_firmware"
      gestures
      ""
      hww
@@ -51,6 +53,8 @@ else()
      "-Wl,--wrap=rust_async_usb_is_idle,--wrap=rust_workflow_u2f_is_active,--wrap=rust_workflow_unlock_poll,--wrap=memory_is_initialized,--wrap=u2f_app_confirm_retry,--wrap=rust_keystore_get_u2f_seed,--wrap=rust_p256_sign"
      random
      "-Wl,--wrap=rand,--wrap=rust_sha256"
+     oled
+     "-Wl,--wrap=memory_get_screen_type"
      screen_process
      "-Wl,--wrap=screen_saver_get,--wrap=screen_saver_process,--wrap=waiting_create"
      sbrk
@@ -118,6 +122,21 @@ else()
     target_include_directories(${EXE} PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}
     )
+    if(TEST_NAME STREQUAL "oled")
+      target_sources(${EXE} PRIVATE
+          ${CMAKE_SOURCE_DIR}/src/ui/oled/oled.c
+          ${CMAKE_SOURCE_DIR}/src/ui/oled/oled_spi.c
+          ${CMAKE_SOURCE_DIR}/src/ui/oled/sh1107.c
+          ${CMAKE_SOURCE_DIR}/src/ui/oled/ssd1312.c
+      )
+      target_include_directories(${EXE} BEFORE PRIVATE
+          ${CMAKE_CURRENT_SOURCE_DIR}/fakes/oled
+          ${CMAKE_SOURCE_DIR}/external/asf4-drivers/Config
+      )
+    endif()
+    if(TEST_NAME STREQUAL "screen_process")
+      target_include_directories(${EXE} PRIVATE ${CMAKE_SOURCE_DIR}/external/asf4-drivers/Config)
+    endif()
     if(TEST_NAME STREQUAL "atecc")
       target_compile_options(${EXE} PRIVATE -ffunction-sections -fdata-sections)
       target_include_directories(${EXE} PRIVATE

@@ -102,14 +102,22 @@ static void _draw_pixel(void* ctx)
     UG_DrawPixel(12, 24, C_WHITE);
 }
 
+static void _draw_nested_rotation(void* ctx)
+{
+    UG_RenderRotated180(0, 0, 128, 64, _draw_pixel, ctx);
+    assert_int_equal(last_x, 115);
+    assert_int_equal(last_y, 39);
+    _draw_pixel(ctx);
+}
+
 static void _test_ugui_render_rotated_180(void** state)
 {
     (void)state; /* unused */
     UG_Init(&gui, _set_pixel, &font_regular_11, 128, 64);
 
     _reset_pixel_capture();
-    UG_RenderRotated180(10, 20, 30, 10, _draw_pixel, NULL);
-    assert_int_equal(pixels_set, 1);
+    UG_RenderRotated180(10, 20, 30, 10, _draw_nested_rotation, NULL);
+    assert_int_equal(pixels_set, 2);
     assert_int_equal(last_x, 37);
     assert_int_equal(last_y, 25);
     assert_int_equal(last_color, C_WHITE);
@@ -253,10 +261,8 @@ static void _test_ugui_lvgl_font(void** state)
     assert_int_equal(height, font_regular_9.line_height);
 
     set_pixel_count = 0;
-    black_pixel_count = 0;
     UG_PutString(0, 0, " ");
-    assert_true(set_pixel_count >= (size_t)font_regular_9.line_height);
-    assert_int_equal(set_pixel_count, black_pixel_count);
+    assert_int_equal(set_pixel_count, 0);
 }
 
 static void _test_ugui_lvgl_font_fallback(void** state)
@@ -273,12 +279,14 @@ static void _test_ugui_lvgl_font_fallback(void** state)
     set_pixel_count = 0;
     black_pixel_count = 0;
     UG_PutString(0, 0, " ");
-    assert_true(set_pixel_count > black_pixel_count);
+    assert_true(set_pixel_count > 0);
+    assert_int_equal(black_pixel_count, 0);
 
     set_pixel_count = 0;
     black_pixel_count = 0;
     UG_PutString(0, 0, "A");
-    assert_true(set_pixel_count > black_pixel_count);
+    assert_true(set_pixel_count > 0);
+    assert_int_equal(black_pixel_count, 0);
 }
 
 static void _test_ugui_fonts_use_supported_subset(void** state)
@@ -321,6 +329,28 @@ static void _set_glyph_pixel(UG_S16 x, UG_S16 y, UG_COLOR color)
     _glyph_pixels[y][x] = color == C_WHITE;
 }
 
+static void _test_ugui_put_string_no_break_transparent(void** state)
+{
+    (void)state;
+    UG_Init(&gui, _set_glyph_pixel, &font_regular_9, 32, 32);
+    const char* text = "A g";
+    memset(_glyph_pixels, 0, sizeof(_glyph_pixels));
+    UG_PutString(2, 3, text);
+    uint8_t expected[32][32];
+    memcpy(expected, _glyph_pixels, sizeof(expected));
+
+    for (int inverted = 0; inverted < 2; inverted++) {
+        UG_SetForecolor(inverted ? C_BLACK : C_WHITE);
+        memset(_glyph_pixels, 0x55, sizeof(_glyph_pixels));
+        UG_PutStringNoBreak(2, 3, text);
+        for (int y = 0; y < 32; y++) {
+            for (int x = 0; x < 32; x++) {
+                assert_int_equal(_glyph_pixels[y][x], expected[y][x] ? !inverted : 0x55);
+            }
+        }
+    }
+}
+
 static void _test_ugui_tab_as_space(void** state)
 {
     (void)state;
@@ -343,7 +373,7 @@ static void _test_ugui_tab_as_space(void** state)
 
         uint8_t expected[32][32];
         memset(_glyph_pixels, 0x55, sizeof(_glyph_pixels));
-        UG_PutChar(' ', 8, 8, C_WHITE, C_BLACK);
+        UG_PutChar(' ', 8, 8, C_WHITE);
         memcpy(expected, _glyph_pixels, sizeof(expected));
 
         memset(_glyph_pixels, 0x55, sizeof(_glyph_pixels));
@@ -351,7 +381,7 @@ static void _test_ugui_tab_as_space(void** state)
         assert_memory_equal(_glyph_pixels, expected, sizeof(expected));
 
         memset(_glyph_pixels, 0x55, sizeof(_glyph_pixels));
-        UG_PutChar('\t', 8, 8, C_WHITE, C_BLACK);
+        UG_PutChar('\t', 8, 8, C_WHITE);
         assert_memory_equal(_glyph_pixels, expected, sizeof(expected));
     }
 }
@@ -385,7 +415,7 @@ static void _test_ugui_ascii_font_pixels_and_metrics(void** state)
         uint32_t hash = 2166136261u;
         for (uint8_t codepoint = 32; codepoint <= 126; codepoint++) {
             memset(_glyph_pixels, 0, sizeof(_glyph_pixels));
-            UG_PutChar((char)codepoint, 8, 8, C_WHITE, C_BLACK);
+            UG_PutChar((char)codepoint, 8, 8, C_WHITE);
             const char text[] = {(char)codepoint, '\0'};
             UG_S16 width = 0;
             UG_S16 height = 0;
@@ -460,7 +490,6 @@ static void _test_ugui_packed_glyph_rows(void** state)
             for (int rotated = 0; rotated < 2; rotated++) {
                 UG_Init(&gui, _set_glyph_pixel, &font, 32, 32);
                 UG_SetForecolor(inverted ? C_BLACK : C_WHITE);
-                UG_SetBackcolor(inverted ? C_WHITE : C_BLACK);
                 memset(_glyph_pixels, 0x55, sizeof(_glyph_pixels));
                 if (rotated) {
                     UG_RenderRotated180(0, 0, 32, 32, _draw_test_glyph, NULL);
@@ -470,12 +499,9 @@ static void _test_ugui_packed_glyph_rows(void** state)
                 for (int y = 0; y < 32; y++) {
                     for (int x = 0; x < 32; x++) {
                         uint8_t expected = 0x55;
-                        if (x >= 2 && x < width + 4 && y >= 3 && y < 8) {
-                            expected = inverted;
-                            if (x >= 3 && x < width + 3 && y >= 4 && y < 7 &&
-                                cases[i].rows[y - 4][x - 3] == '#') {
-                                expected = !inverted;
-                            }
+                        if (x >= 3 && x < width + 3 && y >= 4 && y < 7 &&
+                            cases[i].rows[y - 4][x - 3] == '#') {
+                            expected = !inverted;
                         }
                         assert_int_equal(
                             _glyph_pixels[rotated ? 31 - y : y][rotated ? 31 - x : x], expected);
@@ -517,7 +543,6 @@ static void _test_ugui_overhanging_glyph(void** state)
     for (int background = 0; background < 2; background++) {
         uint8_t expected[32][32];
         memset(expected, background, sizeof(expected));
-        expected[3][2] = expected[3][3] = expected[4][2] = expected[4][3] = 0;
         expected[2][1] = expected[2][3] = expected[3][2] = expected[4][1] = expected[4][3] = 1;
         memset(_glyph_pixels, background, sizeof(_glyph_pixels));
         _draw_test_glyph(NULL);
@@ -594,6 +619,7 @@ int main(void)
         cmocka_unit_test(_test_ugui_word_wrap_invalid_utf8),
         cmocka_unit_test(_test_ugui_lvgl_font),
         cmocka_unit_test(_test_ugui_lvgl_font_fallback),
+        cmocka_unit_test(_test_ugui_put_string_no_break_transparent),
         cmocka_unit_test(_test_ugui_tab_as_space),
         cmocka_unit_test(_test_ugui_fonts_use_supported_subset),
         cmocka_unit_test(_test_ugui_fonts_exclude_ambiguous_characters),

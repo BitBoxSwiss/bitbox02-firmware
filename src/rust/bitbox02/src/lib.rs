@@ -67,8 +67,8 @@ pub fn screen_clear() {
     unsafe { bitbox02_sys::screen_clear() }
 }
 
-pub fn ug_send_buffer() {
-    unsafe { bitbox02_sys::UG_SendBuffer() }
+pub fn screen_present_blocking() {
+    unsafe { bitbox02_sys::screen_present_blocking() }
 }
 
 pub fn ug_font_select_9x9() {

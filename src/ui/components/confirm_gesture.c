@@ -9,6 +9,7 @@
 #include <platform/platform_config.h>
 #include <screen.h>
 #include <touch/gestures.h>
+#include <ui/screen_process.h>
 #include <ui/ui_util.h>
 #include <util.h>
 
@@ -16,7 +17,8 @@
 #include <stdint.h>
 #include <string.h>
 
-#define SCALE 6 // Divide active_count by scale to slow down motion
+#define SCALE SCREEN_FRAME_RATE
+#define STEP 25 // Pixels per second
 
 typedef struct {
     bool active_top; // Marker is 'active', i.e., touched
@@ -46,18 +48,19 @@ static void _render(component_t* component)
 
     // Update active_count
     if (data->active_top && data->active_bottom) {
-        data->active_count++;
+        data->active_count += STEP;
     } else {
-        data->active_count = MAX(SCALE - 1, data->active_count - SCALE);
+        data->active_count = MAX(SCALE - 1, data->active_count - 6 * STEP);
     }
 
     // Update bottom arrow slidein
     if (data->active_top) {
         if (data->bottom_arrow_slidein < arrow_height * SCALE) {
-            data->bottom_arrow_slidein++;
+            data->bottom_arrow_slidein =
+                MIN(arrow_height * SCALE, data->bottom_arrow_slidein + STEP);
         }
     } else if (data->bottom_arrow_slidein > 0) {
-        data->bottom_arrow_slidein--;
+        data->bottom_arrow_slidein = MAX(0, data->bottom_arrow_slidein - STEP);
     }
 
     // Draw the top arrow

@@ -9,6 +9,7 @@
 #include <compiler.h>
 #include <hal_sleep.h>
 #include <stdint.h>
+#include <ui/oled/oled_spi.h>
 #include <utils.h>
 
 #define PIN_HIGH 1
@@ -74,40 +75,6 @@ static void _timer_peripheral_init(void)
     hri_mclk_set_APBAMASK_RTC_bit(MCLK);
     timer_init(&TIMER_0, RTC, _rtc_get_timer());
     timer_start(&TIMER_0);
-}
-
-/**
- * Set pins for SPI peripheral
- */
-static void _spi_set_pins(void)
-{
-    // CLK
-    gpio_set_pin_direction(PIN_SPI_CLK, GPIO_DIRECTION_OUT);
-    gpio_set_pin_level(PIN_SPI_CLK, PIN_LOW);
-    gpio_set_pin_function(PIN_SPI_CLK, PINMUX_PA16D_SERCOM3_PAD1);
-    // MOSI
-    gpio_set_pin_direction(PIN_SPI_MOSI, GPIO_DIRECTION_OUT);
-    gpio_set_pin_level(PIN_SPI_MOSI, PIN_LOW);
-    gpio_set_pin_function(PIN_SPI_MOSI, PINMUX_PA17D_SERCOM3_PAD0);
-    // MISO
-    gpio_set_pin_direction(PIN_SPI_MISO, GPIO_DIRECTION_IN);
-    gpio_set_pin_pull_mode(PIN_SPI_MISO, GPIO_PULL_OFF);
-    gpio_set_pin_function(PIN_SPI_MISO, PINMUX_PA18D_SERCOM3_PAD2);
-}
-
-/**
- * Initialize SPI peripheral
- */
-static void _spi_init(void)
-{
-    hri_gclk_write_PCHCTRL_reg(
-        GCLK, SERCOM3_GCLK_ID_CORE, CONF_GCLK_SERCOM3_CORE_SRC | (1 << GCLK_PCHCTRL_CHEN_Pos));
-    hri_gclk_write_PCHCTRL_reg(
-        GCLK, SERCOM3_GCLK_ID_SLOW, CONF_GCLK_SERCOM3_SLOW_SRC | (1 << GCLK_PCHCTRL_CHEN_Pos));
-    hri_mclk_set_APBBMASK_SERCOM3_bit(MCLK);
-    SPI_OLED_init();
-    _spi_set_pins();
-    SPI_OLED_enable();
 }
 
 static void _spi_mem_clock_init(void)
@@ -354,7 +321,7 @@ void system_init(void)
     _delay_driver_init();
 
     // OLED
-    _spi_init();
+    oled_spi_init();
     // ATECC608A
     _i2c_init();
     // uSD
@@ -391,7 +358,7 @@ void bootloader_init(void)
     _delay_driver_init();
 
     // OLED
-    _spi_init();
+    oled_spi_init();
 
     // Hardware crypto
     _ecdsa_init();
@@ -416,7 +383,7 @@ void stage0_init(void)
 {
     _delay_driver_init();
     _oled_set_pins();
-    _spi_init();
+    oled_spi_init();
     _flash_memory_init();
     _sha_init();
     _rand_init();
@@ -428,7 +395,7 @@ void stage0_init(void)
 void stage0_deinit(void)
 {
     // OLED interface bus. Display remains on last screen.
-    SPI_OLED_disable();
+    oled_spi_disable();
     // Flash
     flash_deinit(&FLASH_0);
     // Hardware crypto
@@ -447,7 +414,7 @@ void system_close_interfaces(void)
     i2c_m_sync_deinit(&I2C_0);
     // OLED interface bus
     // Display remains on last screen
-    SPI_OLED_disable();
+    oled_spi_disable();
     // Flash
     flash_deinit(&FLASH_0);
     // USB
@@ -464,7 +431,7 @@ void bootloader_close_interfaces(void)
     }
     // OLED interface bus
     // Display remains on last screen
-    SPI_OLED_disable();
+    oled_spi_disable();
     // Flash
     flash_deinit(&FLASH_0);
     // USB

@@ -43,7 +43,7 @@ struct Host {
 
 impl Host {
     async fn new(enabled: bool, abort_screen: Option<usize>) -> Self {
-        async_usb::cancel();
+        assert!(async_usb::try_cancel());
         crate::hww::MOCK_NEXT_REQUEST.0.borrow_mut().take();
         crate::keystore::lock();
         let (encrypt, decrypt) = crate::hww::tests::init_noise_ciphers();
@@ -161,7 +161,7 @@ impl Host {
 
 impl Drop for Host {
     fn drop(&mut self) {
-        async_usb::cancel();
+        assert!(async_usb::try_cancel());
         HAL.0.borrow_mut().take();
         crate::keystore::lock();
     }
@@ -383,7 +383,7 @@ async fn test_process_reset_clears_partial_unlock() {
             }
         }
         let mut hal = TestingHal::new();
-        crate::hww::reset_session(&mut hal);
+        assert!(crate::hww::reset_session(&mut hal));
         assert!(async_usb::is_idle());
         assert_eq!(host.active.get(), 0);
         assert!(crate::keystore::copy_seed(&mut hal).await.is_err());

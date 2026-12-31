@@ -29,6 +29,15 @@ pub mod hid_hww;
 pub mod hid_u2f;
 pub mod hww;
 pub mod i18n;
+#[cfg(any(
+    test,
+    not(any(
+        feature = "testing",
+        feature = "c-unit-testing",
+        feature = "simulator-graphical"
+    ))
+))]
+mod i2c;
 pub mod memory;
 pub mod platform;
 pub mod random;

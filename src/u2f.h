@@ -34,6 +34,6 @@ void u2f_process(void);
 /**
  * Called to abort any operation that blocked the U2F stack.
  */
-void u2f_abort_outstanding_op(void);
+bool u2f_abort_outstanding_op(void);
 
 #endif

@@ -17,24 +17,12 @@ const ALLOWLIST_TYPES: &[&str] = &[
     "optiga_symmetric_key_type_t",
     "optiga_util_t",
     "securechip_error_t",
-    "securechip_interface_functions_t",
     "securechip_model_t",
     "securechip_password_stretch_algo_t",
 ];
 
 const ALLOWLIST_FNS: &[&str] = &[
-    "atecc_attestation_sign",
-    "atecc_gen_attestation_key",
-    "atecc_init_new_password",
-    "atecc_kdf",
-    "atecc_model",
-    "atecc_monotonic_increments_remaining",
-    "atecc_random",
-    "atecc_reset_keys",
-    "atecc_setup",
-    "atecc_stretch_password",
-    "atecc_u2f_counter_inc",
-    "atecc_u2f_counter_set",
+    "atecc_wake_pulse",
     "optiga_crypt_clear_auto_state",
     "optiga_crypt_ecdsa_sign",
     "optiga_crypt_generate_auth_code",
@@ -124,7 +112,7 @@ pub fn main() -> BuildResult<()> {
     emit_rerun_if_changed(&optiga_include_dir);
 
     let mut definitions = vec![
-        // Expose the U2F counter declarations guarded by APP_U2F in atecc.h/optiga.h.
+        // Expose the U2F counter declarations guarded by APP_U2F in optiga.h.
         "-DAPP_U2F=1",
         "-DOPTIGA_LIB_EXTERNAL=\"optiga_config.h\"",
     ];

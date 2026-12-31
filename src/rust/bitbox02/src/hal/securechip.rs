@@ -156,6 +156,7 @@ impl SecureChip for BitBox02SecureChip {
 mod tests {
     use super::*;
     use bitbox_hal::Random;
+    #[cfg(feature = "testing")]
     use hex_lit::hex;
 
     struct TestRandom;
@@ -286,13 +287,69 @@ mod tests {
         );
     }
 
+    #[cfg(feature = "testing")]
     #[async_test::test]
     async fn test_kdf() {
+        crate::testing::mock_memory();
         let mut securechip = BitBox02SecureChip;
         let msg = [0u8; 32];
         let result = securechip.kdf(&msg).await.unwrap();
-        let expected = hex!("1c723ccd9597e76deb55f9fd6808014007bcb3d67fc060f1149aefb9be88f423");
+        let expected = hex!("566b6a7b3e7f8350e8ffee37974438c125b714299f8bcc467cea842e0bac48ad");
         assert_eq!(result.as_slice(), expected.as_slice());
+    }
+
+    #[cfg(feature = "testing")]
+    #[async_test::test]
+    async fn test_stretch_password_uses_memory_keys_and_salt() {
+        let mut securechip = BitBox02SecureChip;
+        let mut random = TestRandom;
+        let mut memory = crate::hal::memory::BitBox02Memory;
+        let algo = PasswordStretchAlgo::V1;
+        let expected = hex!("d4d200f8250363ea9385e07b2316e28537e9afb2399878479d9fd4a2d90d783d");
+
+        crate::testing::mock_memory();
+        let initial = securechip
+            .init_new_password(&mut random, &mut memory, "password", algo)
+            .await
+            .unwrap();
+        assert_eq!(initial.as_slice(), expected);
+        assert_eq!(
+            securechip
+                .stretch_password(&mut memory, "password", algo)
+                .await
+                .unwrap(),
+            initial
+        );
+
+        let salt_root = crate::memory::get_salt_root().unwrap();
+        crate::memory::set_salt_root(&[0x42; 32]).unwrap();
+        assert_ne!(
+            securechip
+                .stretch_password(&mut memory, "password", algo)
+                .await
+                .unwrap(),
+            initial
+        );
+        crate::memory::set_salt_root(&[0xff; 32]).unwrap();
+        assert_eq!(
+            securechip
+                .stretch_password(&mut memory, "password", algo)
+                .await,
+            Err(Error::SecureChip(SecureChipError::Salt)),
+        );
+
+        unsafe { bitbox02_sys::fake_memory_factoryreset() };
+        assert!(crate::memory::memory_setup(
+            bitbox02_sys::random_32_bytes_mcu
+        ));
+        crate::memory::set_salt_root(salt_root.as_slice().try_into().unwrap()).unwrap();
+        assert_ne!(
+            securechip
+                .stretch_password(&mut memory, "password", algo)
+                .await
+                .unwrap(),
+            initial
+        );
     }
 
     #[async_test::test]

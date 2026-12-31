@@ -62,10 +62,9 @@ struct usb_processing {
      */
     bool (*can_request_unblock)(const Packet* in_packet);
     /**
-     * Callback to forcefully abort any operation processing
-     * on this stack.
+     * Return false to keep the stack locked and retry on the next loop.
      */
-    void (*abort_outstanding_op)(void);
+    bool (*abort_outstanding_op)(void);
 #endif
 };
 
@@ -104,10 +103,9 @@ typedef struct {
     struct usb_processing* blocking_ctx;
     /**
      * Timeout counter. This is increased every 100ms by a timer,
-     * and is reset to 0 every time a new packet, except HWW INFO, is sent to one of the
+     * and is reset to 0 every time a new packet, except HWW INFO and RESET, is sent to one of the
      * underlying stacks. When the timeout counter becomes greater then
-     * USB_OUTSTANDING_OP_TIMEOUT_TICKS, any outstanding operation is aborted
-     * and the USB stack is forcefully unlocked.
+     * USB_OUTSTANDING_OP_TIMEOUT_TICKS, the operation is aborted as soon as it is safe.
      */
     int16_t timeout_counter;
 #endif
@@ -276,8 +274,8 @@ static void _usb_arbitrate_packet(struct usb_processing* ctx, const Packet* in_p
         _enqueue_frames(ctx, &out_packet);
     } else {
         _usb_execute_packet(ctx, in_packet);
-        // Discovery must not keep an abandoned operation alive or overwrite an extended timeout.
-        if (ctx != usb_processing_hww() || !hww_request_is_info(in_packet)) {
+        // Discovery and RESET retries must not keep an abandoned operation alive.
+        if (ctx != usb_processing_hww() || !hww_request_preserves_timeout(in_packet)) {
             /* New packet processed: reset the watchdog timeout. */
             usb_processing_timeout_reset(0);
         }
@@ -309,8 +307,7 @@ static void _usb_consume_incoming_packets(struct usb_processing* ctx)
 #if !defined(BOOTLOADER)
 /**
  * Check if the lock timer has expired for this context.
- * If it has, call the abort_outstanding_op function and unlock
- * the USB stack.
+ * Unlock the USB stack only once the operation has been aborted.
  *
  * @param ctx Context to check.
  */
@@ -320,13 +317,13 @@ static void _check_lock_timeout(struct usb_processing* ctx)
         return;
     }
     if (_usb_state.timeout_counter > USB_OUTSTANDING_OP_TIMEOUT_TICKS) {
-        util_log("usb_processing: timed out!");
-        // ASSERT(false);
         if (!ctx->abort_outstanding_op) {
             Abort("abort_outstanding_op is NULL.");
         }
-        ctx->abort_outstanding_op();
-        usb_processing_unlock();
+        if (ctx->abort_outstanding_op()) {
+            util_log("usb_processing: timed out!");
+            usb_processing_unlock();
+        }
     }
 }
 #endif

@@ -176,7 +176,10 @@ static void _reset_session(hww_packet_rsp_t* response)
         return;
     }
 #endif
-    rust_hww_reset_session();
+    if (!rust_hww_reset_session()) {
+        response->status = HWW_RSP_BUSY;
+        return;
+    }
     if (usb_processing_locked(usb_processing_hww())) {
         usb_processing_unlock();
     }
@@ -249,10 +252,10 @@ bool hww_blocking_request_can_go_through(const Packet* in_packet)
            cmd == HWW_REQ_RESET;
 }
 
-bool hww_request_is_info(const Packet* in_packet)
+bool hww_request_preserves_timeout(const Packet* in_packet)
 {
     return in_packet->cmd == HWW_MSG && in_packet->len == 1 &&
-           in_packet->data_addr[0] == HWW_REQ_INFO;
+           (in_packet->data_addr[0] == HWW_REQ_INFO || in_packet->data_addr[0] == HWW_REQ_RESET);
 }
 
 void hww_blocked_req_error(Packet* out_packet, const Packet* in_packet)
@@ -262,9 +265,9 @@ void hww_blocked_req_error(Packet* out_packet, const Packet* in_packet)
     out_packet->data_addr[0] = HWW_RSP_BUSY;
 }
 
-void hww_abort_outstanding_op(void)
+bool hww_abort_outstanding_op(void)
 {
-    rust_async_usb_cancel();
+    return rust_async_usb_cancel();
 }
 
 void hww_setup(void)

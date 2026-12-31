@@ -1,6 +1,3 @@
-[submodule "external/cryptoauthlib"]
-	path = external/cryptoauthlib
-	url = https://github.com/BitBoxSwiss/cryptoauthlib.git
 [submodule "external/optiga-trust-m"]
 	path = external/optiga-trust-m
 	url = https://github.com/BitBoxSwiss/optiga-trust-m.git

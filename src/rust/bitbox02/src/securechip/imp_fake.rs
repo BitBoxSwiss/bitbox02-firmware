@@ -1,28 +1,15 @@
 // SPDX-License-Identifier: Apache-2.0
 
+use super::KEYS;
 use alloc::boxed::Box;
+use bitbox_securechip::atecc::{self, KdfSlot};
 use bitbox_securechip::{Error, Model, PasswordStretchAlgo, SecureChipError};
-use hex_lit::hex;
 use hmac::{Hmac, KeyInit, Mac};
-use sha2::Sha256;
+use sha2::{Sha256, digest::FixedOutput};
 use zeroize::Zeroizing;
-
-const PASSWORD_STRETCH_KEY: &[u8] = b"unit-test";
-const KDF_KEY: [u8; 32] = hex!("d2e1e6b18b6c6b08433edbc1d168c1a0043774a4221877e79ed56684be5ac01b");
 
 #[cfg(any(feature = "app-u2f", feature = "factory-setup"))]
 static U2F_COUNTER: util::cell::SyncCell<u32> = util::cell::SyncCell::new(0);
-
-type HmacSha256 = Hmac<Sha256>;
-
-fn hmac_sha256(key: &[u8], data: &[u8]) -> [u8; 32] {
-    let mut mac = HmacSha256::new_from_slice(key).unwrap();
-    mac.update(data);
-    let result = mac.finalize().into_bytes();
-    let mut out = [0u8; 32];
-    out.copy_from_slice(&result);
-    out
-}
 
 pub async fn attestation_sign(_challenge: &[u8; 32], _signature: &mut [u8; 64]) -> Result<(), ()> {
     Err(())
@@ -45,7 +32,7 @@ pub async fn reset_keys(
 
 pub async fn init_new_password(
     _random: &mut impl bitbox_hal::Random,
-    _memory: &mut impl bitbox_hal::Memory,
+    memory: &mut impl bitbox_hal::Memory,
     password: &str,
     password_stretch_algo: PasswordStretchAlgo,
 ) -> Result<Box<Zeroizing<[u8; 32]>>, Error> {
@@ -54,27 +41,35 @@ pub async fn init_new_password(
             SecureChipError::SC_ERR_INVALID_PASSWORD_STRETCH_ALGO,
         ));
     }
-    Ok(Box::new(Zeroizing::new(hmac_sha256(
-        PASSWORD_STRETCH_KEY,
-        password.as_bytes(),
-    ))))
+    stretch_password(memory, password, password_stretch_algo).await
 }
 
 pub async fn stretch_password(
-    _memory: &mut impl bitbox_hal::Memory,
+    memory: &mut impl bitbox_hal::Memory,
     password: &str,
     _password_stretch_algo: PasswordStretchAlgo,
 ) -> Result<Box<Zeroizing<[u8; 32]>>, Error> {
-    Ok(Box::new(Zeroizing::new(hmac_sha256(
-        PASSWORD_STRETCH_KEY,
-        password.as_bytes(),
-    ))))
+    atecc::stretch_password(memory, password, kdf_slot).await
+}
+
+async fn kdf_slot(slot: KdfSlot, msg: &[u8; 32]) -> Result<Box<Zeroizing<[u8; 32]>>, Error> {
+    let mut key = Box::new(Zeroizing::new([0; 32]));
+    (KEYS.authentication)(&mut key);
+    let mut mac = Hmac::<Sha256>::new_from_slice(key.as_slice()).unwrap();
+    mac.update(&[slot as u8]);
+    for read_key in [KEYS.io_protection, KEYS.encryption] {
+        read_key(&mut key);
+        mac.update(key.as_slice());
+    }
+    mac.update(msg);
+    FixedOutput::finalize_into(mac, (&mut **key).into());
+    Ok(key)
 }
 
 /// Perform the secure chip KDF with the message in `msg` and return the zeroizing 32-byte
 /// result.
 pub async fn kdf(msg: &[u8; 32]) -> Result<Box<Zeroizing<[u8; 32]>>, Error> {
-    Ok(Box::new(Zeroizing::new(hmac_sha256(&KDF_KEY, msg))))
+    kdf_slot(KdfSlot::Kdf, msg).await
 }
 
 #[cfg(any(feature = "app-u2f", feature = "factory-setup"))]

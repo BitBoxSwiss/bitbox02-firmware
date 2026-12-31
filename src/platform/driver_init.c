@@ -4,6 +4,7 @@
 
 #include "driver_init.h"
 #include "bitbox02_pins.h"
+#include "i2c_ecc.h"
 #include "memory/memory_shared.h"
 #include "util.h"
 #include <compiler.h>
@@ -184,9 +185,14 @@ static void _i2c_init(void)
     hri_gclk_write_PCHCTRL_reg(
         GCLK, SERCOM5_GCLK_ID_SLOW, CONF_GCLK_SERCOM5_SLOW_SRC | (1 << GCLK_PCHCTRL_CHEN_Pos));
     hri_mclk_set_APBDMASK_SERCOM5_bit(MCLK);
-    i2c_m_sync_init(&I2C_0, SERCOM5);
     _i2c_set_pins();
-    i2c_m_sync_enable(&I2C_0);
+    if (memory_get_securechip_type() == MEMORY_SECURECHIP_TYPE_OPTIGA) {
+        i2c_m_sync_init(&I2C_0, SERCOM5);
+        i2c_m_sync_enable(&I2C_0);
+    } else {
+        // The first transfer can retry and report errors once flash and screen are ready.
+        (void)i2c_ecc_init();
+    }
 }
 
 /**
@@ -355,7 +361,6 @@ void system_init(void)
 
     // OLED
     _spi_init();
-    // ATECC608A
     _i2c_init();
     // uSD
     _mci_init();
@@ -443,8 +448,11 @@ void system_close_interfaces(void)
     }
     // uSD
     mci_sync_deinit(&MCI_0);
-    // ATECC608A
-    i2c_m_sync_deinit(&I2C_0);
+    if (memory_get_securechip_type() == MEMORY_SECURECHIP_TYPE_OPTIGA) {
+        i2c_m_sync_deinit(&I2C_0);
+    } else {
+        i2c_ecc_deinit();
+    }
     // OLED interface bus
     // Display remains on last screen
     SPI_OLED_disable();

@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 
-use alloc::vec;
 use alloc::vec::Vec;
 
 use bitbox_hal::ui::TrinaryChoice;
@@ -10,10 +9,7 @@ use bitbox_lvgl::{
 };
 use util::futures::completion::Responder;
 
-use super::nav_button::{enable_press_invert, style_outline_button};
-
-/// Style selector for the pressed state.
-const PRESSED: u32 = lvgl::LvState::LV_STATE_PRESSED as u32;
+use super::nav_button::{style_button_label, style_outline_button};
 
 fn add_button(
     parent: &LvObj,
@@ -36,12 +32,8 @@ fn add_button(
         lvgl::fonts::INTER_BOLD_32,
         lvgl::LvState::LV_STATE_DEFAULT as u32,
     );
-    button_label.set_style_text_color(lvgl::color::white(), 0);
-    button_label.set_style_text_color(lvgl::color::black(), PRESSED);
+    style_button_label(&button_label);
     button_label.align(LvAlign::LV_ALIGN_CENTER, 0, 0);
-
-    let label_part = button.child(0).expect("choice label");
-    enable_press_invert(&button, vec![label_part]);
 }
 
 pub fn build_trinary_choice_screen(

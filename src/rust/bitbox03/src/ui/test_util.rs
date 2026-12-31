@@ -16,7 +16,7 @@ use core::ptr::NonNull;
 
 use bitbox_lvgl::{
     self as lvgl, LvArea, LvDisplay, LvDisplayRenderMode, LvIndev, LvIndevState, LvIndevType,
-    LvPoint, ObjExt, ffi,
+    LvObj, LvPoint, ObjExt, ffi,
 };
 
 const WIDTH: i32 = 480;
@@ -64,6 +64,30 @@ pub(crate) fn pump_for(ms: u64) {
     while Instant::now() < deadline {
         lvgl::timer::handler();
         std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
+pub(crate) struct TestScreen {
+    pub(crate) root: LvObj,
+    previous: LvObj,
+}
+
+impl TestScreen {
+    pub(crate) fn load(root: LvObj) -> Self {
+        let previous = LvDisplay::get_default().unwrap().screen_active().unwrap();
+        unsafe { ffi::lv_screen_load(root.as_ptr()) };
+        // LVGL skips transitions until the first render.
+        pump_for(60);
+        Self { root, previous }
+    }
+}
+
+impl Drop for TestScreen {
+    fn drop(&mut self) {
+        // Restore the previous screen so the tested screen can be deleted.
+        unsafe { ffi::lv_screen_load(self.previous.as_ptr()) };
+        pump_for(40);
+        unsafe { ffi::lv_obj_delete(self.root.as_ptr()) };
     }
 }
 

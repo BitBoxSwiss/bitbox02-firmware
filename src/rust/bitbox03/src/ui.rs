@@ -30,6 +30,13 @@ mod test_util;
 
 const LOGO: &[u8] = include_bytes!("../splash.png");
 
+/// Disabled/secondary gray, sampled from the mockup's inactive backspace button.
+const GRAY_LEVEL: u8 = 0x77;
+
+fn gray() -> lvgl::LvColor {
+    lvgl::color::make(GRAY_LEVEL, GRAY_LEVEL, GRAY_LEVEL)
+}
+
 pub struct BitBox03Ui<Timer = crate::timer::BitBox03Timer> {
     display: Option<LvDisplay>,
     stack: Vec<LvHandle>,

@@ -19,7 +19,7 @@ use bitbox_lvgl::{
 };
 use util::futures::completion::Responder;
 
-use super::keyboard::gray;
+use super::gray;
 use super::menu::transparent_row;
 use super::nav_button::{NavIcon, build_nav_button};
 

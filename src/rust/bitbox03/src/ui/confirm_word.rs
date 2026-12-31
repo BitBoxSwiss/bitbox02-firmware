@@ -9,7 +9,6 @@
 
 use alloc::format;
 use alloc::rc::Rc;
-use alloc::vec;
 use alloc::vec::Vec;
 use core::cell::Cell;
 
@@ -19,10 +18,10 @@ use bitbox_lvgl::{
 };
 use util::futures::completion::Responder;
 
-use super::enter_string::{set_nav_button_enabled, style_nav_button_disabled};
 use super::menu::transparent_row;
 use super::nav_button::{
-    NavIcon, build_close_button, build_nav_button, enable_press_invert, style_outline_button,
+    NavIcon, build_close_button, build_nav_button, set_icon_button_enabled, style_button_label,
+    style_outline_button,
 };
 
 /// What the user chose on the word-confirmation screen.
@@ -94,7 +93,6 @@ struct QuizState {
     preview: LvButton,
     preview_label: BitboxLabel,
     confirm: LvButton,
-    confirm_icon: LvObj,
 }
 
 impl QuizState {
@@ -148,7 +146,7 @@ impl QuizState {
             .copy_text_from(&self.candidate_labels[index]);
         self.preview
             .remove_flag(lvgl::LvObjFlag::LV_OBJ_FLAG_HIDDEN);
-        set_nav_button_enabled(&self.confirm, &self.confirm_icon, true);
+        set_icon_button_enabled(&self.confirm, true);
 
         // The preview floats centred on the screen; lay the (just shown, just re-worded) box
         // out there, then translate it to its resting spot at the preview area's centre,
@@ -180,7 +178,7 @@ impl QuizState {
             self.restore_candidate(previous, true);
         }
         self.preview.add_flag(lvgl::LvObjFlag::LV_OBJ_FLAG_HIDDEN);
-        set_nav_button_enabled(&self.confirm, &self.confirm_icon, false);
+        set_icon_button_enabled(&self.confirm, false);
     }
 }
 
@@ -206,12 +204,8 @@ fn build_word_button(parent: &LvObj, word: &str, font: lvgl::LvFont) -> (LvButto
     let label = BitboxLabel::new(&button).unwrap();
     label.set_text(word).unwrap();
     label.set_style_text_font(font, lvgl::LvState::LV_STATE_DEFAULT as u32);
-    label.set_style_text_color(lvgl::color::white(), 0);
-    label.set_style_text_color(lvgl::color::black(), lvgl::LvState::LV_STATE_PRESSED as u32);
+    style_button_label(&label);
     label.align(LvAlign::LV_ALIGN_CENTER, 0, 0);
-
-    let label_part = button.child(0).expect("word button label");
-    enable_press_invert(&button, vec![label_part]);
 
     (button, label)
 }
@@ -323,8 +317,7 @@ pub fn build_confirm_word_screen(
     actions.set_style_flex_main_place(lvgl::LvFlexAlign::LV_FLEX_ALIGN_SPACE_BETWEEN, 0);
     let back = build_nav_button(&actions, NavIcon::Back);
     let confirm = build_nav_button(&actions, NavIcon::Confirm);
-    let confirm_icon = style_nav_button_disabled(&confirm);
-    set_nav_button_enabled(&confirm, &confirm_icon, false);
+    set_icon_button_enabled(&confirm, false);
 
     // Cancel lives in the top-right corner so it doesn't crowd the bottom navigation.
     let close = build_close_button(&screen);
@@ -352,7 +345,6 @@ pub fn build_confirm_word_screen(
         preview,
         preview_label,
         confirm,
-        confirm_icon,
     });
 
     let cancel_responder = responder.clone();

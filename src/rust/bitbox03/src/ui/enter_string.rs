@@ -13,7 +13,7 @@ use util::futures::completion::Responder;
 
 use super::keyboard::build_keyboard;
 use super::keypad::build_keypad;
-use super::nav_button::{NavIcon, build_close_button, build_nav_button};
+use super::nav_button::{NavIcon, build_close_button, build_nav_button, set_icon_button_enabled};
 use super::slide_to_confirm::build_slide_to_confirm;
 
 /// Snapshots the (possibly secret) textarea content into a zeroized-on-drop string.
@@ -363,26 +363,18 @@ pub fn build_passphrase_screen(
     // Backspace (the mockup's left chevron): deletes the last character; gray and inert while
     // the input is empty.
     let backspace = build_nav_button(&actions, NavIcon::Back);
-    let backspace_icon = style_nav_button_disabled(&backspace);
     let delete_textarea = Rc::clone(&textarea);
     backspace
         .add_click_cb(move || delete_textarea.delete_char())
         .expect("failed to register backspace callback");
 
     let refresh_textarea = Rc::clone(&textarea);
-    let refresh_backspace = Rc::new(move || {
-        set_nav_button_enabled(
-            &backspace,
-            &backspace_icon,
-            !textarea_is_empty(refresh_textarea.as_ref()),
-        );
-    });
+    let refresh_backspace = move || {
+        set_icon_button_enabled(&backspace, !textarea_is_empty(refresh_textarea.as_ref()));
+    };
     refresh_backspace();
-    let refresh_backspace_cb = Rc::clone(&refresh_backspace);
     textarea
-        .add_event_cb(lvgl::LvEventCode::LV_EVENT_VALUE_CHANGED, move || {
-            refresh_backspace_cb()
-        })
+        .add_event_cb(lvgl::LvEventCode::LV_EVENT_VALUE_CHANGED, refresh_backspace)
         .expect("failed to register textarea change callback");
 
     if matches!(can_cancel, CanCancel::Yes) {
@@ -403,30 +395,6 @@ pub fn build_passphrase_screen(
         .expect("failed to register confirm callback");
 
     screen
-}
-
-/// The gray disabled look of a navigation icon button (border and icon); returns the icon for
-/// state toggling. Pairs with [`set_nav_button_enabled`].
-pub(super) fn style_nav_button_disabled(button: &LvButton) -> LvObj {
-    const DISABLED: u32 = lvgl::LvState::LV_STATE_DISABLED as u32;
-    let icon = button.child(0).expect("nav button icon");
-    button.set_style_border_color(super::keyboard::gray(), DISABLED);
-    icon.set_style_image_recolor(super::keyboard::gray(), DISABLED);
-    icon
-}
-
-/// Enables/disables a navigation icon button: disabled renders the gray look from
-/// [`style_nav_button_disabled`] and makes the button inert.
-pub(super) fn set_nav_button_enabled(button: &LvButton, icon: &LvObj, enabled: bool) {
-    if enabled {
-        button.remove_state(lvgl::LvState::LV_STATE_DISABLED);
-        icon.remove_state(lvgl::LvState::LV_STATE_DISABLED);
-        button.add_flag(lvgl::LvObjFlag::LV_OBJ_FLAG_CLICKABLE);
-    } else {
-        button.add_state(lvgl::LvState::LV_STATE_DISABLED);
-        icon.add_state(lvgl::LvState::LV_STATE_DISABLED);
-        button.remove_flag(lvgl::LvObjFlag::LV_OBJ_FLAG_CLICKABLE);
-    }
 }
 
 /// The BIP39 English word at `idx`, or `None` if out of range. The wordlist is public
@@ -595,7 +563,6 @@ pub fn build_wordlist_screen(
     // on an empty entry.
     let allow_back_out = matches!(can_cancel, CanCancel::Yes);
     let backspace = build_nav_button(&actions, NavIcon::Back);
-    let backspace_icon = style_nav_button_disabled(&backspace);
     let delete_display = Rc::clone(&word_display);
     let back_responder = responder.clone();
     backspace
@@ -624,7 +591,6 @@ pub fn build_wordlist_screen(
 
     // Confirm: gray and inert until the entry is a complete wordlist word.
     let accept = build_nav_button(&actions, NavIcon::Confirm);
-    let accept_icon = style_nav_button_disabled(&accept);
     {
         let word_display = Rc::clone(&word_display);
         accept
@@ -645,8 +611,8 @@ pub fn build_wordlist_screen(
         let prefix = text.to_str().unwrap();
         let (len, matches) = (prefix.len(), wordlist_matches(&wordlist, prefix));
         super::keyboard::set_enabled_letters(&keyboard, matches.next_letters);
-        set_nav_button_enabled(&backspace, &backspace_icon, len > 0 || allow_back_out);
-        set_nav_button_enabled(&accept, &accept_icon, matches.complete);
+        set_icon_button_enabled(&backspace, len > 0 || allow_back_out);
+        set_icon_button_enabled(&accept, matches.complete);
     };
     refresh();
     word_display

@@ -21,6 +21,7 @@ use crate::hal::{Memory, Ui};
 use crate::workflow::confirm;
 use crate::xpubcache::Bip32XpubCache;
 
+use bitcoin::relative::{Height, LockTime, Time};
 use bitcoin::taproot::{LeafVersion, TapLeafHash, TapTweakHash};
 
 use digest::Digest;
@@ -42,17 +43,23 @@ where
     if miniscript.ext.tree_height >= MAX_MINISCRIPT_ENCODE_DEPTH {
         return Err(Error::InvalidInput);
     }
-    // Hash fragments and raw public-key hashes are not supported. Reject them before a policy can
-    // be registered or used.
-    if miniscript.iter().any(|fragment| {
-        matches!(
-            fragment.node,
-            miniscript::Terminal::Sha256(_)
-                | miniscript::Terminal::Hash256(_)
-                | miniscript::Terminal::Hash160(_)
-                | miniscript::Terminal::Ripemd160(_)
-                | miniscript::Terminal::RawPkH(_)
-        )
+    if miniscript.iter().any(|fragment| match fragment.node {
+        // Hash fragments and raw public-key hashes are not supported. Reject them before a policy
+        // can be registered or used.
+        miniscript::Terminal::Sha256(_)
+        | miniscript::Terminal::Hash256(_)
+        | miniscript::Terminal::Hash160(_)
+        | miniscript::Terminal::Ripemd160(_)
+        | miniscript::Terminal::RawPkH(_) => true,
+        miniscript::Terminal::Older(locktime) => {
+            // We display the raw older(n) operand. Reject reserved bits and zero durations
+            // because a large n can suggest a long delay even when Bitcoin enforces none.
+            // Decoding and re-encoding a BIP68 locktime drops any reserved bits.
+            let decoded = LockTime::from(locktime);
+            decoded.to_consensus_u32() != locktime.to_consensus_u32()
+                || decoded.is_satisfied_by(Height::ZERO, Time::ZERO)
+        }
+        _ => false,
     }) {
         return Err(Error::InvalidInput);
     }
@@ -1125,6 +1132,38 @@ mod tests {
                 .await
                 .is_err()
         );
+    }
+
+    #[async_test::test]
+    async fn test_parse_timelocks() {
+        mock_unlocked();
+        let keys = [make_our_key(KEYPATH_ACCOUNT).await];
+        let mut hal = crate::hal::testing::TestingHal::new();
+        for (fragment, expected) in [
+            ("older(1)", Ok(())),
+            ("older(65535)", Ok(())),
+            ("older(4194305)", Ok(())),
+            ("older(4259839)", Ok(())),
+            ("after(65536)", Ok(())),
+            ("older(0)", Err(Error::InvalidInput)),
+            ("older(65536)", Err(Error::InvalidInput)),
+            ("older(65537)", Err(Error::InvalidInput)),
+            ("older(4194304)", Err(Error::InvalidInput)),
+            ("older(12582913)", Err(Error::InvalidInput)),
+        ] {
+            let leaf = format!("and_v(v:pk(@0/<2;3>/*),{fragment})");
+            for descriptor in [
+                format!("wsh({leaf})"),
+                format!("tr(@0/**,{{pk(@0/<4;5>/*),{leaf}}})"),
+            ] {
+                let policy = make_policy(&descriptor, &keys);
+                assert_eq!(
+                    parse(&mut hal, &policy, BtcCoin::Tbtc).await.map(|_| ()),
+                    expected,
+                    "{descriptor}"
+                );
+            }
+        }
     }
 
     #[async_test::test]
